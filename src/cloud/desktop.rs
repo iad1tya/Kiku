@@ -176,9 +176,10 @@ fn apply(e: Event, cx: &mut App) {
             match r {
                 Ok(_) => { rt.reconcile(); rt.refresh_account(true) }
                 Err(e) => {
-                    toast(cx, crate::design::ToastTone::Error, format!("{e}"));
+                    let msg = format!("{e}");
                     let s = local::folder_state(&SyncState::Off, &Err(e));
                     rt.states.insert(key, s);
+                    toast(cx, crate::design::ToastTone::Error, msg);
                 }
             }
         }
