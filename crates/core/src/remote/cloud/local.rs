@@ -29,7 +29,8 @@ pub fn set_api_override(url: Option<String>) {
 
 pub fn valid_api_url(s: &str) -> bool {
     let s = s.trim();
-    (s.starts_with("https://") && s.len() > "https://".len()) || (s.starts_with("http://") && s.len() > "http://".len())
+    let rest = s.strip_prefix("https://").or_else(|| s.strip_prefix("http://"));
+    rest.is_some_and(|h| !h.is_empty() && !s.chars().any(char::is_whitespace))
 }
 
 pub fn api_base() -> String {
