@@ -899,9 +899,10 @@ impl Workspace {
 
         if self.restore_tabs(window, cx) { return }
 
-        let id = self.entries.iter().filter(|e| e.meta.opened > 0).max_by_key(|e| e.meta.opened).map(|e| e.id.clone())
-            .or_else(|| self.default_folder().and_then(|row| self.level_entries(Some(&row)).iter().find(|e| e.meta.folder.is_none()).map(|e| e.id.clone())))
-            .or_else(|| self.entries.iter().find(|e| e.meta.folder.is_none()).map(|e| e.id.clone()));
+        let not_guide = |e: &&crate::store::Entry| !e.id.contains("/guides/") && !e.id.contains("\\guides\\") && !e.id.starts_with("guides/");
+        let id = self.entries.iter().filter(|e| e.meta.opened > 0 && not_guide(e)).max_by_key(|e| e.meta.opened).map(|e| e.id.clone())
+            .or_else(|| self.default_folder().and_then(|row| self.level_entries(Some(&row)).iter().find(|e| e.meta.folder.is_none() && not_guide(e)).map(|e| e.id.clone())))
+            .or_else(|| self.entries.iter().find(|e| e.meta.folder.is_none() && not_guide(e)).map(|e| e.id.clone()));
         match id {
 
             Some(id) => { self.reveal_in_tree(&id); self.open(&id, window, cx); }
