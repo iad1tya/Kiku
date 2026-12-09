@@ -1879,9 +1879,8 @@ impl Workspace {
         match moved {
             Err(e) => self.show_toast_with(crate::design::Toast::new(ToastKind::Error, crate::settings::tr("改为真实文件夹失败", "Moving to real folders failed"))
                 .description(crate::localized_format!("文档库保持原样：{}", "The library stays as it was: {}", crate::settings::diagnostic(&e.to_string()))), cx),
-            Ok((report, store)) => {
+            Ok((_report, store)) => {
                 let _ = self.store.with(None, |s| { *s = store; Ok(()) });
-                crate::changelog::migrated(&report);
                 crate::open_main_window(crate::devtools::scripted(), Some(window.bounds()), cx);
                 window.remove_window();
             }

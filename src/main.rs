@@ -16,7 +16,6 @@ static ALLOC: big_alloc::Alloc = big_alloc::Alloc;
 mod shared_store;
 mod quick_note;
 mod assets;
-mod changelog;
 mod guides;
 mod clipboard;
 mod cloud;
@@ -209,15 +208,11 @@ pub(crate) fn open_main_window_for_files(scripted: bool, cx: &mut App) {
     .expect("open window");
 }
 
-fn start(existed: bool, scripted: bool, opening: impl FnOnce() -> fdl_core::top_folders::TopFolders, incoming: local_files::Incoming, cx: &mut App) {
-    changelog::startup(existed);
+fn start(_existed: bool, scripted: bool, opening: impl FnOnce() -> fdl_core::top_folders::TopFolders, incoming: local_files::Incoming, cx: &mut App) {
     shortcuts::init(cx);
 
     let tops = opening();
     cx.set_global(shared_store::SharedStore::with_top_folders(tops));
-    let mut moved = vec![];
-    cx.global::<shared_store::SharedStore>().each(|s| moved.extend(s.migrated.take()));
-    for r in moved { changelog::migrated(&r); }
 
     settings::top_switched(cx);
 
