@@ -4,7 +4,7 @@
 # but the library through the API), committed as one transaction.
 [package]
 name = "kiku_cli"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 description = "The Kiku library from the command line: read, search, edit and script it"
 license = "MIT"

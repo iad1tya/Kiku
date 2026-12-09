@@ -17,8 +17,8 @@ android {
         applicationId = "com.kiku.iad1tya"
         minSdk = 29
         targetSdk = 36
-        versionCode = 100
-        versionName = "v1.0.0"
+        versionCode = 101
+        versionName = "v1.0.1"
         // Sign in with Google: the web client, the audience the service accepts (cloud/api wrangler.jsonc).
         buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID", "\"314653000605-98hl6bdas5pa6t4ad6molvkcujpq9set.apps.googleusercontent.com\"")
     }

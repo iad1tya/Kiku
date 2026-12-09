@@ -3,7 +3,7 @@
 # Built for wasm32 by web/build-cloud.sh; its logic is tested natively.
 [package]
 name = "kiku_web_sync"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 license = "MIT"
 authors = ["iad1tya <https://github.com/iad1tya>"]

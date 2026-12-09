@@ -1,6 +1,6 @@
 pkgbase = kiku-bin
 	pkgdesc = Kiku: local-first notes editor and command-line client (official binaries)
-	pkgver = 1.0.0
+	pkgver = 1.0.1
 	pkgrel = 1
 	url = https://quiet.md
 	arch = x86_64
