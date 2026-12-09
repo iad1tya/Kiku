@@ -21,6 +21,7 @@ pub const BATCH_BYTES: u64 = 200 * 1024 * 1024;
 const KEYCHAIN_SERVICE: &str = "com.kiku.iad1tya.cloud";
 
 static API_OVERRIDE: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+static KEYCHAIN_DENIED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn normalize_api_url(s: &str) -> String {
     let s = s.trim().trim_end_matches('/');
@@ -218,12 +219,32 @@ impl Home {
     fn entry(&self) -> Option<NoKeychain> { None }
 
     pub fn token(&self) -> Option<String> {
-        if let Some(e) = self.entry() && let Ok(t) = e.get_password() && !t.is_empty() { return Some(t) }
-        crate::vfs::read_to_string(self.token_file()).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
+        if let Ok(t) = crate::vfs::read_to_string(self.token_file()) {
+            let t = t.trim().to_string();
+            if !t.is_empty() { return Some(t); }
+        }
+        if !KEYCHAIN_DENIED.load(std::sync::atomic::Ordering::Relaxed) && let Some(e) = self.entry() {
+            match e.get_password() {
+                Ok(t) if !t.is_empty() => return Some(t),
+                Ok(_) => {}
+                #[cfg(not(any(target_family = "wasm", target_os = "ios", target_os = "android")))]
+                Err(keyring::Error::NoEntry) => {}
+                #[cfg(any(target_os = "ios", target_os = "android"))]
+                Err(keyring_core::Error::NoEntry) => {}
+                Err(_) => { KEYCHAIN_DENIED.store(true, std::sync::atomic::Ordering::Relaxed); }
+            }
+        }
+        None
     }
 
     pub fn set_token(&self, token: &str) -> Result<()> {
-        if let Some(e) = self.entry() && e.set_password(token).is_ok() { let _ = crate::vfs::remove_file(self.token_file()); return Ok(()) }
+        if !self.token_file().exists() && !KEYCHAIN_DENIED.load(std::sync::atomic::Ordering::Relaxed) && let Some(e) = self.entry() {
+            if e.set_password(token).is_ok() {
+                let _ = crate::vfs::remove_file(self.token_file());
+                return Ok(());
+            }
+            KEYCHAIN_DENIED.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         let p = self.token_file();
         if let Some(d) = p.parent() { crate::vfs::create_dir_all(d).map_err(|e| local(d, e))? }
         crate::store::write_atomic(&p, token.as_bytes()).map_err(|e| local(&p, e))?;
@@ -233,7 +254,7 @@ impl Home {
     }
 
     pub fn forget_token(&self) {
-        if let Some(e) = self.entry() { let _ = e.delete_credential(); }
+        if !self.token_file().exists() && !KEYCHAIN_DENIED.load(std::sync::atomic::Ordering::Relaxed) && let Some(e) = self.entry() { let _ = e.delete_credential(); }
         let _ = crate::vfs::remove_file(self.token_file());
     }
 

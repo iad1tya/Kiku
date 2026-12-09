@@ -39,8 +39,8 @@ fn code(id: &'static str, text: String, cx: &mut Context<Workspace>) -> Div { sn
 fn snippet(id: &'static str, text: String, mono: bool, cx: &mut Context<Workspace>) -> Div {
     let g = geo();
     let copied = text.clone();
-    div().w_full().flex().items_start().gap(px(8.)).pl(px(12.)).pr(px(4.)).py(px(4.)).rounded(px(g.field_r)).bg(color::muted())
-        .child(div().flex_1().min_w_0().py(px(4.)).when(mono, |d| d.font_family(crate::theme::MONO_FONT).text_size(px(g.text_xs)).line_height(px(g.text_xs * 1.6))).when(!mono, |d| d.text_size(px(g.text)).line_height(px(g.text * 1.5))).text_color(color::foreground()).child(text))
+    div().w_full().flex().items_start().gap(px(8.)).pl(px(12.)).pr(px(6.)).py(px(8.)).rounded(px(g.field_r)).bg(color::background()).border_1().border_color(color::border())
+        .child(div().flex_1().min_w_0().py(px(2.)).when(mono, |d| d.font_family(crate::theme::MONO_FONT).text_size(px(g.text_xs)).line_height(px(g.text_xs * 1.6))).when(!mono, |d| d.text_size(px(g.text)).line_height(px(g.text * 1.5))).text_color(color::foreground()).child(text))
         .child(Button::ghost(id).icon("copy").on_click(cx.listener(move |w, _, _, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
             w.show_toast_kind(ToastKind::Success, tr("已复制", "Copied"), cx);
