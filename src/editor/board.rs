@@ -1,0 +1,160 @@
+use super::render::R;
+use super::view::{Editor, EditorEvent};
+use crate::board::render::{Painter, canvas_color, paint_fit};
+use crate::board::{BoardEvent, BoardView};
+use crate::editor_theme::Theme;
+use crate::ui::TipExt;
+use crate::model::{Block, BlockId, BlockKind};
+use crate::whiteboard::Board;
+use gpui::*;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::sync::Arc;
+
+#[derive(Default)]
+pub struct BoardUi {
+
+    open: Option<(BlockId, Entity<BoardView>, Subscription)>,
+
+    saved_once: bool,
+
+    thumbs: RefCell<HashMap<BlockId, Rc<RefCell<Painter>>>>,
+}
+
+const PAD: f32 = 16.;
+
+impl R<'_> {
+    pub(super) fn board_block(&self, b: &Block, bd: &Arc<Board>, cx: &mut Context<Editor>) -> AnyElement {
+        let id = b.id;
+        let painter = self.ed.boards.thumbs.borrow_mut().entry(id).or_default().clone();
+        let board = bd.clone();
+        let empty = bd.elements.is_empty();
+        let group = SharedString::from(format!("board-{}", id.0));
+
+        let covered = self.ed.boards.open.as_ref().is_some_and(|o| o.0 == id);
+        let thumb = canvas(|_, _, _| {}, move |bounds, _, window, cx| if !covered { paint_fit(&mut painter.borrow_mut(), &board, bounds, PAD, window, cx) }).absolute().size_full();
+        let open_btn = crate::design::Button::outline(("board-open", id.0))
+            .sized(crate::design::ButtonSize::Tool)
+            .absolute().top(px(10.)).right(px(10.))
+            .invisible()
+            .group_hover(group.clone(), |s| s.visible())
+            .icon("whiteboard")
+            .label(crate::settings::label("编辑"))
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_click(cx.listener(move |e, _, window, cx| e.open_board(id, window, cx)));
+        div()
+            .id(("board", id.0))
+            .group(group)
+            .relative()
+            .w_full()
+            .h(px(bd.height))
+            .rounded(px(8.))
+            .border_1()
+            .border_color(Theme::line_border())
+            .bg(canvas_color(bd))
+            .overflow_hidden()
+            .child(thumb)
+            .when(empty, |d| d.child(div().absolute().size_full().flex().items_center().justify_center()
+                .text_size(px(13.)).text_color(Theme::text_placeholder()).child(crate::settings::label("空画板"))))
+            .child(open_btn)
+            .tip_above("双击打开画板", None)
+            .on_click(cx.listener(move |e, ev: &ClickEvent, window, cx| {
+                if ev.click_count() >= 2 { e.open_board(id, window, cx); }
+            }))
+            .into_any_element()
+    }
+}
+
+use gpui::prelude::FluentBuilder;
+
+impl Editor {
+    pub(super) fn open_board(&mut self, id: BlockId, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(BlockKind::Board(bd)) = self.core.block(id).map(|b| b.kind.clone()) else { return };
+        let view = cx.new(|cx| BoardView::new(bd, window, cx));
+        let sub = cx.subscribe_in(&view, window, move |e, view, ev: &BoardEvent, window, cx| match ev {
+            BoardEvent::Close => {
+                let board = view.read(cx).board();
+                e.close_board(Some(board), window, cx);
+            }
+
+            BoardEvent::Changed => {
+                let board = view.read(cx).board();
+                let Some(id) = e.boards.open.as_ref().map(|o| o.0) else { return };
+                if e.core.set_board(id, Arc::unwrap_or_clone(board), e.boards.saved_once) {
+                    e.boards.saved_once = true;
+                    e.changed_preserving_viewport(window, cx);
+                }
+            }
+
+            BoardEvent::Toast(msg) => {
+                let (ws, msg) = (window.root::<crate::app::Workspace>().flatten(), msg.clone());
+                cx.defer(move |cx| { if let Some(ws) = ws { ws.update(cx, |ws, cx| ws.show_toast_kind(crate::editor_ui::ToastKind::Info, &msg, cx)); } });
+            }
+        });
+        self.boards.saved_once = false;
+        self.menu = None;
+        self.slash = None;
+        view.update(cx, |v, cx| v.focus(window, cx));
+        self.boards.open = Some((id, view, sub));
+        cx.notify();
+    }
+
+    pub fn open_board_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.board_file || self.boards.open.is_some() { return }
+        if let Some(id) = self.core.doc.blocks.iter().find(|b| matches!(b.kind, BlockKind::Board(_))).map(|b| b.id) {
+            self.open_board(id, window, cx);
+        }
+    }
+
+    pub(super) fn close_board(&mut self, board: Option<Arc<Board>>, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((id, ..)) = self.boards.open.take() else { return };
+        if let Some(bd) = board && self.core.set_board(id, Arc::unwrap_or_clone(bd), self.boards.saved_once) {
+            self.changed_preserving_viewport(window, cx);
+        }
+        if self.board_file {
+            cx.emit(EditorEvent::Leave);
+        } else {
+            window.focus(&self.focus, cx);
+        }
+        cx.notify();
+    }
+
+    pub fn board_busy(&self, cx: &App) -> bool { self.boards.open.as_ref().is_some_and(|o| o.1.read(cx).busy()) }
+
+    pub(super) fn follow_open_board(&mut self, at: Option<usize>, cx: &mut Context<Self>) {
+        let Some((id, view, _)) = &mut self.boards.open else { return };
+        let boards = self.core.units().iter().filter_map(|u| match self.core.block(u.id).map(|b| &b.kind) { Some(BlockKind::Board(bd)) => Some((u.id, bd.clone())), _ => None }).collect::<Vec<_>>();
+        let found = boards.iter().find(|b| b.0 == *id).or_else(|| at.and_then(|i| boards.get(i))).cloned();
+        match found {
+            Some((now, bd)) => { *id = now; view.update(cx, |v, cx| v.reload(&bd, cx)); }
+
+            None => self.boards.open = None,
+        }
+    }
+
+    pub(super) fn open_board_at(&self) -> Option<usize> {
+        let (id, ..) = self.boards.open.as_ref()?;
+        self.core.units().iter().filter(|u| matches!(self.core.block(u.id).map(|b| &b.kind), Some(BlockKind::Board(_)))).position(|u| u.id == *id)
+    }
+
+    pub fn board_open(&self) -> bool { self.boards.open.is_some() }
+
+    pub fn board_view(&self) -> Option<Entity<BoardView>> { self.boards.open.as_ref().map(|o| o.1.clone()) }
+
+    pub(super) fn board_el(&self) -> Option<AnyElement> {
+        let (_, view, _) = self.boards.open.as_ref()?;
+        Some(view.clone().into_any_element())
+    }
+
+    pub fn close_open_board(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.board_file { return }
+        let Some((_, view, _)) = self.boards.open.as_ref() else { return };
+        let view = view.clone();
+        view.update(cx, |v, cx| v.finish_pending(window, cx));
+        let board = view.read(cx).board();
+        self.close_board(Some(board), window, cx);
+    }
+
+    pub fn board_block_open(&self) -> bool { self.boards.open.is_some() && !self.board_file }
+}
