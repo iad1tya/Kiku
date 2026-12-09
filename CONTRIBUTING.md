@@ -51,7 +51,7 @@ npm run typecheck
 - Keep pull requests focused on a single bug fix or feature.
 - Add or update tests in `crates/core`, `crates/cli`, or `cloud/test` for behavioral changes.
 - Run `cargo test` and ensure there are no new compiler errors before opening a PR.
-- Follow the existing code style and module structure (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+- Follow the existing code style and module structure (see [AGENTS.md](AGENTS.md)).
 - Do not commit temporary files (`.DS_Store`, `target/`, `node_modules/`, `__pycache__/`).
 
 ---
