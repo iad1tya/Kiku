@@ -187,7 +187,10 @@ pub struct Preferences {
 
     #[serde(default)]
     pub sync_proxy: String,
+    #[serde(default)]
     pub sync_server: String,
+    #[serde(default)]
+    pub sync_token: String,
 
     #[serde(default)]
     pub quick_note_drop_empty: bool,
@@ -240,7 +243,7 @@ fn system_lang() -> Lang {
 impl Default for Preferences {
     fn default() -> Self {
         let lang = Lang::En;
-        Preferences { theme: String::new(), feishu: true, english: lang != Lang::Zh, language: lang.code().into(), remote_images: true, quick_hotkey: true, auto_update: true, usage_stats: None, appearance: String::new(), seen_version: String::new(), motion: String::new(), new_default: String::new(), last_new: String::new(), search_engine: String::new(), start_folder: false, browser: String::new(), opaque_window: false, hide_outline: false, outline_right: false, comment_author: String::new(), sidebar_closed: false, local_sidebar_closed: false, ui_font: String::new(), ui_family: String::new(), doc_family: String::new(), code_family: String::new(), doc_size: String::new(), title_size: String::new(), migrate_later: 0, find_regex: false, backspace_to_title: true, cjk_spacing: false, font_favorites: vec![], recent_doc_fonts: vec![], recent_ui_fonts: vec![], recent_code_fonts: vec![], quick_note_folder: String::new(), quick_note_path: String::new(), quick_note_name: String::new(), quick_note_drop_empty: false, sync_proxy: String::new(), sync_server: String::new(), typewriter: false, paragraph_focus: false, vim: false, vim_ime: true, spell_check: true, grammar_check: false, spell_lang: String::new(), doc_info: true }
+        Preferences { theme: String::new(), feishu: true, english: lang != Lang::Zh, language: lang.code().into(), remote_images: true, quick_hotkey: true, auto_update: true, usage_stats: None, appearance: String::new(), seen_version: String::new(), motion: String::new(), new_default: String::new(), last_new: String::new(), search_engine: String::new(), start_folder: false, browser: String::new(), opaque_window: false, hide_outline: false, outline_right: false, comment_author: String::new(), sidebar_closed: false, local_sidebar_closed: false, ui_font: String::new(), ui_family: String::new(), doc_family: String::new(), code_family: String::new(), doc_size: String::new(), title_size: String::new(), migrate_later: 0, find_regex: false, backspace_to_title: true, cjk_spacing: false, font_favorites: vec![], recent_doc_fonts: vec![], recent_ui_fonts: vec![], recent_code_fonts: vec![], quick_note_folder: String::new(), quick_note_path: String::new(), quick_note_name: String::new(), quick_note_drop_empty: false, sync_proxy: String::new(), sync_server: String::new(), sync_token: String::new(), typewriter: false, paragraph_focus: false, vim: false, vim_ime: true, spell_check: true, grammar_check: false, spell_lang: String::new(), doc_info: true }
     }
 }
 

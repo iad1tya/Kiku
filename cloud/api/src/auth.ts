@@ -38,7 +38,7 @@ async function google(env: Env, token: string, nonce?: string): Promise<Identity
       return { subject: `test-${email}`, email, name: email.split("@")[0], picture: null, quota: Number(email.match(/^quota-(\d+)@/)?.[1] ?? NaN) || undefined };
     return fail("unauthorized", "bad test sign-in");
   }
-  const audience = env.GOOGLE_CLIENT_IDS.split(",").map((s) => s.trim()).filter(Boolean);
+  const audience = (env.GOOGLE_CLIENT_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   if (!audience.length) fail("unavailable", "sign-in isn't set up");
   try {
     const { payload: p } = await jwtVerify(token, googleKeys, { issuer: ["https://accounts.google.com", "accounts.google.com"], audience });
@@ -277,7 +277,15 @@ function webDevice(req: Request): string {
 const SEEN_EVERY = 60_000;
 
 export async function authenticate(env: Env, req: Request, ctx: ExecutionContext): Promise<Who> {
-  const bearer = req.headers.get("Authorization")?.match(/^Bearer (qs_[a-z2-7]+)$/)?.[1];
+  const rawBearer = req.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1]?.trim();
+  const syncSecret = env.SYNC_TOKEN?.trim();
+  if (syncSecret && rawBearer && (await sha256hex(rawBearer)) === (await sha256hex(syncSecret))) {
+    await env.DB.prepare("INSERT OR IGNORE INTO users (id, email, name, picture, quota_bytes, created_at) VALUES (?, ?, ?, NULL, ?, ?)")
+      .bind("u_owner", "owner@kiku.local", "Kiku Sync", P.quota_bytes, now())
+      .run();
+    return { user: "u_owner", session: "sync_token", device: webDevice(req), device_name: "Kiku", web: false };
+  }
+  const bearer = rawBearer?.match(/^qs_[a-z2-7]+$/)?.[0];
   const web = bearer ? null : webToken(env, req);
   const token = bearer ?? web;
   if (!token) return fail("unauthorized", "sign in");

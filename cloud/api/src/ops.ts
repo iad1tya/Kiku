@@ -2,6 +2,7 @@ import { revoke } from "./apple";
 import { P, type Amount, type AppleSignIn, type DeletedLibrary, type LibrarySpace, type Space, type Export, type LinkSignIn, type Library as LibraryBody, type Me, type Revoked, type Session, type EmailSent, type SignInMethod, type SignedIn, type Status } from "../../shared/api";
 import { link, signInAppleWith, signInEmailWith, signInWith, signInsOf, unlink } from "./auth";
 import * as email from "./email";
+import { deleteBlobs, getBlobStream } from "./blobs";
 import type { Env } from "./env";
 import { ApiError, fail, newId, now, sha256hex } from "./http";
 import { limitSignIn } from "./limiter";
@@ -195,7 +196,7 @@ export async function downloadExport(env: Env, ctx: ExecutionContext, id: string
   if (!r || r.status !== "ready" || !r.token_hash || r.expires_at < now() || r.token_hash !== (await sha256hex(token))) return gone();
   const used = await env.DB.prepare("UPDATE exports SET token_hash = NULL WHERE id = ? AND token_hash = ? AND status = 'ready'").bind(id, r.token_hash).run();
   if (used.meta.changes !== 1) return gone();
-  const o = await env.OBJECTS.get(r.r2_key);
+  const o = await getBlobStream(env, r.r2_key);
   if (!o) return gone();
   const { readable, writable } = new FixedLengthStream(o.size);
   ctx.waitUntil(o.body.pipeTo(writable).catch(() => {  }));
@@ -230,7 +231,7 @@ export async function due(env: Env) {
   for (const u of gone) await account(env, u.id).startPurge(u.id);
 
   const old = (await env.DB.prepare("SELECT id, r2_key FROM exports WHERE status IN ('ready', 'downloaded') AND expires_at IS NOT NULL AND expires_at < ? LIMIT 500").bind(t).all<{ id: string; r2_key: string }>()).results;
-  if (old.length) await env.OBJECTS.delete(old.map((e) => e.r2_key));
+  if (old.length) await deleteBlobs(env, old.map((e) => e.r2_key));
   const stmts = [];
   for (let i = 0; i < old.length; i += 90) {
     const ids = old.slice(i, i + 90).map((e) => e.id);

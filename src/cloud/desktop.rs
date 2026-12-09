@@ -19,11 +19,6 @@ impl Global for Rt {}
 fn the(cx: &mut App) -> Option<&mut Runtime> { if cx.has_global::<Rt>() { Some(&mut cx.global_mut::<Rt>().0) } else { None } }
 
 pub fn init(cx: &mut App) {
-    let (rt, rx) = Runtime::start();
-    cx.set_global(Rt(rt));
-
-    if cx.has_global::<crate::shared_store::SharedStore>() { rebuild(cx) }
-
     #[cfg(not(target_os = "ios"))]
     {
         let p = crate::settings::prefs();
@@ -31,6 +26,18 @@ pub fn init(cx: &mut App) {
         fdl_core::remote::proxy::set_override(Some(p.sync_proxy.clone()));
         cx.background_spawn(async { fdl_core::remote::proxy::route() }).detach();
     }
+
+    let (mut rt, rx) = Runtime::start();
+    #[cfg(not(target_os = "ios"))]
+    {
+        let p = crate::settings::prefs();
+        if !p.sync_server.trim().is_empty() && !p.sync_token.trim().is_empty() {
+            apply_sync_token(&mut rt, p.sync_token.trim());
+        }
+    }
+    cx.set_global(Rt(rt));
+
+    if cx.has_global::<crate::shared_store::SharedStore>() { rebuild(cx) }
     cx.spawn(async move |cx| {
         let mut ticks = 0u32;
         loop {
@@ -57,6 +64,48 @@ pub fn init(cx: &mut App) {
         }
     }).detach();
     cx.on_app_quit(|cx| { if let Some(rt) = the(cx) { rt.quit() } async {} }).detach();
+}
+
+fn apply_sync_token(rt: &mut Runtime, token: &str) {
+    let _ = rt.home.set_token(token);
+    let _ = rt.home.update(|c| {
+        c.expired = false;
+        if c.user.is_none() {
+            c.user = Some(fdl_core::remote::cloud::api::User {
+                id: "u_owner".into(),
+                email: "Cloudflare Worker".into(),
+                name: "Kiku Sync".into(),
+                picture: None,
+                plan: "selfhost".into(),
+            });
+        }
+    });
+    rt.token = Some(token.to_string());
+    rt.sign_in_error = None;
+}
+
+pub fn configure_sync(server: &str, token: &str, cx: &mut App) {
+    let server = server.trim().trim_end_matches('/');
+    let token = token.trim();
+    local::set_api_override((!server.is_empty()).then(|| server.to_string()));
+    let Some(rt) = the(cx) else { return };
+    if rt.home.base != local::api_base() {
+        rt.stop_all();
+        rt.home = Home::new();
+        rt.http = runtime::http_for(&rt.home.base, None);
+    }
+    if !server.is_empty() && !token.is_empty() {
+        apply_sync_token(rt, token);
+        rt.libraries.clear();
+        rt.reconcile();
+        rt.refresh_account(true);
+    } else if rt.home.load().user.as_ref().is_some_and(|u| u.plan == "selfhost") {
+        rt.token = None;
+        rt.home.forget_token();
+        let _ = rt.home.update(|c| c.user = None);
+        rt.stop_all();
+    }
+    rebuild(cx);
 }
 
 fn apply(e: Event, cx: &mut App) {

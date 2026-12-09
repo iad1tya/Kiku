@@ -2,6 +2,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { P, decodeBatch, decodeFramed, encodeBatch, encodeFramed, type Changes, type ChangesFrom, type DeleteAccount, type Head, type HistoryOf, type LinkSignIn, type MoveHead, type NewExport, type NewLibrary, type Push, type RenameLibrary, type Restore, type Shas } from "../../shared/api";
 import { isKind, isSha, objectSha, type Kind } from "../../shared/objects";
 import { authenticate, emailStart, link, signIn, signInApple, signInEmail, unlink, type Who } from "./auth";
+import { getBlob, putBlob } from "./blobs";
 import type { Env } from "./env";
 import { ApiError, body, errorResponse, fail, json, newId, now } from "./http";
 import { blobKey } from "./jobs";
@@ -231,7 +232,7 @@ async function putObject(req: Request, env: Env, who: Who, account: AccountStub,
   if (!(await account.take("upload", bytes.length, P.upload_bytes_per_hour, 3_600_000))) fail("rate_limited", "uploading too much at once", { retry_after: 60 });
   if (kind === "blob") {
     if (!(await account.reserve(sha, bytes.length))) fail("quota_exceeded", "the account's space is full");
-    try { await env.OBJECTS.put(blobKey(who.user, sha), bytes); }
+    try { await putBlob(env, blobKey(who.user, sha), bytes); }
     catch (e) { await account.release(sha); throw e; }
     await account.stored(sha);
   } else if (bytes.length > 4 * 1024 * 1024) {
@@ -249,37 +250,34 @@ async function getObject(req: Request, env: Env, who: Who, account: AccountStub,
     const [hit] = await account.getSmall([sha]);
     if (hit) return new Response(hit.bytes, { headers: { [P.headers.object]: hit.kind, "Content-Type": "application/octet-stream", "Cache-Control": "private, max-age=31536000, immutable" } });
   }
-  const o = await env.OBJECTS.get(blobKey(who.user, sha));
+  const o = await getBlob(env, blobKey(who.user, sha));
   if (!o) fail("not_found", "no such object");
-  return new Response(o!.body, { headers: { [P.headers.object]: "blob", "Content-Type": "application/octet-stream", "Cache-Control": "private, max-age=31536000, immutable" } });
+  return new Response(o, { headers: { [P.headers.object]: "blob", "Content-Type": "application/octet-stream", "Cache-Control": "private, max-age=31536000, immutable" } });
 }
 
 async function batch(env: Env, who: Who, account: AccountStub, shas: string[]): Promise<Response> {
   const small = new Map((await account.getSmall(shas)).map((o) => [o.sha, [o.kind, new Uint8Array(o.bytes)] as const]));
 
   const blobs = shas.filter((s) => !small.has(s)).slice(0, 32);
-  const heads = new Map(blobs.map((s) => [s, env.OBJECTS.get(blobKey(who.user, s)).catch(() => null)] as const));
-  const take: [string, Kind, Uint8Array | R2ObjectBody][] = [];
+  const heads = new Map(blobs.map((s) => [s, getBlob(env, blobKey(who.user, s)).catch(() => null)] as const));
+  const take: [string, Kind, Uint8Array][] = [];
   let size = 0;
   for (const s of shas) {
     const got = small.get(s);
-    let item: [string, Kind, Uint8Array | R2ObjectBody], n: number;
+    let item: [string, Kind, Uint8Array], n: number;
     if (got) { item = [s, got[0], got[1]]; n = got[1].length; }
     else {
       const h = heads.get(s);
       if (!h) break;
       const o = await h;
       if (!o) continue;
-      item = [s, "blob", o]; n = o.size;
+      item = [s, "blob", o]; n = o.length;
     }
     if (size > 0 && size + n > P.max_batch_bytes) break;
     size += n;
     take.push(item);
   }
-  const taken = new Set(take.map(([s]) => s));
-  for (const [s, h] of heads) if (!taken.has(s)) h.then((o) => o?.body.cancel()).catch(() => {});
-  const out: [string, Kind, Uint8Array][] = await Promise.all(take.map(async ([s, k, b]): Promise<[string, Kind, Uint8Array]> => [s, k, b instanceof Uint8Array ? b : new Uint8Array(await b.arrayBuffer())]));
-  return new Response(encodeBatch(out), { headers: { "Content-Type": "application/octet-stream" } });
+  return new Response(encodeBatch(take), { headers: { "Content-Type": "application/octet-stream" } });
 }
 
 async function upload(req: Request, env: Env, who: Who, account: AccountStub): Promise<Response> {
@@ -309,7 +307,7 @@ async function store(env: Env, who: Who, account: AccountStub, objs: [string, Ki
   const r = await account.accept(objs.map(([sha, kind, b]) => ({ sha, kind, size: b.length, ...(kind === "blob" ? {} : { bytes: b.slice().buffer as ArrayBuffer }) })));
   if (!r.ok) fail("quota_exceeded", "the account's space is full");
   const blobs = new Map(objs.map(([s, , b]) => [s, b]));
-  await Promise.all(r.put.map((s) => env.OBJECTS.put(blobKey(who.user, s), blobs.get(s)!)));
+  await Promise.all(r.put.map((s) => putBlob(env, blobKey(who.user, s), blobs.get(s)!)));
   if (r.put.length) await account.storedMany(r.put);
 }
 
@@ -325,9 +323,8 @@ async function changes(env: Env, who: Who, account: AccountStub, head: Head, fro
     let size = 0, reads = 0;
     for (const [sha, n] of [...want].sort((a, b) => a[1] - b[1])) {
       if (size + n > budget || ++reads > 32) break;
-      const o = await env.OBJECTS.get(blobKey(who.user, sha));
-      if (!o) continue;
-      const b = new Uint8Array(await o.arrayBuffer());
+      const b = await getBlob(env, blobKey(who.user, sha));
+      if (!b) continue;
       size += b.length;
       out.push([sha, "blob", b]);
     }

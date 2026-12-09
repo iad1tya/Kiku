@@ -17,12 +17,6 @@
       "migrations_dir": "./migrations"
     }
   ],
-  "r2_buckets": [
-    {
-      "binding": "OBJECTS",
-      "bucket_name": "kiku-objects"
-    }
-  ],
   "durable_objects": {
     "bindings": [
       { "name": "LIBRARY", "class_name": "Library" },
@@ -33,7 +27,7 @@
   "vars": {
     "ENVIRONMENT": "prod",
     "SIGNUP": "open",
-    "GOOGLE_CLIENT_IDS": "",
+    "SYNC_TOKEN": "",
     "PUBLIC_API": ""
   }
 }

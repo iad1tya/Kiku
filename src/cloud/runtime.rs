@@ -407,7 +407,7 @@ fn sync_loop(ctx: Ctx, link: Link, rx: Receiver<Cmd>, busy: Arc<AtomicBool>, pau
     }
 }
 
-fn http_for(base: &str, proxy: Option<&str>) -> Arc<dyn Http + Send + Sync> {
+pub(crate) fn http_for(base: &str, proxy: Option<&str>) -> Arc<dyn Http + Send + Sync> {
     #[cfg(target_os = "ios")]
     { let _ = (base, proxy); Arc::new(crate::url_session::NsHttp::new()) }
     #[cfg(not(target_os = "ios"))]

@@ -5,7 +5,7 @@ import type { Limiter } from "./limiter";
 export interface Env {
   DB: D1Database;
 
-  OBJECTS: R2Bucket;
+  OBJECTS?: R2Bucket;
   LIBRARY: DurableObjectNamespace<Library>;
   ACCOUNT: DurableObjectNamespace<Account>;
 
@@ -13,7 +13,8 @@ export interface Env {
 
   ENVIRONMENT: string;
 
-  GOOGLE_CLIENT_IDS: string;
+  GOOGLE_CLIENT_IDS?: string;
+  SYNC_TOKEN?: string;
 
   GOOGLE_DESKTOP_CLIENT_ID?: string;
   GOOGLE_DESKTOP_CLIENT_SECRET?: string;

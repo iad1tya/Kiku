@@ -2,6 +2,7 @@ import * as zlib from "node:zlib";
 import { P } from "../../shared/api";
 import { BadObject, decodeChunks, decodeCommit, decodeTree, stored } from "../../shared/objects";
 import type { Account } from "./account";
+import { createMultipart, deleteBlobs, deletePrefix, getBlob, resumeMultipart } from "./blobs";
 import { centralHeader, component, dataDescriptor, end, localHeader, versionName, wallClock } from "./zip";
 
 export type JobName = "purge" | "drop" | "export" | "gc";
@@ -107,7 +108,7 @@ async function gc(a: Account, user: string, s: any): Promise<Step> {
         const n = await a.exclusive(async () => {
           const rows = a.sql.exec("SELECT sha, kind, size, created FROM objects WHERE (epoch IS NULL OR epoch != ?) AND (created < ? OR (epoch IS NOT NULL AND created < ?)) LIMIT 1000", s.epoch, cutoff, released).toArray();
           const keys = rows.filter((r) => r.kind === "blob").map((r) => blobKey(user, r.sha as string));
-          if (keys.length) { try { await env.OBJECTS.delete(keys); } catch (e) { console.error(e); return -1; } }
+          if (keys.length) { try { await deleteBlobs(env, keys); } catch (e) { console.error(e); return -1; } }
           for (let i = 0; i < rows.length; i += 90) {
             const part = rows.slice(i, i + 90).map((r) => r.sha as string);
             a.sql.exec(`DELETE FROM objects WHERE sha IN (${inList(part.length)})`, ...part);
@@ -322,13 +323,13 @@ async function exportStep(a: Account, user: string, s: any): Promise<Step> {
         budget -= 1 + items.length;
       }
       if (!empty) return { state: s };
-      const up = await env.OBJECTS.createMultipartUpload(s.key, { httpMetadata: { contentType: "application/zip" } });
+      const up = await createMultipart(env, s.key);
       const first = (a.sql.exec("SELECT MIN(n) AS n FROM ex_files").one().n as number | null) ?? 0;
       return { state: { ...s, phase: "write", uploadId: up.uploadId, parts: [], pos: 0, n: first, off: -1, crc: 0 } };
     }
     case "write":
     case "cd": {
-      const up = env.OBJECTS.resumeMultipartUpload(s.key, s.uploadId);
+      const up = resumeMultipart(env, s.key, s.uploadId);
       const out = new Carry(a), st = { ...s, parts: [...s.parts] };
       const push = (b: Uint8Array) => { out.add(b); st.pos += b.length; };
       const flush = async (last: boolean) => {
@@ -379,7 +380,7 @@ async function exportStep(a: Account, user: string, s: any): Promise<Step> {
       return { state: st };
     }
     case "fail": {
-      if (s.uploadId) { try { await env.OBJECTS.resumeMultipartUpload(s.key, s.uploadId).abort(); } catch {  } }
+      if (s.uploadId) { try { await resumeMultipart(env, s.key, s.uploadId).abort(); } catch {  } }
       clearExport(a);
       await env.DB.prepare("UPDATE exports SET status = 'failed' WHERE id = ? AND user_id = ? AND status = 'running'").bind(s.id, user).run();
       return null;
@@ -399,9 +400,8 @@ async function readRange(a: Account, user: string, f: { sha: string; size: numbe
     len = Math.min(want, (i === c.chunks.length - 1 ? f.size - i * cs : cs) - at);
     key = blobKey(user, c.chunks[i]);
   }
-  const o = await a.x.OBJECTS.get(key, { range: { offset: at, length: len } });
-  if (!o) throw new ExportFailed(`${key} isn't stored`);
-  const data = new Uint8Array(await o.arrayBuffer());
+  const data = await getBlob(a.x, key, { offset: at, length: len });
+  if (!data) throw new ExportFailed(`${key} isn't stored`);
   if (!data.length) throw new ExportFailed(`${key} is shorter than its tree says`);
   return data;
 }
@@ -440,7 +440,7 @@ async function purge(a: Account, user: string, s: any): Promise<Step> {
   switch (s.phase) {
     case "start": {
       const ex = a.job("export");
-      if (ex?.state.uploadId) { try { await env.OBJECTS.resumeMultipartUpload(ex.state.key, ex.state.uploadId).abort(); } catch {  } }
+      if (ex?.state.uploadId) { try { await resumeMultipart(env, ex.state.key, ex.state.uploadId).abort(); } catch {  } }
       for (const n of ["export", "gc", "drop"] as const) a.dropJob(n);
       clearExport(a);
       a.sql.exec("DELETE FROM gc_todo; DELETE FROM gc_roots;");
@@ -456,9 +456,7 @@ async function purge(a: Account, user: string, s: any): Promise<Step> {
       const prefixes = [`u/${user}/`, `exports/${user}/`];
       let p: number = s.prefix;
       for (let calls = 0; calls < 30 && p < prefixes.length; calls += 2) {
-        const list = await env.OBJECTS.list({ prefix: prefixes[p], limit: 1000 });
-        if (!list.objects.length) { p++; continue; }
-        await env.OBJECTS.delete(list.objects.map((o) => o.key));
+        if (!(await deletePrefix(env, prefixes[p]))) { p++; }
       }
       return { state: p < prefixes.length ? { ...s, prefix: p } : { phase: "rows" } };
     }

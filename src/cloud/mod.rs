@@ -97,6 +97,13 @@ impl Cloud {
         real!(cx, backend::cancel_add(cx));
     }
 
+    pub fn configure_sync(server: &str, token: &str, cx: &mut App) {
+        #[cfg(not(target_family = "wasm"))]
+        real!(cx, desktop::configure_sync(server, token, cx));
+        #[cfg(target_family = "wasm")]
+        let _ = (server, token, cx);
+    }
+
     pub fn remove_sign_in(provider: &str, cx: &mut App) {
         if cx.global::<Cloud>().fake { let p = provider.to_string(); Self::set(cx, |s| if s.sign_ins.len() > 1 { s.sign_ins.retain(|m| m.provider != p) }); return }
         real!(cx, backend::remove_sign_in(provider, cx));

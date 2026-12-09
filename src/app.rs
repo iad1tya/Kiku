@@ -418,6 +418,7 @@ pub struct Workspace {
     pub sync_proxy_field: Entity<TextField>,
 
     pub sync_server_field: Entity<TextField>,
+    pub sync_token_field: Entity<TextField>,
 
     pub comment_author_field: Entity<TextField>,
     native_sidebar: crate::native_header::NativeSidebar,
@@ -649,6 +650,7 @@ impl Workspace {
         let (quick_path_field, quick_name_field) = (quick_field("YYYY/MM", &p.quick_note_path, cx), quick_field("YYYYMMDD", &p.quick_note_name, cx));
         let sync_proxy_field = quick_field(crate::settings::tr("跟随系统", "System"), &p.sync_proxy, cx);
         let sync_server_field = quick_field("https://your-worker.workers.dev", &p.sync_server, cx);
+        let sync_token_field = quick_field("Your SYNC_TOKEN secret", &p.sync_token, cx);
         let comment_author_field = quick_field(Box::leak(fdl_core::comments::system_author().into_boxed_str()), &p.comment_author, cx);
 
         let subs = vec![
@@ -659,6 +661,7 @@ impl Workspace {
             cx.subscribe(&comment_author_field, |w, f, ev: &TextFieldEvent, cx| if matches!(ev, TextFieldEvent::Changed) { let t = f.read(cx).text.trim().to_string(); w.set_pref(|p| p.comment_author = t, cx) }),
             cx.subscribe(&sync_proxy_field, |w, f, ev: &TextFieldEvent, cx| if matches!(ev, TextFieldEvent::Changed) { w.proxy_typed(f.read(cx).text.trim().to_string(), cx) }),
             cx.subscribe(&sync_server_field, |w, f, ev: &TextFieldEvent, cx| if matches!(ev, TextFieldEvent::Changed) { w.sync_server_typed(f.read(cx).text.trim().to_string(), cx) }),
+            cx.subscribe(&sync_token_field, |w, f, ev: &TextFieldEvent, cx| if matches!(ev, TextFieldEvent::Changed) { w.sync_token_typed(f.read(cx).text.trim().to_string(), cx) }),
 
             cx.observe_window_bounds(window, |this, window, cx| if !this.for_files { crate::quick_note::remember(window, this.frame, cx) }),
 
@@ -778,6 +781,7 @@ impl Workspace {
             quick_name_field,
             sync_proxy_field,
             sync_server_field,
+            sync_token_field,
             comment_author_field,
             store,
             entries: entries.into(),

@@ -68,12 +68,12 @@ pub fn signed_out(error: Option<&str>, on: &OnAct) -> Card {
     };
     let card = Card::new("sync-hero").w_full().px(px(g.item_px)).py(px(g.item_py)).gap(px(12.))
         .child(div().text_size(px(15.)).line_height(px(22.)).font_weight(FontWeight::SEMIBOLD).text_color(color::foreground()).child("Sync with your own Cloudflare Worker"))
-        .child(text_sm("Your notes stay local files on your Mac and sync through your own free Cloudflare Worker and R2 bucket (10 GB free storage included).").text_color(color::muted_foreground()))
+        .child(text_sm("Your notes stay local files on your Mac and sync through your own free Cloudflare Worker and D1 database (no R2 or card required).").text_color(color::muted_foreground()))
         .child(Separator::new())
         .child(div().w_full().flex().flex_col().gap(px(10.))
             .child(step("1.", "Deploy to Cloudflare (One-Click)", "Click \"Deploy to Cloudflare\" below, sign in to your free Cloudflare account, and authorize GitHub. Cloudflare will automatically build and deploy your sync Worker."))
-            .child(step("2.", "Copy your Worker URL", "Once deployment finishes, Cloudflare gives you a live URL (for example, https://kiku-api.yourname.workers.dev)."))
-            .child(step("3.", "Paste & turn on folder sync", "Paste that URL into Custom Sync Server URL above, then toggle sync on for any folder under Folders on this computer below. Use the same URL on your other devices.")))
+            .child(step("2.", "Set SYNC_TOKEN & copy Worker URL", "In your Cloudflare Worker dashboard, open Settings › Variables and Secrets, add a secret named SYNC_TOKEN (any password you choose), and copy your live Worker URL (e.g. https://kiku-sync.yourname.workers.dev)."))
+            .child(step("3.", "Paste & turn on folder sync", "Paste your Worker URL and SYNC_TOKEN above, then toggle sync on for any folder under Folders on this computer below. Use the same URL and token on your other devices.")))
         .child(div().w_full().pt(px(2.)).pl(px(20.)).flex().items_center().gap(px(8.))
             .child(Button::primary("sync-deploy-cf").sized(ButtonSize::Sm).label("Deploy to Cloudflare").on_click(send(on, Act::DeployCloudflare))));
     let Some(e) = error else { return card };
@@ -381,9 +381,18 @@ impl Workspace {
     pub(crate) fn sync_server_typed(&mut self, text: String, cx: &mut Context<Self>) {
         let trimmed = text.trim().trim_end_matches('/').to_string();
         if trimmed.is_empty() || fdl_core::remote::cloud::local::valid_api_url(&trimmed) {
-            fdl_core::remote::cloud::local::set_api_override((!trimmed.is_empty()).then(|| trimmed.clone()));
-            self.set_pref(|p| p.sync_server = trimmed, cx);
+            let token = crate::settings::prefs().sync_token;
+            self.set_pref(|p| p.sync_server = trimmed.clone(), cx);
+            crate::cloud::Cloud::configure_sync(&trimmed, &token, cx);
         }
+        cx.notify();
+    }
+
+    pub(crate) fn sync_token_typed(&mut self, text: String, cx: &mut Context<Self>) {
+        let trimmed = text.trim().to_string();
+        let server = crate::settings::prefs().sync_server;
+        self.set_pref(|p| p.sync_token = trimmed.clone(), cx);
+        crate::cloud::Cloud::configure_sync(&server, &trimmed, cx);
         cx.notify();
     }
 
@@ -391,11 +400,18 @@ impl Workspace {
         let f = self.sync_server_field.read(cx);
         let text = f.text.trim().to_string();
         let ok = text.is_empty() || fdl_core::remote::cloud::local::valid_api_url(&text);
-        let field = crate::design::Field::new("sync-server").sized(crate::design::FieldSize::Sm).invalid(!ok).w(px(240.))
+        let url_field = crate::design::Field::new("sync-server").sized(crate::design::FieldSize::Sm).invalid(!ok).w(px(240.))
             .child(div().flex_1().min_w_0().child(self.sync_server_field.clone()));
-        group("sync-server-group", None, vec![div().w_full().child(Item::new("Custom Sync Server URL".to_string())
-            .description(Some("Paste your own Cloudflare Worker URL (e.g. https://kiku-api.yourname.workers.dev).".to_string()))
-            .child(field)).into_any_element()])
+        let token_field = crate::design::Field::new("sync-token").sized(crate::design::FieldSize::Sm).w(px(240.))
+            .child(div().flex_1().min_w_0().child(self.sync_token_field.clone()));
+        group("sync-server-group", None, vec![
+            div().w_full().child(Item::new("Custom Sync Server URL".to_string())
+                .description(Some("Paste your own Cloudflare Worker URL (e.g. https://kiku-sync.yourname.workers.dev).".to_string()))
+                .child(url_field)).into_any_element(),
+            div().w_full().child(Item::new("Sync Token".to_string())
+                .description(Some("Enter the SYNC_TOKEN secret you set in your Cloudflare Worker settings.".to_string()))
+                .child(token_field)).into_any_element(),
+        ])
     }
 
     pub(crate) fn proxy_typed(&mut self, text: String, cx: &mut Context<Self>) {
