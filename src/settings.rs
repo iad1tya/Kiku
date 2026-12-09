@@ -537,7 +537,7 @@ impl Page {
 
 const NAV: [Option<Page>; 9] = [Some(Page::General), Some(Page::Appearance), Some(Page::Editing), Some(Page::Agents), Some(Page::Shortcuts), Some(Page::Sync), Some(Page::Privacy), None, Some(Page::About)];
 
-const COLUMN_W: f32 = 640.;
+pub(crate) const COLUMN_W: f32 = 640.;
 
 pub(crate) fn group(id: impl Into<ElementId>, title: Option<&'static str>, rows: Vec<AnyElement>) -> Div {
     let n = rows.len();
