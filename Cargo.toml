@@ -2,7 +2,7 @@
 name = "kiku"
 version = "1.0.2"
 edition = "2024"
-description = "A fast, local-first rich text notes app for macOS and Windows, drawn with GPUI and compatible with Feishu DocxXML"
+description = "A fast, local-first rich text notes app for macOS, Windows, and Linux, drawn with GPUI and compatible with Feishu DocxXML"
 license = "MIT"
 readme = "README.md"
 authors = ["iad1tya <https://github.com/iad1tya>"]
