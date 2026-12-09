@@ -8,7 +8,7 @@ This file documents how **Kiku** (`com.kiku.iad1tya`) works across its Rust work
 
 - **App Name**: `Kiku`
 - **Bundle / Package ID**: `com.kiku.iad1tya` (`APP_ID` in `src/main.rs`)
-- **Version**: `1.0.0` (Cargo workspace), `100` (bundle/build version code)
+- **Version**: `1.0.2` (Cargo workspace), `100` (bundle/build version code)
 - **Repository**: `https://github.com/iad1tya/Kiku`
 - **Author**: `iad1tya` (`https://github.com/iad1tya`)
 - **Acknowledgments**: Built upon [s1dashu/quiet-md](https://github.com/s1dashu/quiet-md).

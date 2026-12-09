@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/iad1tya/Kiku/releases"><img src="https://img.shields.io/badge/version-v1.0.0-6d28d9" alt="Version v1.0.0"></a>
+  <a href="https://github.com/iad1tya/Kiku/releases"><img src="https://img.shields.io/badge/version-v1.0.2-6d28d9" alt="Version v1.0.2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20GPUI-orange" alt="Built with Rust and GPUI"></a>
 </p>
