@@ -175,7 +175,11 @@ fn apply(e: Event, cx: &mut App) {
             rt.linking.remove(&key);
             match r {
                 Ok(_) => { rt.reconcile(); rt.refresh_account(true) }
-                Err(e) => { let s = local::folder_state(&SyncState::Off, &Err(e)); rt.states.insert(key, s); }
+                Err(e) => {
+                    toast(cx, crate::design::ToastTone::Error, format!("{e}"));
+                    let s = local::folder_state(&SyncState::Off, &Err(e));
+                    rt.states.insert(key, s);
+                }
             }
         }
         Event::Flush(ack) => { flush_windows(cx); let _ = ack.send(()); }

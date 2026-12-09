@@ -6,6 +6,7 @@ import { getBlob, putBlob } from "./blobs";
 import type { Env } from "./env";
 import { ApiError, body, errorResponse, fail, json, newId, now } from "./http";
 import { blobKey } from "./jobs";
+import { ensureMigrated } from "./migrate";
 import type { Moved } from "./library";
 import * as ops from "./ops";
 import { zoneOf, type Zone } from "./zip";
@@ -66,6 +67,8 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   const is = (method: string, ...path: string[]) => m === method && parts.length === path.length && path.every((p, i) => p === "*" || p === parts[i]);
 
   if (is("GET", "v1", "status")) return json(ops.status(env));
+
+  await ensureMigrated(env);
 
   if (is("GET", "v1", "exports", "*", "*")) return ops.downloadExport(env, ctx, parts[2], parts[3], url.searchParams.get("day"), (req.cf?.timezone as string | undefined) ?? null);
 
