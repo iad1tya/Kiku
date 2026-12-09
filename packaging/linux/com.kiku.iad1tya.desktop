@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Kiku
+Comment=Local notes
+Exec=kiku %U
+Icon=com.kiku.iad1tya
+Terminal=false
+Categories=Office;TextEditor;
+MimeType=text/markdown;text/x-markdown;inode/directory;x-scheme-handler/quietmd;
+StartupWMClass=com.kiku.iad1tya
