@@ -22,15 +22,31 @@ const KEYCHAIN_SERVICE: &str = "com.kiku.iad1tya.cloud";
 
 static API_OVERRIDE: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
 
+pub fn normalize_api_url(s: &str) -> String {
+    let s = s.trim().trim_end_matches('/');
+    if s.is_empty() {
+        return String::new();
+    }
+    if s.starts_with("https://") || s.starts_with("http://") {
+        s.to_string()
+    } else {
+        format!("https://{s}")
+    }
+}
+
 pub fn set_api_override(url: Option<String>) {
-    let clean = url.map(|s| s.trim().trim_end_matches('/').to_string()).filter(|s| !s.is_empty());
+    let clean = url.map(|s| normalize_api_url(&s)).filter(|s| !s.is_empty());
     *API_OVERRIDE.write().unwrap_or_else(|e| e.into_inner()) = clean;
 }
 
 pub fn valid_api_url(s: &str) -> bool {
-    let s = s.trim();
-    let rest = s.strip_prefix("https://").or_else(|| s.strip_prefix("http://"));
-    rest.is_some_and(|h| !h.is_empty() && !s.chars().any(char::is_whitespace))
+    let s = normalize_api_url(s);
+    if s.is_empty() || s.chars().any(char::is_whitespace) {
+        return false;
+    }
+    let rest = s.strip_prefix("https://").or_else(|| s.strip_prefix("http://")).unwrap_or("");
+    let host = rest.split('/').next().unwrap_or("");
+    !host.is_empty() && (host.contains('.') || host.starts_with("localhost"))
 }
 
 pub fn api_base() -> String {

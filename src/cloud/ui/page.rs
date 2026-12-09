@@ -379,11 +379,11 @@ impl Workspace {
     }
 
     pub(crate) fn sync_server_typed(&mut self, text: String, cx: &mut Context<Self>) {
-        let trimmed = text.trim().trim_end_matches('/').to_string();
-        if trimmed.is_empty() || fdl_core::remote::cloud::local::valid_api_url(&trimmed) {
+        let normalized = fdl_core::remote::cloud::local::normalize_api_url(&text);
+        if normalized.is_empty() || fdl_core::remote::cloud::local::valid_api_url(&normalized) {
             let token = crate::settings::prefs().sync_token;
-            self.set_pref(|p| p.sync_server = trimmed.clone(), cx);
-            crate::cloud::Cloud::configure_sync(&trimmed, &token, cx);
+            self.set_pref(|p| p.sync_server = normalized.clone(), cx);
+            crate::cloud::Cloud::configure_sync(&normalized, &token, cx);
         }
         cx.notify();
     }

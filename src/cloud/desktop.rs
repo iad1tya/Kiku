@@ -85,9 +85,9 @@ fn apply_sync_token(rt: &mut Runtime, token: &str) {
 }
 
 pub fn configure_sync(server: &str, token: &str, cx: &mut App) {
-    let server = server.trim().trim_end_matches('/');
+    let server = local::normalize_api_url(server);
     let token = token.trim();
-    local::set_api_override((!server.is_empty()).then(|| server.to_string()));
+    local::set_api_override((!server.is_empty()).then(|| server.clone()));
     let Some(rt) = the(cx) else { return };
     if rt.home.base != local::api_base() {
         rt.stop_all();
