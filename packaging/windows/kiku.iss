@@ -54,11 +54,11 @@ FinishedLabel=Quiet is ready. A quiet place for your notes.
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
-Name: "addtopath"; Description: "Add the quiet command to PATH (for the terminal and AI agents)"
+Name: "addtopath"; Description: "Add the kiku-cli command to PATH (for the terminal and AI agents)"
 
 [Files]
 Source: "{#AppSource}\kiku.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#AppSource}\quiet.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#AppSource}\kiku-cli.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#AppSource}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"
 Source: "..\..\THIRD_PARTY.md"; DestDir: "{app}"
