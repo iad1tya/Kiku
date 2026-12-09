@@ -18,7 +18,7 @@ pub const BATCH_FILES: usize = if cfg!(test) { 50 } else { 500 };
 
 pub const BATCH_BYTES: u64 = 200 * 1024 * 1024;
 #[cfg(not(target_family = "wasm"))]
-const KEYCHAIN_SERVICE: &str = "md.quiet.cloud";
+const KEYCHAIN_SERVICE: &str = "com.kiku.iad1tya.cloud";
 
 static API_OVERRIDE: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
 
