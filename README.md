@@ -13,7 +13,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/iad1tya/Kiku/releases/latest"><strong>Download for macOS, Windows &amp; Linux</strong></a> ·
+  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.2/kiku-1.0.2-macos-arm64-unsigned.dmg"><img src="assets/branding/platforms/macos.png" alt="Download for macOS" width="150" height="51"></a>&nbsp;&nbsp;
+  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.2/kiku-1.0.2-windows-x64-setup.exe"><img src="assets/branding/platforms/windows.svg" alt="Download for Windows" width="150" height="51"></a>&nbsp;&nbsp;
+  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.2/kiku-1.0.2-x86_64.AppImage"><img src="assets/branding/platforms/linux.svg" alt="Download for Linux" width="150" height="51"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.2/kiku-1.0.2-macos-x86_64-unsigned.dmg">macOS Intel (.dmg)</a> ·
+  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.2/kiku-1.0.2-linux-x86_64.tar.gz">Linux (.tar.gz)</a> ·
+  <a href="https://github.com/iad1tya/Kiku/releases">All Releases</a> ·
   <a href="cloud/README.md">Cloudflare Sync</a> ·
   <a href="skills/kiku/SKILL.md">Agent &amp; CLI</a> ·
   <a href="CHANGELOG.md">Changelog</a>
