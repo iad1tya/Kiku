@@ -27,6 +27,11 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
+```bash
+# Install via Homebrew (macOS)
+brew install --cask iad1tya/kiku/kiku
+```
+
 ## Features
 
 - **Local-First Files**: Your notes stay as plain files on your computer (`~/Documents/Kiku Notes` or any folder you open) with zero lock-in and zero telemetry.
