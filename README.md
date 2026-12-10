@@ -27,11 +27,6 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-```bash
-# Install via Homebrew (macOS)
-brew install --cask iad1tya/kiku/kiku
-```
-
 ## Features
 
 - **Local-First Files**: Your notes stay as plain files on your computer (`~/Documents/Kiku Notes` or any folder you open) with zero lock-in and zero telemetry.
@@ -40,6 +35,16 @@ brew install --cask iad1tya/kiku/kiku
 - **SQLite Databases**: Plain `.sqlite` tables with typed columns, filters, sorting, and note relations.
 - **Free Cloudflare Sync**: Optional self-hosted sync using your own free Cloudflare Worker + D1 database (up to 5 GB free, no R2 or credit card required).
 - **AI Agent & CLI**: Bundled `kiku-cli`, MCP server, and installable Agent Skill (`npx skills add iad1tya/Kiku`).
+
+## Installation
+
+Install on **macOS** via Homebrew (clears Gatekeeper quarantine and links `kiku-cli` automatically):
+
+```bash
+brew install --cask iad1tya/kiku/kiku
+```
+
+For **Windows** and **Linux**, use the direct download buttons above or grab the latest installer from [Releases](https://github.com/iad1tya/Kiku/releases/latest).
 
 ## Bring-Your-Own Cloudflare Sync
 
