@@ -97,7 +97,7 @@ pub fn sync(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
         .child(item("Avatar tinted（评论）", div().flex().items_center().gap(px(12.)).children(["韩梅梅", "李雷", "Claude", "Codex"].map(|n| Avatar::new(n).tinted(n).sized(28.)))))
         .child(item("Spinner 12 / 16 / 22", div().flex().items_center().gap(px(16.)).child(Spinner::new(12.).id("g-sp1")).child(Spinner::new(16.).id("g-sp2")).child(Spinner::new(22.).id("g-sp3").color(color::foreground()))))
         .child(item("StatusDot", div().flex().items_center().gap(px(12.)).child(StatusDot::new()).child(StatusDot::new().size(px(7.))).child(StatusDot::new().color(color::destructive()))))
-        .child(item("Notice", Notice::new("Cloud storage is full (2 GB). New changes are kept on this computer only.").title("Work").w(px(360.))
+        .child(item("Notice", Notice::new("Cloud storage is full (5 GB). New changes are kept on this computer only.").title("Work").w(px(360.))
             .action(crate::design::Button::primary("g-notice").sized(crate::design::ButtonSize::Sm).label("Manage storage…").on_click(says(cx, "Manage storage…")))));
 
     div().flex().flex_col().gap(px(32.))
