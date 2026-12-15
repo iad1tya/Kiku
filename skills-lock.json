@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "kiku": {
+      "commit": "31041b4b1e590bcc72a4dd50b1d9e10564fdb6b5",
+      "computedHash": "dbd9c1160690fa0ccc051b5f00fbe1d0daf34193e0004d08332501471aab2af8",
+      "skillPath": "skills/kiku/SKILL.md",
+      "source": "iad1tya/Kiku",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

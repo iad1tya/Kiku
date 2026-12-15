@@ -1,0 +1,36 @@
+# Rust / Cargo
+target/
+**/*.rs.bk
+
+# macOS / OS
+.DS_Store
+*.dSYM/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Node / Web / Cloud
+node_modules/
+.wrangler/
+.dev.vars
+
+# Build / Packaging artifacts
+dist/
+dist-release.*/
+*.dmg
+*.zip
+*.ipa
+*.xcarchive
+*.apk
+*.AppImage
+packaging/ios/*.xcodeproj/
+packaging/android/.gradle/
+packaging/android/app/build/
+packaging/android/app/src/main/jniLibs/
+
+# Editor / Temp
+.idea/
+*.swp
+*.tmp
+*.bak

@@ -1,0 +1,30 @@
+## v1.0.3
+
+### Highlights
+- **1-Click Kiku Publish (Cloudflare Workers Static Assets)**:
+  - Fixed folder key resolution (`Store::top_path`) and stale `public/` cleanup so publishing any folder exports and deploys the exact selected folder.
+  - Added one-time Cloudflare API token persistence (`~/.kiku/publish_token`, `0o600`) with a **Change** toggle, neutral progress spinner, friendly bordered error cards, and a scannable QR code in the Publish modal.
+  - Redesigned the exported static site with a minimal Notion-style layout: collapsible subfolder tree, natural numeric-aware sorting (`A–Z` / `Z–A`), `⌘K`/`/` search filtering, breadcrumb topbar, Previous/Next page navigation, copy-code buttons, and smartphone-optimized drawer & typography.
+- **Knowledge Graph**:
+  - Fixed zoom/pan coordinates using exact canvas bounds, added smooth cursor-anchored scroll zooming (`15%`–`400%`), `fit_to_view()` on open and **Fit**, zoom percentage readout, and `drag_moved` tracking so dragging a node does not accidentally open it.
+- **Cloudflare Sync & Settings Polish**:
+  - Removed E2EE UI from self-hosted Cloudflare Sync, removed the leading cloud icon from the server URL, and always display the pairing QR code in **Add a device**.
+  - Prevented repeated macOS Keychain prompts after denial.
+  - Redesigned **Settings › General** profile picture with a hover edit overlay, polished **Settings › Agent** bordered `kiku-cli` code boxes (removing leftover `Quiet` references), and added a footer divider in the folder sidebar.
+
+## v1.0.2
+
+### Highlights
+- **Privacy & Telemetry Removal**:
+  - Completely removed all anonymous usage statistics and telemetry endpoints from the desktop app, `kiku-cli`, MCP server, and **Settings › Network & Privacy**.
+  - Removed Chinese text from the macOS `NSDocumentsFolderUsageDescription` permission prompt.
+- **Cloud Sync & Storage Upgrades**:
+  - Updated Cloudflare Worker and client storage quota from **2 GB** to **5 GB** to match Cloudflare D1's Free Tier.
+  - Restored **Manage Storage** with a color-coded **Storage by file format** bar (Notes/Docs, PDF, Word/Text, Images & Media, Trash, Version History) and per-folder **Restore** + **Delete Permanently…** controls.
+  - Replaced **Sync All Folders** with **Restore** (restores soft-deleted cloud libraries, downloads cloud-only folders, and syncs local folders while skipping matching files) and added a top-right **Refresh** icon button.
+  - Fixed cloud folder discovery when a previously linked folder is closed locally, added green **✓** sync indicators on synced folders and cloud files, and displayed local note/asset/Trash counts per folder.
+  - Updated **Settings › Sync** and `README.md` with clear instructions for both first-time 1-click deploys and already-deployed Workers.
+- **In-App Updater & About Page**:
+  - Added a dedicated two-line update download progress bar (`XX% · X.X MB / Y.Y MB`) in **Settings › About**.
+  - Enabled silent background update checking and downloading on launch and window focus when connected to the network.
+  - Replaced **Getting started** in **Settings › About** with a **Buy Me a Coffee** (`buymeacoffee.com/iad1tya`) link below **Project page**.
