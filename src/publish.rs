@@ -9,9 +9,27 @@ use crate::input::TextField;
 use crate::settings::tr;
 use crate::theme::Theme;
 use crate::ui::icon;
-use fdl_core::publish::PublishStats;
+use fdl_core::publish::{CloudflareWorker, PublishStats};
 use gpui::{prelude::FluentBuilder, *};
 use std::path::PathBuf;
+use std::sync::Mutex;
+
+#[derive(Default)]
+struct CfRemoteState {
+    loading: bool,
+    loaded_token: Option<String>,
+    workers: Vec<CloudflareWorker>,
+    error: Option<String>,
+    busy_worker: Option<String>,
+}
+
+static CF_REMOTE: Mutex<CfRemoteState> = Mutex::new(CfRemoteState {
+    loading: false,
+    loaded_token: None,
+    workers: Vec::new(),
+    error: None,
+    busy_worker: None,
+});
 
 pub struct PublishDialog {
     pub folder_key: Option<String>,
@@ -30,6 +48,132 @@ pub struct PublishDialog {
 
 fn token_path() -> PathBuf {
     fdl_core::store::Store::settings_dir().join("publish_token")
+}
+
+fn registry_path() -> PathBuf {
+    fdl_core::store::Store::settings_dir().join("published.json")
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct PublishedSite {
+    pub title: String,
+    pub out_dir: String,
+    pub worker_name: String,
+    pub url: Option<String>,
+    pub pages: usize,
+    pub assets: usize,
+    pub updated_at: u64,
+}
+
+fn load_registry() -> Vec<PublishedSite> {
+    std::fs::read_to_string(registry_path())
+        .ok()
+        .and_then(|s| serde_json::from_str::<Vec<PublishedSite>>(&s).ok())
+        .unwrap_or_default()
+}
+
+fn save_registry(list: &[PublishedSite]) {
+    let p = registry_path();
+    if let Some(d) = p.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    if let Ok(json) = serde_json::to_string_pretty(list) {
+        let _ = std::fs::write(p, json);
+    }
+}
+
+fn worker_name_for(title: &str) -> String {
+    let slug: String = title
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c.to_ascii_lowercase() } else { '-' })
+        .collect::<String>()
+        .trim_matches('-')
+        .to_string();
+    if slug.is_empty() { "kiku-publish".to_string() } else { format!("kiku-{slug}") }
+}
+
+fn record_published_site(title: &str, out_dir: &std::path::Path, url: Option<String>, pages: usize, assets: usize) {
+    let out_str = out_dir.to_string_lossy().into_owned();
+    let mut list = load_registry();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let worker_name = read_worker_name_from_wrangler(out_dir).unwrap_or_else(|| worker_name_for(title));
+    if let Some(existing) = list.iter_mut().find(|s| s.out_dir == out_str) {
+        existing.title = title.to_string();
+        existing.worker_name = worker_name;
+        if url.is_some() {
+            existing.url = url;
+        }
+        existing.pages = pages;
+        existing.assets = assets;
+        existing.updated_at = now;
+    } else {
+        list.push(PublishedSite {
+            title: title.to_string(),
+            out_dir: out_str,
+            worker_name,
+            url,
+            pages,
+            assets,
+            updated_at: now,
+        });
+    }
+    save_registry(&list);
+}
+
+fn read_worker_name_from_wrangler(out_dir: &std::path::Path) -> Option<String> {
+    let raw = std::fs::read_to_string(out_dir.join("wrangler.jsonc")).ok()?;
+    let val = serde_json::from_str::<serde_json::Value>(&raw).ok()?;
+    val.get("name")?.as_str().map(str::to_string)
+}
+
+pub fn list_published_sites() -> Vec<PublishedSite> {
+    let mut list: Vec<PublishedSite> = load_registry()
+        .into_iter()
+        .filter(|s| std::path::Path::new(&s.out_dir).exists() || s.url.is_some())
+        .collect();
+    let root = dirs::document_dir()
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("Kiku Published");
+    if let Ok(entries) = std::fs::read_dir(&root) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if !p.is_dir() {
+                continue;
+            }
+            let out_str = p.to_string_lossy().into_owned();
+            if list.iter().any(|s| s.out_dir == out_str) {
+                continue;
+            }
+            let has_pub = p.join("public/index.html").is_file() || p.join("wrangler.jsonc").is_file();
+            if !has_pub {
+                continue;
+            }
+            let dir_name = p.file_name().and_then(|n| n.to_str()).unwrap_or("site").to_string();
+            let worker_name = read_worker_name_from_wrangler(&p).unwrap_or_else(|| worker_name_for(&dir_name));
+            let pages = std::fs::read_dir(p.join("public"))
+                .ok()
+                .map(|rd| {
+                    rd.flatten()
+                        .filter(|e| e.path().extension().and_then(|x| x.to_str()) == Some("html") && e.file_name() != "index.html")
+                        .count()
+                })
+                .unwrap_or(0);
+            list.push(PublishedSite {
+                title: dir_name,
+                out_dir: out_str,
+                worker_name,
+                url: None,
+                pages,
+                assets: 0,
+                updated_at: 0,
+            });
+        }
+    }
+    list.sort_by(|a, b| b.updated_at.cmp(&a.updated_at).then_with(|| a.title.cmp(&b.title)));
+    list
 }
 
 fn load_saved_token() -> String {
@@ -184,6 +328,17 @@ impl Workspace {
             }
             tf
         });
+        let existing = list_published_sites()
+            .into_iter()
+            .find(|s| s.out_dir == out_dir.to_string_lossy().as_ref());
+        let (stats, deployed_url, status) = match existing {
+            Some(s) if s.url.is_some() => (
+                Some(PublishStats { pages: s.pages, assets: s.assets, out_dir: out_dir.clone() }),
+                s.url,
+                Some(format!("{} · {} pages, {} assets", tr("已发布到 Cloudflare", "Published to Cloudflare"), s.pages, s.assets)),
+            ),
+            _ => (None, None, None),
+        };
         self.publish_dlg = Some(PublishDialog {
             folder_key,
             folder_rel,
@@ -193,9 +348,9 @@ impl Workspace {
             has_saved_token,
             editing_token: !has_saved_token,
             busy: false,
-            stats: None,
-            deployed_url: None,
-            status: None,
+            stats,
+            deployed_url,
+            status,
             error: None,
         });
         cx.notify();
@@ -270,6 +425,8 @@ impl Workspace {
             }
         });
 
+        let title_for_reg = dlg.title.clone();
+        let out_for_reg = dlg.out_dir.clone();
         cx.spawn(async move |w, cx| {
             let res = task.await;
             let _ = w.update(cx, |w, cx| {
@@ -277,6 +434,7 @@ impl Workspace {
                     dlg.busy = false;
                     match res {
                         Ok((st, Some(url))) => {
+                            record_published_site(&title_for_reg, &out_for_reg, Some(url.clone()), st.pages, st.assets);
                             dlg.status = Some(format!(
                                 "{} · {} pages, {} assets",
                                 tr("已发布到 Cloudflare", "Published to Cloudflare"),
@@ -287,6 +445,7 @@ impl Workspace {
                             dlg.stats = Some(st);
                         }
                         Ok((st, None)) => {
+                            record_published_site(&title_for_reg, &out_for_reg, None, st.pages, st.assets);
                             dlg.status = Some(format!(
                                 "{} · {} pages, {} assets",
                                 tr("静态站点已就绪", "Static site ready"),
@@ -462,7 +621,7 @@ impl Workspace {
                                             .min_w_0()
                                             .flex()
                                             .flex_col()
-                                            .gap(px(8.))
+                                            .gap(px(6.))
                                             .when_some(dlg.status.clone(), |c, st| {
                                                 c.child(
                                                     div()
@@ -472,11 +631,20 @@ impl Workspace {
                                                         .when(dlg.busy, |r| r.child(Spinner::new(13.).id("pub-spin")))
                                                         .child(
                                                             div()
-                                                                .text_size(px(12.))
+                                                                .text_size(px(12.5))
                                                                 .font_weight(FontWeight::MEDIUM)
                                                                 .text_color(color::foreground())
                                                                 .child(st),
                                                         ),
+                                                )
+                                            })
+                                            .when(dlg.busy, |col| {
+                                                col.child(
+                                                    div()
+                                                        .pl(px(21.))
+                                                        .text_size(px(11.5))
+                                                        .text_color(color::muted_foreground())
+                                                        .child(tr("正在生成静态页面并上传资源，请稍候…", "Generating static pages and uploading assets…")),
                                                 )
                                             })
                                             .when_some(live_url.clone(), |col, u| {
@@ -572,12 +740,359 @@ impl Workspace {
                                     Button::primary("pub-deploy")
                                         .sized(ButtonSize::Sm)
                                         .disabled(dlg.busy)
-                                        .label(if dlg.busy { tr("发布中…", "Publishing…") } else { tr("一键发布到 Cloudflare", "Publish to Cloudflare") })
+                                        .label(if dlg.busy {
+                                            tr("发布中…", "Publishing…")
+                                        } else if live_url.is_some() {
+                                            tr("重新发布", "Republish")
+                                        } else {
+                                            tr("一键发布到 Cloudflare", "Publish to Cloudflare")
+                                        })
                                         .on_click(cx.listener(|w, _, _, cx| w.run_publish(true, cx))),
                                 ),
                         ),
                 )
                 .into_any_element(),
         )
+    }
+
+    pub(crate) fn remove_published_local(&mut self, out_dir: String, cx: &mut Context<Self>) {
+        let p = PathBuf::from(&out_dir);
+        if p.exists() {
+            let _ = std::fs::remove_dir_all(&p);
+        }
+        let mut list = load_registry();
+        list.retain(|s| s.out_dir != out_dir);
+        save_registry(&list);
+        self.show_toast_kind(crate::ui::ToastKind::Success, tr("已移除本地发布目录", "Removed local published folder"), cx);
+        cx.notify();
+    }
+
+    pub(crate) fn refresh_cloudflare_sites(&self, cx: &mut Context<Self>) {
+        let token = load_saved_token();
+        if token.is_empty() {
+            return;
+        }
+        {
+            let mut st = CF_REMOTE.lock().unwrap();
+            if st.loading {
+                return;
+            }
+            st.loading = true;
+            st.error = None;
+            st.loaded_token = Some(token.clone());
+        }
+        cx.notify();
+
+        let tok = token.clone();
+        let task = cx.background_executor().spawn(async move {
+            fdl_core::publish::cf_list_workers(&tok)
+        });
+
+        cx.spawn(async move |w, cx| {
+            let res = task.await;
+            let _ = w.update(cx, |_, cx| {
+                let mut st = CF_REMOTE.lock().unwrap();
+                st.loading = false;
+                match res {
+                    Ok(workers) => {
+                        st.workers = workers;
+                        st.error = None;
+                    }
+                    Err(e) => {
+                        st.error = Some(e.to_string());
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn unpublish_cloudflare(&mut self, out_dir: String, worker_name: String, cx: &mut Context<Self>) {
+        let token = load_saved_token();
+        if token.is_empty() {
+            self.show_toast_kind(crate::ui::ToastKind::Error, tr("请先保存 Cloudflare API 令牌", "Save a Cloudflare API token first"), cx);
+            return;
+        }
+        {
+            let mut st = CF_REMOTE.lock().unwrap();
+            if st.busy_worker.is_some() {
+                return;
+            }
+            st.busy_worker = Some(worker_name.clone());
+        }
+        cx.notify();
+
+        let out_c = out_dir.clone();
+        let worker_c = worker_name.clone();
+        let task = cx.background_executor().spawn(async move {
+            if !worker_c.is_empty() {
+                fdl_core::publish::cf_delete_worker(&token, &worker_c)?;
+            }
+            if !out_c.is_empty() {
+                let p = PathBuf::from(&out_c);
+                if p.exists() {
+                    let _ = std::fs::remove_dir_all(&p);
+                }
+            }
+            let mut list = load_registry();
+            list.retain(|s| s.out_dir != out_c && s.worker_name != worker_c);
+            save_registry(&list);
+            Ok::<_, anyhow::Error>(worker_c)
+        });
+
+        cx.spawn(async move |w, cx| {
+            let res = task.await;
+            let _ = w.update(cx, |w, cx| {
+                {
+                    let mut st = CF_REMOTE.lock().unwrap();
+                    st.busy_worker = None;
+                    if let Ok(ref deleted) = res {
+                        st.workers.retain(|wk| wk.name != *deleted);
+                    }
+                }
+                match res {
+                    Ok(_) => w.show_toast_kind(crate::ui::ToastKind::Success, tr("已从 Cloudflare 下线并移除", "Unpublished from Cloudflare and removed"), cx),
+                    Err(e) => w.show_toast_with(crate::design::Toast::new(crate::ui::ToastKind::Error, tr("下线失败", "Unpublish failed")).description(e.to_string()), cx),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    pub(crate) fn published_settings_page(&self, cx: &mut Context<Self>) -> AnyElement {
+        let g = geo();
+        let saved_token = load_saved_token();
+        let has_token = !saved_token.is_empty();
+
+        let (cf_loading, cf_workers, cf_error, busy_worker, needs_fetch) = {
+            let st = CF_REMOTE.lock().unwrap();
+            let needs = has_token && !st.loading && st.loaded_token.as_deref() != Some(saved_token.as_str());
+            (st.loading, st.workers.clone(), st.error.clone(), st.busy_worker.clone(), needs)
+        };
+        if needs_fetch {
+            self.refresh_cloudflare_sites(cx);
+        }
+
+        let mut sites = list_published_sites();
+        // Merge remote Cloudflare Workers onto local sites or add remote-only sites
+        for wk in &cf_workers {
+            if let Some(local) = sites.iter_mut().find(|s| s.worker_name == wk.name) {
+                if local.url.is_none() {
+                    local.url = wk.url.clone();
+                }
+            } else {
+                let title = wk.name.strip_prefix("kiku-").unwrap_or(&wk.name).replace('-', " ");
+                sites.push(PublishedSite {
+                    title,
+                    out_dir: String::new(),
+                    worker_name: wk.name.clone(),
+                    url: wk.url.clone(),
+                    pages: 0,
+                    assets: 0,
+                    updated_at: 0,
+                });
+            }
+        }
+
+        let token_card = crate::settings::group(
+            "pub-token-group",
+            Some(tr("Cloudflare 令牌", "Cloudflare Token")),
+            vec![
+                crate::settings::row(
+                    if has_token { tr("Cloudflare API 令牌已保存", "Cloudflare API Token saved") } else { tr("未保存 Cloudflare API 令牌", "No Cloudflare API Token saved") },
+                    Some(tr("用于一键发布、列出并下线你名下的 Cloudflare Workers 站点。", "Used to deploy, list, and unpublish Cloudflare Workers sites on your account.").into()),
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .when(has_token, |d| {
+                            d.child(
+                                Button::outline("pub-settings-refresh")
+                                    .sized(ButtonSize::Sm)
+                                    .disabled(cf_loading)
+                                    .label(if cf_loading { tr("刷新中…", "Refreshing…") } else { tr("刷新列表", "Refresh") })
+                                    .on_click(cx.listener(|w, _, _, cx| {
+                                        {
+                                            let mut st = CF_REMOTE.lock().unwrap();
+                                            st.loaded_token = None;
+                                        }
+                                        w.refresh_cloudflare_sites(cx);
+                                    })),
+                            )
+                        })
+                        .child(
+                            Button::outline("pub-settings-get-token")
+                                .sized(ButtonSize::Sm)
+                                .label(tr("获取令牌", "Get Token"))
+                                .on_click(cx.listener(|_, _, _, cx| {
+                                    crate::editor::open_link(cx, "https://dash.cloudflare.com/profile/api-tokens");
+                                })),
+                        )
+                        .when(has_token, |d| {
+                            d.child(
+                                Button::ghost("pub-settings-clear-token")
+                                    .sized(ButtonSize::Sm)
+                                    .label(tr("清除", "Clear"))
+                                    .on_click(cx.listener(|w, _, _, cx| {
+                                        let _ = std::fs::remove_file(token_path());
+                                        {
+                                            let mut st = CF_REMOTE.lock().unwrap();
+                                            st.loaded_token = None;
+                                            st.workers.clear();
+                                            st.error = None;
+                                        }
+                                        w.show_toast_kind(crate::ui::ToastKind::Success, tr("已清除 Cloudflare 令牌", "Cleared Cloudflare token"), cx);
+                                        cx.notify();
+                                    })),
+                            )
+                        }),
+                )
+                .into_any_element(),
+            ],
+        );
+
+        let folder_rows: Vec<AnyElement> = if sites.is_empty() {
+            vec![
+                div()
+                    .w_full()
+                    .px(px(g.item_px))
+                    .py(px(g.item_py))
+                    .text_size(px(g.text))
+                    .text_color(color::muted_foreground())
+                    .child(if cf_loading {
+                        tr("正在从 Cloudflare 加载已发布站点…", "Loading published sites from Cloudflare…").to_string()
+                    } else if let Some(err) = cf_error {
+                        err
+                    } else {
+                        tr("还没有已发布的文件夹。在侧栏任意文件夹的「…」菜单中点击「发布站点…」即可发布。", "No published folders yet. Open any folder’s … menu and choose Publish Folder… to deploy.").to_string()
+                    })
+                    .into_any_element(),
+            ]
+        } else {
+            sites
+                .into_iter()
+                .enumerate()
+                .map(|(idx, site)| {
+                    let out_dir = site.out_dir.clone();
+                    let has_dir = !out_dir.is_empty() && PathBuf::from(&out_dir).exists();
+                    let index_html = PathBuf::from(&site.out_dir).join("public/index.html");
+                    let has_index = has_dir && index_html.is_file();
+                    let live_url = site.url.clone();
+                    let worker_name = site.worker_name.clone();
+                    let is_busy = busy_worker.as_deref() == Some(worker_name.as_str());
+                    let subtitle = match (&live_url, site.pages > 0) {
+                        (Some(u), true) => format!("{u} · {} pages", site.pages),
+                        (Some(u), false) => u.clone(),
+                        (None, _) => format!("{} · {} pages", site.out_dir, site.pages),
+                    };
+                    div()
+                        .w_full()
+                        .px(px(g.item_px))
+                        .py(px(g.item_py))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(12.))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .flex()
+                                .flex_col()
+                                .gap(px(2.))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(8.))
+                                        .child(div().text_size(px(g.text)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).truncate().child(site.title))
+                                        .child(crate::design::Badge::new(if live_url.is_some() { tr("在线", "Live") } else { tr("本地", "Local") })),
+                                )
+                                .child(div().text_size(px(g.text_xs)).text_color(color::muted_foreground()).truncate().child(subtitle)),
+                        )
+                        .child(
+                            div()
+                                .flex_none()
+                                .flex()
+                                .items_center()
+                                .gap(px(6.))
+                                .when_some(live_url, |d, u| {
+                                    d.child(
+                                        Button::primary(SharedString::from(format!("pub-set-open-{idx}")))
+                                            .sized(ButtonSize::Xs)
+                                            .label(tr("打开", "Open"))
+                                            .on_click(cx.listener(move |_, _, _, cx| {
+                                                crate::editor::open_link(cx, &u);
+                                            })),
+                                    )
+                                })
+                                .when(has_index, |d| {
+                                    let p = index_html.clone();
+                                    d.child(
+                                        Button::outline(SharedString::from(format!("pub-set-prev-{idx}")))
+                                            .sized(ButtonSize::Xs)
+                                            .label(tr("预览", "Preview"))
+                                            .on_click(cx.listener(move |_, _, _, cx| {
+                                                cx.open_with_system(&p);
+                                            })),
+                                    )
+                                })
+                                .when(has_dir, |d| {
+                                    let p = PathBuf::from(&out_dir);
+                                    d.child(
+                                        Button::outline(SharedString::from(format!("pub-set-rev-{idx}")))
+                                            .sized(ButtonSize::Xs)
+                                            .label(tr("目录", "Reveal"))
+                                            .on_click(cx.listener(move |_, _, _, cx| {
+                                                cx.reveal_path(&p);
+                                            })),
+                                    )
+                                })
+                                .when(!worker_name.is_empty() && has_token, |d| {
+                                    let od = out_dir.clone();
+                                    let wn = worker_name.clone();
+                                    d.child(
+                                        Button::destructive(SharedString::from(format!("pub-set-unpub-{idx}")))
+                                            .sized(ButtonSize::Xs)
+                                            .disabled(is_busy)
+                                            .label(if is_busy { tr("下线中…", "Unpublishing…") } else { tr("下线删除", "Unpublish") })
+                                            .on_click(cx.listener(move |w, _, _, cx| {
+                                                w.unpublish_cloudflare(od.clone(), wn.clone(), cx);
+                                            })),
+                                    )
+                                })
+                                .when(has_dir, |d| {
+                                    d.child(
+                                        Button::ghost(SharedString::from(format!("pub-set-rm-{idx}")))
+                                            .sized(ButtonSize::Xs)
+                                            .disabled(is_busy)
+                                            .label(tr("移除", "Remove"))
+                                            .on_click(cx.listener(move |w, _, _, cx| {
+                                                w.remove_published_local(out_dir.clone(), cx);
+                                            })),
+                                    )
+                                }),
+                        )
+                        .into_any_element()
+                })
+                .collect()
+        };
+
+        let sites_card = crate::settings::group(
+            "pub-sites-group",
+            Some(tr("已发布的文件夹", "Published Folders")),
+            folder_rows,
+        );
+
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(g.section_gap))
+            .child(token_card)
+            .child(sites_card)
+            .into_any_element()
     }
 }

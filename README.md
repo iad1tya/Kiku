@@ -7,20 +7,20 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/iad1tya/Kiku/releases/latest"><img src="https://img.shields.io/badge/version-v1.0.3-6d28d9" alt="Version v1.0.3"></a>
+  <a href="https://github.com/iad1tya/Kiku/releases/latest"><img src="https://img.shields.io/badge/version-v1.0.4-6d28d9" alt="Version v1.0.4"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20GPUI-orange" alt="Built with Rust and GPUI"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.3/kiku-1.0.3-macos-arm64-unsigned.dmg"><img src="assets/branding/platforms/macos.png" alt="Download for macOS" width="150" height="51"></a>&nbsp;&nbsp;
-  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.3/kiku-1.0.3-windows-x64-setup.exe"><img src="assets/branding/platforms/windows.svg" alt="Download for Windows" width="150" height="51"></a>&nbsp;&nbsp;
-  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.3/kiku-1.0.3-x86_64.AppImage"><img src="assets/branding/platforms/linux.svg" alt="Download for Linux" width="150" height="51"></a>
+  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.4/kiku-1.0.4-macos-arm64-unsigned.dmg"><img src="assets/branding/platforms/macos.png" alt="Download for macOS" width="150" height="51"></a>&nbsp;&nbsp;
+  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.4/kiku-1.0.4-windows-x64-setup.exe"><img src="assets/branding/platforms/windows.svg" alt="Download for Windows" width="150" height="51"></a>&nbsp;&nbsp;
+  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.4/kiku-1.0.4-x86_64.AppImage"><img src="assets/branding/platforms/linux.svg" alt="Download for Linux" width="150" height="51"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.3/kiku-1.0.3-macos-x86_64-unsigned.dmg">macOS Intel (.dmg)</a> ·
-  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.3/kiku-1.0.3-linux-x86_64.tar.gz">Linux (.tar.gz)</a> ·
+  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.4/kiku-1.0.4-macos-x86_64-unsigned.dmg">macOS Intel (.dmg)</a> ·
+  <a href="https://github.com/iad1tya/Kiku/releases/download/v1.0.4/kiku-1.0.4-linux-x86_64.tar.gz">Linux (.tar.gz)</a> ·
   <a href="https://github.com/iad1tya/Kiku/releases">All Releases</a> ·
   <a href="cloud/README.md">Cloudflare Sync</a> ·
   <a href="skills/kiku/SKILL.md">Agent &amp; CLI</a> ·

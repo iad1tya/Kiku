@@ -773,7 +773,7 @@ pub(crate) fn watch_themes(cx: &mut Context<Workspace>) {
 // ---- the view
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Page { #[default] General, Appearance, Editing, Shortcuts, Sync, Privacy, Agents, Changelog, About }
+pub enum Page { #[default] General, Appearance, Editing, Shortcuts, Sync, Published, Privacy, Agents, Changelog, About }
 
 impl Page {
     fn title(self) -> &'static str {
@@ -783,6 +783,7 @@ impl Page {
             Page::Editing => tr("编辑", "Editing"),
             Page::Shortcuts => tr("快捷键", "Shortcuts"),
             Page::Sync => tr("同步", "Sync"),
+            Page::Published => tr("已发布", "Published"),
             Page::Privacy => tr("网络与隐私", "Network & Privacy"),
             Page::Agents => tr("Agent", "Agent"),
             Page::Changelog => tr("更新日志", "Changelog"),
@@ -796,6 +797,7 @@ impl Page {
             Page::Editing => "pen-line",
             Page::Shortcuts => "keyboard",
             Page::Sync => "cloud",
+            Page::Published => "globe",
             Page::Privacy => "lock",
             Page::Agents => "code",
             Page::Changelog => "list",
@@ -807,7 +809,7 @@ impl Page {
 /// The sidebar list, one evenly spaced run (ten rows need no unlabelled
 /// groups); `None` is 回收站 (its own view, shown with this sidebar). 更新日志
 /// sits by 关于, which says where updates stand.
-const NAV: [Option<Page>; 9] = [Some(Page::General), Some(Page::Appearance), Some(Page::Editing), Some(Page::Agents), Some(Page::Shortcuts), Some(Page::Sync), Some(Page::Privacy), None, Some(Page::About)];
+const NAV: [Option<Page>; 10] = [Some(Page::General), Some(Page::Appearance), Some(Page::Editing), Some(Page::Agents), Some(Page::Shortcuts), Some(Page::Sync), Some(Page::Published), Some(Page::Privacy), None, Some(Page::About)];
 
 // ---- controls (switch on the accent, 30pt buttons, grouped rows)
 
@@ -2059,6 +2061,7 @@ impl Workspace {
             Page::Privacy => self.privacy_page(cx),
             Page::Shortcuts => self.shortcut_settings(cx),
             Page::Sync => self.sync_page(cx),
+            Page::Published => self.published_settings_page(cx),
             Page::Agents => crate::agent_connect::page(cx),
             Page::Changelog => self.changelog_page(cx),
             Page::About => self.about_page(cx),

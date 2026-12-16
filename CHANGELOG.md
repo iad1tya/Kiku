@@ -1,3 +1,17 @@
+## v1.0.4
+
+### Highlights
+- **Settings › Published (Cloudflare Site Management)**:
+  - Added a dedicated **Published** section below **Sync** in Settings to manage all exported and live Cloudflare Workers sites.
+  - Integrated Cloudflare REST API (`cf_list_workers`, `cf_delete_worker`) to automatically list all `kiku-*` Workers on your saved Cloudflare API token, refresh on demand, open live URLs, preview/reveal local exports, and **Unpublish** directly from Cloudflare.
+  - Persists published site metadata in `~/.kiku/published.json` and discovers existing exports in `~/Documents/Kiku Published/`.
+- **Kiku Publish Modal Improvements**:
+  - Pre-populates live URL, page/asset counts, and scannable QR code when opening Publish on an already-deployed folder, and updates the primary action button to **Republish**.
+  - Added `find_npx()` PATH resolution across Homebrew, Volta, fnm, and nvm so 1-Click Publish works seamlessly when launched from macOS Finder/Dock.
+  - Polished the deploying progress card with a clear status subtitle.
+- **Sync Banner**:
+  - Added a top-right `×` close button to dismiss the `"Waiting for another device to allow"` banner.
+
 ## v1.0.3
 
 ### Highlights

@@ -19,6 +19,116 @@ pub struct PublishStats {
     pub out_dir: PathBuf,
 }
 
+#[derive(Clone, Debug)]
+pub struct CloudflareWorker {
+    pub name: String,
+    pub url: Option<String>,
+}
+
+fn cf_agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .timeout_global(Some(std::time::Duration::from_secs(15)))
+        .http_status_as_error(false)
+        .build()
+        .into()
+}
+
+fn cf_account_id(agent: &ureq::Agent, token: &str) -> anyhow::Result<String> {
+    let mut resp = agent
+        .get("https://api.cloudflare.com/client/v4/accounts")
+        .header("Authorization", &format!("Bearer {token}"))
+        .call()?;
+    let text = resp.body_mut().read_to_string()?;
+    let json: serde_json::Value = serde_json::from_str(&text)?;
+    if json.get("success").and_then(|v| v.as_bool()) != Some(true) {
+        let msg = json
+            .get("errors")
+            .and_then(|e| e.as_array())
+            .and_then(|a| a.first())
+            .and_then(|o| o.get("message"))
+            .and_then(|m| m.as_str())
+            .unwrap_or("Cloudflare API authentication failed");
+        anyhow::bail!("{msg}");
+    }
+    json.get("result")
+        .and_then(|r| r.as_array())
+        .and_then(|a| a.first())
+        .and_then(|o| o.get("id"))
+        .and_then(|id| id.as_str())
+        .map(str::to_string)
+        .ok_or_else(|| anyhow::anyhow!("No Cloudflare account found for this token"))
+}
+
+pub fn cf_list_workers(token: &str) -> anyhow::Result<Vec<CloudflareWorker>> {
+    let agent = cf_agent();
+    let account_id = cf_account_id(&agent, token)?;
+    let subdomain = agent
+        .get(&format!("https://api.cloudflare.com/client/v4/accounts/{account_id}/workers/subdomain"))
+        .header("Authorization", &format!("Bearer {token}"))
+        .call()
+        .ok()
+        .and_then(|mut r| r.body_mut().read_to_string().ok())
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|j| j.get("result")?.get("subdomain")?.as_str().map(str::to_string));
+
+    let mut resp = agent
+        .get(&format!("https://api.cloudflare.com/client/v4/accounts/{account_id}/workers/scripts"))
+        .header("Authorization", &format!("Bearer {token}"))
+        .call()?;
+    let text = resp.body_mut().read_to_string()?;
+    let json: serde_json::Value = serde_json::from_str(&text)?;
+    if json.get("success").and_then(|v| v.as_bool()) != Some(true) {
+        let msg = json
+            .get("errors")
+            .and_then(|e| e.as_array())
+            .and_then(|a| a.first())
+            .and_then(|o| o.get("message"))
+            .and_then(|m| m.as_str())
+            .unwrap_or("Failed to list Cloudflare Workers");
+        anyhow::bail!("{msg}");
+    }
+    let mut out = Vec::new();
+    if let Some(items) = json.get("result").and_then(|r| r.as_array()) {
+        for item in items {
+            let Some(name) = item.get("id").and_then(|v| v.as_str()) else { continue };
+            if !name.starts_with("kiku-") || name.starts_with("kiku-sync") {
+                continue;
+            }
+            let url = subdomain.as_ref().map(|sub| format!("https://{name}.{sub}.workers.dev"));
+            out.push(CloudflareWorker { name: name.to_string(), url });
+        }
+    }
+    Ok(out)
+}
+
+pub fn cf_delete_worker(token: &str, worker_name: &str) -> anyhow::Result<()> {
+    let agent = cf_agent();
+    let account_id = cf_account_id(&agent, token)?;
+    let mut resp = agent
+        .delete(&format!(
+            "https://api.cloudflare.com/client/v4/accounts/{account_id}/workers/scripts/{worker_name}?force=true"
+        ))
+        .header("Authorization", &format!("Bearer {token}"))
+        .call()?;
+    let status = resp.status().as_u16();
+    let text = resp.body_mut().read_to_string()?;
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+    if status == 404 {
+        return Ok(());
+    }
+    if json.get("success").and_then(|v| v.as_bool()) != Some(true) {
+        let msg = json
+            .get("errors")
+            .and_then(|e| e.as_array())
+            .and_then(|a| a.first())
+            .and_then(|o| o.get("message"))
+            .and_then(|m| m.as_str())
+            .unwrap_or("Failed to delete Worker from Cloudflare");
+        anyhow::bail!("{msg}");
+    }
+    Ok(())
+}
+
 fn html_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
