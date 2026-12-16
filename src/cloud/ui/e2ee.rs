@@ -105,6 +105,7 @@ fn open_app_first() -> &'static str {
 /// The main area's note while this device (a browser above all) waits to be let in and no folder is open: what
 /// to do and, with 打开同步设置, where; None when it doesn't wait.
 pub fn waiting_note(e: &E2ee) -> Option<Notice> {
+    if std::env::var("QUIET_E2EE").as_deref() != Ok("1") { return None }
     if !e.on || !e.waiting { return None }
     if e.needs_app {
         return Some(Notice::new(needs_app_text(e))
@@ -145,6 +146,7 @@ static E2EE_BANNER_DISMISSED: std::sync::atomic::AtomicBool = std::sync::atomic:
 impl Workspace {
     /// [`home_alerts`] laid out for a page (`pad`: its sides), or None when nothing needs the person.
     pub(crate) fn e2ee_banner(&self, pad: f32, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if std::env::var("QUIET_E2EE").as_deref() != Ok("1") { return None }
         if E2EE_BANNER_DISMISSED.load(std::sync::atomic::Ordering::Relaxed) {
             return None;
         }

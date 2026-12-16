@@ -52,6 +52,9 @@ pub enum News {
 /// Sets the keys up or brings them back as needed, then what 设置 › 同步 shows; None when the service
 /// couldn't be asked (what was known stays).
 pub fn look(home: &Home, api: &Api) -> Option<Look> {
+    if std::env::var("QUIET_E2EE").as_deref() != Ok("1") {
+        return Some(Look::default());
+    }
     let d = home.device().ok()?;
     let reminded = reminded_file(home).exists();
     match home.ensure_keys(api, &d) {
