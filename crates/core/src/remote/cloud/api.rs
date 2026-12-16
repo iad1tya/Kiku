@@ -361,7 +361,7 @@ pub struct DeletedLibraries { pub libraries: Vec<DeletedLibrary> }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Amount { pub bytes: u64, pub files: u64 }
 
-/// `GET /v1/me/space` (Settings › Sync's 管理空间): where the account's space goes, by folder;
+/// `GET /v1/me/space` (Settings › Sync's: where the account's space goes, by folder;
 /// `POST /v1/libraries/:id/history/clear` and `POST /v1/libraries/:id/purge` answer with it too.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Space { pub usage: Usage, pub libraries: Vec<LibrarySpace>, #[serde(default)] pub deleted: Vec<LibrarySpace> }
@@ -387,7 +387,7 @@ pub struct LibrarySpace {
     /// What only the history of files no longer there holds.
     #[serde(default)]
     pub history_deleted: Amount,
-    /// What only the history of `.quiet/`'s own files holds (索引和设置).
+    /// What only the history of `.quiet/`'s own files holds.
     #[serde(default)]
     pub history_internal: Amount,
     /// About what clearing the history older than 7, 30, 90 days frees.
@@ -398,7 +398,7 @@ pub struct LibrarySpace {
     pub duplicates: Duplicates,
 }
 
-/// Current files by type: documents (boards too), pictures, other attachments, 数据表, `.quiet/`'s own, the 回收站.
+/// Current files by type: documents (boards too), pictures, other attachments,, `.quiet/`'s own, the.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Types {
     /// Whether the service sent them (2026-12-09 on): an older one leaves `types` out, and with it the lists,
@@ -471,7 +471,7 @@ impl ClearHistory {
     pub fn all(&self) -> bool { self.before.is_none() && self.paths.is_empty() && !self.deleted && !self.internal }
 }
 
-/// Current files by kind: documents, what asset folders hold, Quiet's 回收站 (`.quiet/trash/`), the rest of `.quiet/`.
+/// Current files by kind: documents, what asset folders hold, Quiet's(`.quiet/trash/`), the rest of `.quiet/`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Kinds { pub documents: Amount, pub attachments: Amount, pub trash: Amount, pub other: Amount }
 

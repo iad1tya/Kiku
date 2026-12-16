@@ -1,7 +1,7 @@
-//! 原位恢复: Quiet opened again, after 退出 or after it was ended any other way, looks as it was
+//!: Quiet opened again, afteror after it was ended any other way, looks as it was
 //! left. The tabs and panes are tabs.rs's (`save_tabs` / `restore_tabs`); this keeps the rest:
 //! the sidebar's folders as they were left open or folded (`Settings::sidebar_tree`), the caret
-//! in each page (`Settings::carets`), and the 阅读位置 written as the page scrolls rather than only
+//! in each page (`Settings::carets`), and thewritten as the page scrolls rather than only
 //! as it is left (a Quiet that was killed came back at the place it had been opened at).
 //!
 //! Each frame `note_place` takes a cheap fingerprint of all that; a change is written once it has
@@ -10,7 +10,7 @@
 //!
 //! Left alone on purpose: a folder page's scroll (it starts at the top whenever it is opened, as
 //! within a session), the comments pane folded by hand in one page (a page opens with it as
-//! 编辑 › 评论栏 says, as within a session). The sidebar's width and its being hidden, the outline
+//!›says, as within a session). The sidebar's width and its being hidden, the outline
 //! pinned open and the window's size and place were already kept.
 use crate::app::Workspace;
 use crate::quick_note::Frame;
@@ -95,12 +95,12 @@ impl Workspace {
         }));
     }
 
-    /// The place written down now: the 阅读位置 and the caret of each page open (the tabs behind
+    /// The place written down now: theand the caret of each page open (the tabs behind
     /// too), and the main window's sidebar.
     pub(crate) fn save_place(&mut self, cx: &mut Context<Self>) {
         self.place_task = None;
         if self.starting() { return }
-        // 阅读位置 (the library's: it goes with the page to the other devices)
+        //(the library's: it goes with the page to the other devices)
         for (id, ed) in self.parked_pages_open() { self.store.remember_scroll(&id, ed.read(cx).scroll_top()); }
         if let (Some(id), Some(ed)) = (self.current.clone(), self.editor.clone()) { self.store.remember_scroll(&id, ed.read(cx).scroll_top()); }
         self.flush_view_state();

@@ -391,7 +391,7 @@ fn lossy(blocks: &[Block]) -> bool {
 }
 
 /// Markdown: a document written as a file, read back and written again gives the same text
-/// (what Markdown can't hold is lost on the first write, never later). 下载为 Markdown, which
+/// (what Markdown can't hold is lost on the first write, never later).Markdown, which
 /// doesn't keep spaces at the ends of a block as a file does, gives the same text from its
 /// second round on, and nothing it writes reads as front matter.
 fn markdown_stable(seed: u64) {

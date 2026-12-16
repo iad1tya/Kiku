@@ -1,7 +1,7 @@
 //! What a folder shows, one list for the whole app (docs/FORMAT.md, "What a folder
 //! shows"). A file is listed only when Quiet opens it: its extension is in
 //! `LIBRARY_FILES`, and a `.xml` starts the way DocxXML does and a `.sqlite`
-//! holds a 数据表's tables. A scan does not go into folders that hold no notes:
+//! holds a's tables. A scan does not go into folders that hold no notes:
 //! version control, dependencies, build output and caches (`skips_dir`), and
 //! what a `.gitignore` (at any level) or `.git/info/exclude` leaves out
 //! (`Ignore`, the common subset of gitignore). Nothing else about a file is
@@ -24,7 +24,7 @@ pub const LIBRARY_FILES: [(&str, DocKind, bool); 10] = [
     ("sqlite", DocKind::Table, false),
 ];
 
-/// Attachments a document shows in place: pictures, and a PDF's first page in 预览视图
+/// Attachments a document shows in place: pictures, and a PDF's first page in
 /// (src/editor/image.rs, src/editor/file.rs). A folder does not list them, but sync takes
 /// them wherever they are (`is_attachment`), so there is one list for both.
 pub const ATTACHMENTS: [&str; 7] = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "pdf"];
@@ -35,7 +35,7 @@ pub fn is_attachment(name: &str) -> bool {
     name.rsplit_once('.').filter(|(s, _)| !s.is_empty()).is_some_and(|(_, ext)| ATTACHMENTS.iter().any(|p| p.eq_ignore_ascii_case(ext)))
 }
 
-/// Pictures: a folder holding some shows as a folder (`layout::scan`), opened as a 瀑布流.
+/// Pictures: a folder holding some shows as a folder (`layout::scan`), opened as a.
 pub const PICTURES: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
 
 /// A picture by its file name (`PICTURES`, in any case; a name that is only an extension is not one).
@@ -193,7 +193,7 @@ fn glob(p: &[char], s: &[char]) -> bool {
 // ---------------------------------------------------------------- files by their contents
 
 /// Whether a file of `kind` at `path` is one Quiet opens: a `.xml` starts the way
-/// DocxXML does (`docxml_head`, the first KB read), a `.sqlite` holds a 数据表's own
+/// DocxXML does (`docxml_head`, the first KB read), a `.sqlite` holds a's own
 /// tables; the rest by name. A file still only in iCloud is taken by its name (reading
 /// it would download it).
 pub fn ours(path: &Path, kind: DocKind, markdown: bool) -> bool {
@@ -234,7 +234,7 @@ pub fn docxml_head(head: &[u8]) -> bool {
 
 // ---------------------------------------------------------------- before adding a folder
 
-/// What 添加文件夹… asks about before adding a folder (`survey`).
+/// Whatasks about before adding a folder (`survey`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Survey {
     /// Nothing to ask.

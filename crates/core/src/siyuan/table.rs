@@ -1,8 +1,8 @@
-//! 思源's 数据库 (attribute views, `storage/av/<id>.json`; kernel/av in
-//! siyuan-note/siyuan) as 数据表: each database a table, databases related to
-//! each other one file (a 关联 points within its file), a row bound to an
-//! imported document a 笔记 to it. Fields, options, views (columns, widths,
-//! 筛选, 排序, 分组, 统计) carry over where Quiet has the same thing; what
+//!'s(attribute views, `storage/av/<id>.json`; kernel/av in
+//! siyuan-note/siyuan) as: each database a table, databases related to
+//! each other one file (apoints within its file), a row bound to an
+//! imported document ato it. Fields, options, views (columns, widths,
+//!,,, carry over where Quiet has the same thing; what
 //! has none is the nearest one and is counted in [`Report::table_losses`].
 
 use super::Report;
@@ -55,7 +55,7 @@ pub(super) fn groups(raws: &[Raw]) -> Vec<Vec<usize>> {
     out
 }
 
-/// Where a database went: its table's name, and its views' names by 思源 view id.
+/// Where a database went: its table's name, and its views' names byview id.
 #[derive(Clone, Debug, Default)]
 pub(super) struct Placed {
     pub table: String,
@@ -66,29 +66,29 @@ pub(super) struct Placed {
 
 /// What the conversion needs from the import.
 pub(super) struct Env<'a> {
-    /// A bound row's document, by its 思源 id: (title, path from the library's top), if imported.
+    /// A bound row's document, by itsid: (title, path from the library's top), if imported.
     pub doc: &'a dyn Fn(&str) -> Option<(String, String)>,
-    /// A 思源 asset path (`assets/…`) copied into the library: its path from the library's top.
+    /// Aasset path (`assets/…`) copied into the library: its path from the library's top.
     pub asset: &'a mut dyn FnMut(&str) -> Option<String>,
-    /// Where the file will be, from the library's top (笔记 cells are relative to it).
+    /// Where the file will be, from the library's topcells are relative to it).
     pub file: String,
     /// The column naming a row's document.
     pub note: String,
     /// The column holding a date's end, after the date's name.
     pub end: String,
-    /// The column holding an 附件 field's web links, after its name.
+    /// The column holding anfield's web links, after its name.
     pub links: String,
 }
 
 fn keys(json: &Json) -> &[Json] { json["keyValues"].as_array().map(Vec::as_slice).unwrap_or_default() }
 fn s<'v>(v: &'v Json, k: &str) -> &'v str { v[k].as_str().unwrap_or_default() }
 
-/// Local wall-clock milliseconds (what a 数据表 date holds) of unix milliseconds.
+/// Local wall-clock milliseconds (what adate holds) of unix milliseconds.
 fn wall(ms: i64) -> i64 { ms + crate::time::local_offset() * 1000 }
 
 fn lose(report: &mut Report, what: &str) { *report.table_losses.entry(what.to_string()).or_default() += 1; }
 
-/// 思源's option colours `"1"`…`"14"` as slots of the ten tag colours.
+///'s option colours `"1"`…`"14"` as slots of the ten tag colours.
 fn slot(color: &str) -> u8 { color.parse::<u8>().ok().filter(|c| *c > 0).map_or(0, |c| (c - 1) % 10) }
 
 /// A number format: plain, thousands, percent, or a currency (its symbol).
@@ -104,7 +104,7 @@ fn number_format(f: &str) -> (NumberStyle, Option<&'static str>) {
     (NumberStyle::Thousands, Some(cur))
 }
 
-/// How the 数据表 kind of a 思源 field reads.
+/// How thekind of afield reads.
 fn kind(key: &Json) -> FieldType {
     match s(key, "type") {
         "block" | "text" | "template" | "location" => FieldType::Text,
@@ -126,12 +126,12 @@ fn kind(key: &Json) -> FieldType {
     }
 }
 
-/// One table being made: the database it is, its fields by 思源 key id, its records by row id.
+/// One table being made: the database it is, its fields bykey id, its records by row id.
 struct Draft {
     av: usize,
     t: usize,
     fields: HashMap<String, FieldId>,
-    /// A date field's end column, by the date's key id; an 附件 field's links column.
+    /// A date field's end column, by the date's key id; anfield's links column.
     ends: HashMap<String, FieldId>,
     links: HashMap<String, FieldId>,
     note: Option<FieldId>,
@@ -143,7 +143,7 @@ pub(super) fn build(raws: &[Raw], group: &[usize], env: &mut Env, report: &mut R
     let mut base = Base::default();
     let now = field::now();
     let mut drafts: Vec<Draft> = vec![];
-    // First every table with its fields and records, so 关联 and 查找引用 can name the others'.
+    // First every table with its fields and records, soandcan name the others'.
     for &i in group {
         let json = &raws[i].json;
         let name = Some(s(json, "name").trim()).filter(|n| !n.is_empty()).unwrap_or("数据库");
@@ -196,7 +196,7 @@ pub(super) fn build(raws: &[Raw], group: &[usize], env: &mut Env, report: &mut R
                 t.fields.push(e);
                 lose(report, "date-range");
             }
-            // Web links in an 附件 field: a 超链接 column after it (an attachment is a file).
+            // Web links in anfield: acolumn after it (an attachment is a file).
             if s(key, "type") == "mAsset" && k["values"].as_array().into_iter().flatten().flat_map(|v| v["mAsset"].as_array().into_iter().flatten()).any(|a| s(a, "content").contains("://")) {
                 let l = Field { id: fresh(&mut base, &t), name: t.free_field_name(&format!("{fname}{}", env.links), None), ty: FieldType::Text, opts: FieldOpts::default(), desc: String::new() };
                 d.links.insert(s(key, "id").to_string(), l.id);
@@ -210,9 +210,9 @@ pub(super) fn build(raws: &[Raw], group: &[usize], env: &mut Env, report: &mut R
         let view = current(json);
         for id in view.map(item_ids).unwrap_or_default() { if !rows.contains(&id) { rows.push(id); } }
         for v in primary.and_then(|k| k["values"].as_array()).into_iter().flatten() { let b = s(v, "blockID"); if !b.is_empty() && !rows.iter().any(|r| r == b) { rows.push(b.to_string()); } }
-        // Rows only some other field knows of are no rows in 思源 either: the primary key lists them all.
+        // Rows only some other field knows of are no rows ineither: the primary key lists them all.
         if primary.is_none() { for k in &ks { for v in k["values"].as_array().into_iter().flatten() { let b = s(v, "blockID"); if !b.is_empty() && !rows.iter().any(|r| r == b) { rows.push(b.to_string()); } } } }
-        // A row bound to an imported document: a 笔记 column to it.
+        // A row bound to an imported document: acolumn to it.
         fn bound(v: &Json) -> Option<&str> { (v["isDetached"].as_bool() != Some(true)).then(|| s(&v["block"], "id")).filter(|b| !b.is_empty()) }
         if primary.and_then(|k| k["values"].as_array()).into_iter().flatten().filter_map(bound).any(|b| (env.doc)(b).is_some()) {
             let n = Field { id: fresh(&mut base, &t), name: t.free_field_name(&env.note, None), ty: FieldType::Note, opts: FieldOpts::default(), desc: String::new() };
@@ -221,7 +221,7 @@ pub(super) fn build(raws: &[Raw], group: &[usize], env: &mut Env, report: &mut R
         }
         let mut ids = base.take_ids();
         for (row, ord) in rows.iter().zip(table::order::keys_between(None, None, rows.len())) {
-            // Made when its id says (思源 ids start with the time), else now.
+            // Made when its id saysids start with the time), else now.
             let made = super::time(row).map_or(now, |secs| wall(secs as i64 * 1000));
             let r = Record { id: ids.fresh(), created: made, modified: made, auto: t.next_auto, ord, ..Default::default() };
             t.next_auto += 1;
@@ -237,7 +237,7 @@ pub(super) fn build(raws: &[Raw], group: &[usize], env: &mut Env, report: &mut R
     let mut placed = HashMap::new();
     for n in 0..drafts.len() {
         let json = &raws[drafts[n].av].json;
-        // 关联 and 查找引用 settings, now that every table has its fields.
+        //andsettings, now that every table has its fields.
         for k in keys(json) {
             let key = &k["key"];
             let Some(&fid) = drafts[n].fields.get(s(key, "id")) else { continue };
@@ -398,7 +398,7 @@ fn layout(v: &Json) -> Option<&Json> {
     v.get(named).filter(|l| l.is_object()).or_else(|| v.as_object()?.values().find(|x| x.get("columns").or(x.get("fields")).is_some()))
 }
 
-/// A 查找引用's fold for a 思源 rollup operator, and whether it is the same one.
+/// A's fold for arollup operator, and whether it is the same one.
 fn rollup(op: &str) -> (table::Rollup, bool) {
     use table::Rollup::*;
     match op {
@@ -414,7 +414,7 @@ fn rollup(op: &str) -> (table::Rollup, bool) {
     }
 }
 
-/// A column's 统计 for a 思源 calc operator.
+/// A column'sfor acalc operator.
 fn stat(op: &str) -> Option<Stat> {
     Some(match op {
         "Count all" => Stat::Count, "Count values" | "Count not empty" => Stat::Filled, "Count empty" => Stat::Empty, "Count unique values" => Stat::Unique,
@@ -424,7 +424,7 @@ fn stat(op: &str) -> Option<Stat> {
     })
 }
 
-/// One 思源 view as a 数据表 view of the draft's table.
+/// Oneview as aview of the draft's table.
 fn view(base: &Base, d: &Draft, sv: &Json, report: &mut Report) -> View {
     let t = &base.tables[d.t];
     let lay = layout(sv);
@@ -432,7 +432,7 @@ fn view(base: &Base, d: &Draft, sv: &Json, report: &mut Report) -> View {
     let mut opts = ViewOpts::default();
     let mut kind = match ty { "kanban" => ViewKind::Kanban, "calendar" => ViewKind::Calendar, _ => ViewKind::Grid };
     if matches!(ty, "gallery" | "list") { lose(report, &format!("view:{ty}")); opts.row_height = if ty == "gallery" { RowHeight::Tall } else { RowHeight::Short }; }
-    // Columns: their order, hidden ones, widths, the pinned ones at the front, 统计.
+    // Columns: their order, hidden ones, widths, the pinned ones at the front,.
     let cols = lay.and_then(|l| l["columns"].as_array().or(l["fields"].as_array())).map(Vec::as_slice).unwrap_or_default();
     let mut pinned = 0;
     for (i, c) in cols.iter().enumerate() {
@@ -448,7 +448,7 @@ fn view(base: &Base, d: &Draft, sv: &Json, report: &mut Report) -> View {
         if !op.is_empty() { match stat(op) { Some(st) => { opts.stats.insert(f, st); } None => lose(report, &format!("calc:{op}")) } }
     }
     opts.frozen = pinned;
-    // 筛选: one level of conditions joined by 且 or 或 (思源 nests groups since spec 5).
+    //: one level of conditions joined byornests groups since spec 5).
     let filters = &sv["filters"];
     let filters = if filters.is_null() { lay.map_or(&Json::Null, |l| &l["filters"]) } else { filters };
     let (all, leaves) = flatten(filters, report);
@@ -458,12 +458,12 @@ fn view(base: &Base, d: &Draft, sv: &Json, report: &mut Report) -> View {
         let Some(field) = t.field(fid) else { continue };
         match cond(field, f) { Some(c) => opts.filter.conds.extend(c), None => lose(report, &format!("filter:{}", s(f, "operator"))) }
     }
-    // 排序.
+    //.
     let sorts = if sv["sorts"].is_null() { lay.map_or(&Json::Null, |l| &l["sorts"]) } else { &sv["sorts"] };
     for so in sorts.as_array().into_iter().flatten() {
         if let Some(&f) = d.fields.get(s(so, "column")) { opts.sorts.push(SortBy { field: f, desc: s(so, "order") == "DESC" }); }
     }
-    // 分组: by value only; a 看板's columns are its 单选.
+    //: by value only; a's columns are its.
     let g = &sv["group"];
     if let Some(&f) = d.fields.get(s(g, "field")) {
         if g["method"].as_u64().unwrap_or(0) != 0 { lose(report, "group-method"); }
@@ -471,7 +471,7 @@ fn view(base: &Base, d: &Draft, sv: &Json, report: &mut Report) -> View {
         if kind == ViewKind::Kanban && single { opts.stack = Some(f); } else { opts.groups.push(SortBy { field: f, desc: g["order"].as_u64() == Some(1) }); }
     }
     if kind == ViewKind::Kanban && opts.stack.is_none() {
-        // A 看板 needs a 单选 for its columns: the first, else it is a 表格 grouped as it was.
+        // Aneeds afor its columns: the first, else it is agrouped as it was.
         match t.fields.iter().find(|f| f.ty == FieldType::SingleSelect) {
             Some(f) if opts.groups.is_empty() => opts.stack = Some(f.id),
             _ => { kind = ViewKind::Grid; lose(report, "view:kanban"); }
@@ -510,7 +510,7 @@ fn flatten<'j>(f: &'j Json, report: &mut Report) -> (bool, Vec<&'j Json>) {
     }
 }
 
-/// A 思源 condition on `field` as 数据表 conditions (`Is between` is two).
+/// Acondition on `field` asconditions (`Is between` is two).
 fn cond(field: &Field, f: &Json) -> Option<Vec<Cond>> {
     let op = s(f, "operator");
     let v = &f["value"];
@@ -603,7 +603,7 @@ mod tests {
 
     #[test]
     fn what_has_no_counterpart_falls_back_and_is_counted() {
-        // A relation to a database that is not there, a rollup through it, a 看板 with no 单选.
+        // A relation to a database that is not there, a rollup through it, awith no.
         let av = json!({"id": "20240101000000-aaaaaaa", "name": "", "keyValues": [
             {"key": {"id": "k1", "name": "名", "type": "block"}, "values": [{"blockID": "r1", "block": {"content": "一"}}]},
             {"key": {"id": "k2", "name": "关", "type": "relation", "relation": {"avID": "20240101000000-gone000"}}, "values": [{"blockID": "r1", "relation": {"blockIDs": ["x"], "contents": [{"block": {"content": "外面的"}}]}}]},

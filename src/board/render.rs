@@ -1,5 +1,5 @@
 //! The GPUI backend of the board's display list (docs/design/whiteboard-
-//! excalidraw.md, 渲染方案 1). Port of the drawing loop of Excalidraw
+//! excalidraw.md,1). Port of the drawing loop of Excalidraw
 //! `renderer/staticScene.ts` @ 3a317b5 (`_renderStaticScene`: canvas fill,
 //! visible elements only, frame clips) drawing `display.rs` items: paths with
 //! `PathBuilder`, text with the GPUI text system, images through the

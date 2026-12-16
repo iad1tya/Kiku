@@ -1,8 +1,8 @@
-//! A 数据表's shape from the CLI: fields (add, change, delete), views (list,
+//! A's shape from the CLI: fields (add, change, delete), views (list,
 //! add, set, rename, delete), the tables of a file (new, rename, remove), and
 //! rows imported by their column names. Each goes through the engine's own
 //! edit (`ops::Doc`), so it does what the app does: a type change converts
-//! the cells, a 双向关联's mirror follows, a removed table's links turn to text.
+//! the cells, a's mirror follows, a removed table's links turn to text.
 //! What the engine would quietly adjust (a taken name, the primary field's
 //! type, the last view) is refused here instead, with the reason.
 
@@ -34,7 +34,7 @@ fn free(what: &str, name: &str, taken: bool) -> R<String> {
 
 /// `--format`: settings joined with commas, each one of: `plain`, `thousands`,
 /// `percent`; a digit (decimal places); `currency=$` (or the symbol alone on
-/// a 货币 field); `stars=N`; `prefix=X`; a date format (`dash`, `cn`… or its
+/// afield); `stars=N`; `prefix=X`; a date format (`dash`, `cn`… or its
 /// sample, `2026-01-30`); `time` / `notime`.
 fn set_format(f: &mut Field, s: &str) -> R<()> {
     let o = &mut f.opts;
@@ -210,7 +210,7 @@ impl Session {
         Ok(out)
     }
 
-    /// 复制字段: right after it, named `… 副本`, its cells copied where its type allows.
+    ///: right after it, named `…`, its cells copied where its type allows.
     pub(crate) fn table_field_duplicate(&mut self, a: &Value) -> R<Value> {
         let (k, tid) = self.open_table(a)?;
         let fid = field_of(self.tab(k, tid), need(a, "field")?)?.id;
@@ -232,7 +232,7 @@ impl Session {
             if t.fields[0].id == f.id { return Err(fail("bad_args", format!("{} is the primary field (the first column): every table keeps one", f.name)).hint("rename it or change its type instead (`quiet table field change`)")); }
             ids.push(f.id);
         }
-        // what reads them: formulas and lookups that will show #引用失效
+        // what reads them: formulas and lookups that will show #
         let mut uses = vec![];
         for f in t.fields.iter().filter(|f| !ids.contains(&f.id)) {
             let reads = match f.ty {
@@ -314,9 +314,9 @@ impl Session {
     }
 
     /// A view's settings: `clear` first (filter, sort, group, stats, hidden),
-    /// then `where` (+ `any`) replaces its 筛选, `sort` and `group` theirs,
-    /// `hide` / `show` / `order` the fields, `wrap` / `nowrap` their 自动换行, `stack` / `date` / `end` the
-    /// fields a 看板 / 日历 / 甘特 uses, `stats` {field: stat}.
+    /// then `where` (+ `any`) replaces its, `sort` and `group` theirs,
+    /// `hide` / `show` / `order` the fields, `wrap` / `nowrap` their, `stack` / `date` / `end` the
+    /// fields a//uses, `stats` {field: stat}.
     pub(crate) fn table_view_set(&mut self, a: &Value) -> R<Value> {
         let (k, tid) = self.open_table(a)?;
         let t = self.tab(k, tid);
@@ -346,7 +346,7 @@ impl Session {
             v.opts.hidden.insert(id);
         }
         for id in ids("show")? { v.opts.hidden.remove(&id); }
-        // 自动换行 per field: off keeps its text to one line, cut with an ellipsis
+        //per field: off keeps its text to one line, cut with an ellipsis
         for id in ids("nowrap")? { v.opts.nowrap.insert(id); }
         for id in ids("wrap")? { v.opts.nowrap.remove(&id); }
         let order = ids("order")?;

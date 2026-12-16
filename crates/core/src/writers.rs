@@ -25,8 +25,8 @@ pub const MAX: usize = 20_000;
 pub const TRAILER: &str = "Quiet-By: ";
 /// Quiet's own saves, as `provenance::Actor::writer_name` names them.
 pub const YOU: &str = "你";
-/// The person a commit from this computer is by (`set_person`: 你的资料's name), one line under the
-/// `Quiet-By:` lines; the version history names them where it named the device alone or 你.
+/// The person a commit from this computer is by (`set_person`:'s name), one line under the
+/// `Quiet-By:` lines; the version history names them where it named the device alone or.
 pub const PERSON: &str = "Quiet-Person: ";
 
 static PERSON_NAME: Mutex<Option<String>> = Mutex::new(None);
@@ -274,7 +274,7 @@ pub fn note_for<'a>(notes: &'a Notes, path: &str) -> Option<&'a Note> {
 
 /// The trailer for a commit of `paths`: a `Quiet-By: <who>\t<batch>\t<path>…`
 /// line for each writer and batch, the one with most files first; a noted
-/// file saved in Quiet since is named under 你 too; paths nobody noted (yours,
+/// file saved in Quiet since is named undertoo; paths nobody noted (yours,
 /// another program's) aren't named. Tabs part them, as names and paths may hold spaces.
 pub fn trailer(notes: &Notes, paths: &[String]) -> String {
     let mut by: BTreeMap<(String, String), Vec<&str>> = BTreeMap::new();

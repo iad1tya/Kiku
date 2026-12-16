@@ -1,4 +1,4 @@
-//! 窗口保持在最前 (#127): the "…" menu floats this window above other apps'
+//!(#127): the "…" menu floats this window above other apps'
 //! windows, like a sticky note, until it is turned off or the window closes;
 //! on macOS and Windows alike, the menu only. Not remembered: a window left above
 //! everything is easy to forget, so it is turned on each time.
@@ -6,7 +6,7 @@ use crate::app::Workspace;
 use gpui::*;
 
 /// The menu row's glyph, a layer in front of others (Nucleo LayerFront): the
-/// pin is 置顶's, which pins a document, not the window.
+/// pin is's, which pins a document, not the window.
 pub const ICON: &str = "layer-front";
 
 /// Whether this platform keeps a window on top: macOS and Windows. Linux hides

@@ -1,4 +1,4 @@
-//! An entry given a new id (`Store::rekey`, for `TopFolders::separate`): its 版本历史
+//! An entry given a new id (`Store::rekey`, for `TopFolders::separate`): its
 //! (`.quiet/history/<id>/`, this device's, never synced) and what the library keeps
 //! about it in memory (the text it loaded, which is the next save's baseline; the
 //! parse cache; the file's number on disk …) follow it, so nothing reads as gone or
@@ -24,7 +24,7 @@ impl Store {
 mod tests {
     use super::*;
 
-    /// A page that takes a new id keeps its pin, its place, its 最近打开 and its 版本历史.
+    /// A page that takes a new id keeps its pin, its place, itsand its.
     #[test]
     fn a_new_id_keeps_what_the_index_and_the_history_say() {
         let root = crate::vfs::TestDir::new("fdl-reid");

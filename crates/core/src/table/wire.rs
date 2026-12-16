@@ -1,4 +1,4 @@
-//! A base over the wire: the agent panel's 数据表 (integrations/codex/PANEL.md, "数据表"), whose
+//! A base over the wire: the agent panel's(integrations/codex/PANEL.md, ""), whose
 //! SQLite work the panel's server does on the real file. JSON of the tables as they are (a number
 //! JSON can't hold goes as text); the id generator stays behind: the reader's own learns every id
 //! in use.

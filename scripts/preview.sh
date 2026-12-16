@@ -3,7 +3,7 @@
 # runs as dist-preview/Kiku Preview.app (so it is never mistaken for the installed app) on the
 # saved preview library, or the default one (~/Documents/Kiku if it is there, else
 # ~/Documents/Kiku Notes, as the app picks). The app initializes the
-# bundled 开始指南 on first launch, just like an installed build.
+# bundledon first launch, just like an installed build.
 # When that library is the one an installed build opens (the default place, or where
 # library.json says), the preview runs as installed: no QUIET_MD_HOME, so it finds the
 # library the same way and renaming it is remembered for the installed app too. Any other
@@ -78,10 +78,10 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 # No CFBundleURLTypes: quietmd:// links (`quiet open`) go to the installed Kiku only, never to
-# this preview. To try them against a build, see docs/design/CLI.md (测试 URL scheme).
+# this preview. To try them against a build, see docs/design/CLI.mdURL scheme).
 # Signed with one fixed certificate (the first Apple Development identity, or PREVIEW_SIGN_IDENTITY) and
 # one identifier, the binary that runs as well as the bundle: the keychain grants access by that
-# signature, so one 始终允许 holds for every later build in every checkout. Ad hoc (a fresh hash each
+# signature, so oneholds for every later build in every checkout. Ad hoc (a fresh hash each
 # build) asked for the login keychain's password on every rebuild. No such identity: ad hoc as before.
 sign_id="${PREVIEW_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Apple Development[^"]*\)".*/\1/p' | head -1)}"
 if [ -n "$sign_id" ]; then

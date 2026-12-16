@@ -21,7 +21,7 @@ const URI: &str = "ui://quiet/panel";
 const MIME: &str = "text/html;profile=mcp-app";
 const DOC: &str = "quiet://doc/";
 /// What the web build and this server agree on: the HTTP routes and their bodies (http.rs, mirror.rs, the
-/// 数据表 wire), `/boot`, and the globals panel.html gives the page (`QUIET_MD_PANEL`, `quietHost`,
+///wire), `/boot`, and the globals panel.html gives the page (`QUIET_MD_PANEL`, `quietHost`,
 /// `quietPart`). The web build is published apart (web.rs) and fetched by this number and `store::FORMAT`,
 /// so a build must work with every `quiet` of its number: change any of these so that an older `quiet` or an
 /// older build would misread the other, and raise it (then publish a build: scripts/publish-web-panel.sh).

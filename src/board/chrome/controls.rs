@@ -7,7 +7,7 @@
 //! open. Differs: no minimap toggle or zen-mode exit.
 //!
 //! Between them, while no element is on screen (`scrolledOutside`), the
-//! 滚动回到内容 button (`LayerUI.tsx`'s `.scroll-back-to-content`, a
+//!button (`LayerUI.tsx`'s `.scroll-back-to-content`, a
 //! labelled ghost button on its own bar here).
 
 use super::*;
@@ -35,7 +35,7 @@ pub(crate) fn footer(me: &BoardView, cx: &mut Context<BoardView>) -> impl IntoEl
         // no tooltip over the open dialog
         .when(!open, |d| d.ex_tip_up(tr("帮助", "Help"), Some("?")))
         .on_click(cx.listener(|me, _, _, cx| { let open = !me.help_open(); me.set_help_open(open, cx) })));
-    // In an agent's panel, elements selected: 问 Codex beside help (`crate::agent_panel`; the desktop has none)
+    // In an agent's panel, elements selected:Codex beside help (`crate::agent_panel`; the desktop has none)
     let ask = (crate::agent_panel::available() && !zen && !me.app_state().selected_element_ids.is_empty()).then(|| bar("board-ask-bar")
         .child(crate::agent_panel::ask_button("board-ask", crate::agent_panel::host_name()).on_click(cx.listener(|me, _, _, cx| { let items = ask_items(me); if !items.is_empty() { cx.emit(crate::board::BoardEvent::Ask(items)); } }))));
     // `ExitZenModeButton`: bottom right, where help was (`Footer.tsx`)
@@ -51,7 +51,7 @@ pub(crate) fn scroll_back(cx: &mut Context<BoardView>) -> impl IntoElement {
     div().absolute().left_0().right_0().bottom(px(style::PADDING)).flex().justify_center().child(b)
 }
 
-/// The selection as 问 Codex quotes it: each element's kind and id, and its words (a text's, the
+/// The selection asCodex quotes it: each element's kind and id, and its words (a text's, the
 /// label bound to a shape or an arrow, a frame's name).
 pub(crate) fn ask_items(me: &BoardView) -> Vec<crate::agent_panel::BoardItem> {
     use crate::board::selection::{get_selected_elements, SelectedOpts};

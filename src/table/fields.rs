@@ -1,5 +1,5 @@
-//! 新增 / 修改字段: the field form, after 飞书's (REPORT.md §B). It holds a
-//! draft (name, type, settings) with its own inputs; 确定 writes it to the
+//!/: the field form, after's (REPORT.md §B). It holds a
+//! draft (name, type, settings) with its own inputs;writes it to the
 //! document as one `add_field` / `change_field`, anything else drops it.
 
 use super::style::*;
@@ -24,7 +24,7 @@ pub(crate) struct FieldForm {
     /// The table's first field: only types a title can be.
     primary: bool,
     ty: FieldType,
-    /// The draft's settings. Options made here have id 0 until 确定; `formula`,
+    /// The draft's settings. Options made here have id 0 until; `formula`,
     /// `prefix` and a typed `default` live in their inputs.
     opts: FieldOpts,
     name: Input,
@@ -40,7 +40,7 @@ pub(crate) struct FieldForm {
     hint: Option<usize>,
     /// The form's bounds as last painted (dropdowns hang from its left edge).
     bounds: Rc<Cell<Bounds<Pixels>>>,
-    /// 笔记 can be picked: the table is a file of the library (`notes::allowed`).
+    ///can be picked: the table is a file of the library (`notes::allowed`).
     notes_ok: bool,
 }
 
@@ -49,7 +49,7 @@ fn form(v: &mut TableView) -> Option<&mut FieldForm> { match v.popup.as_mut() { 
 /// Change the open form's draft.
 fn with(v: &mut TableView, cx: &mut Context<TableView>, f: impl FnOnce(&mut FieldForm)) { if let Some(form) = form(v) { f(form); } cx.notify(); }
 
-/// A single-line input: Enter is 确定 (in an option's name: the next option), Esc is 取消.
+/// A single-line input: Enter is(in an option's name: the next option), Esc is.
 fn input(hint: &str, text: &str, window: &mut Window, cx: &mut Context<TableView>) -> Input {
     let e = cx.new(|cx| { let mut t = TextField::new(hint.to_string(), cx); t.size = text_sm(); t.set_text(text, cx); t });
     let sub = cx.subscribe_in(&e, window, |v, e, ev: &TextFieldEvent, window, cx| match ev {
@@ -65,7 +65,7 @@ fn title_ok(ty: FieldType) -> bool {
     ty.textual() || matches!(ty, FieldType::Number | FieldType::Date | FieldType::Formula | FieldType::AutoNumber | FieldType::Currency | FieldType::Phone | FieldType::Email)
 }
 
-/// Types whose 默认值 is typed as text.
+/// Types whoseis typed as text.
 fn typed_default(ty: FieldType) -> bool { ty.textual() || matches!(ty, FieldType::Number | FieldType::Currency) }
 
 impl FieldForm {
@@ -105,7 +105,7 @@ impl FieldForm {
         if ty == self.ty { return; }
         let (old, was) = (std::mem::replace(&mut self.opts, field::default_opts(ty)), self.ty);
         if let Some(o) = self.orig.as_ref().filter(|o| o.ty == ty) { self.opts = o.opts.clone(); }
-        // 单选 ↔ 多选 ↔ 人员 keep the options as edited
+        //↔↔keep the options as edited
         if ty.select() && was.select() { self.opts.options = old.options; } else { self.set_rows(window, cx); }
         if ty.is_date() && was.is_date() { self.opts.date = old.date; self.opts.time = old.time; }
         if matches!(ty, FieldType::Number | FieldType::Formula) && matches!(was, FieldType::Number | FieldType::Formula) { self.opts.precision = old.precision; self.opts.style = old.style; }
@@ -114,7 +114,7 @@ impl FieldForm {
         self.hint = None;
     }
 
-    /// Why 确定 can't be pressed yet.
+    /// Whycan't be pressed yet.
     fn problem(&self, base: &Base, t: &Table, cx: &App) -> Option<String> {
         match self.ty {
             FieldType::Formula => {
@@ -129,7 +129,7 @@ impl FieldForm {
         }
     }
 
-    /// 查找引用: the table its 关联 field points to.
+    ///: the table itsfield points to.
     fn via_table<'a>(&self, base: &'a Base, t: &Table) -> Option<&'a Table> {
         let via = self.opts.via.and_then(|id| t.field(id)).filter(|f| f.ty == FieldType::Link)?;
         base.table(via.opts.link_table?)
@@ -166,7 +166,7 @@ fn add_option(v: &mut TableView, window: &mut Window, cx: &mut Context<TableView
     });
 }
 
-/// 确定: write the draft (one undo step; a place in the view's order is a second).
+///: write the draft (one undo step; a place in the view's order is a second).
 fn confirm(v: &mut TableView, window: &mut Window, cx: &mut Context<TableView>) {
     let (tid, vid) = (v.table, v.view);
     let (orig, at, beside, ty, name, mut opts) = {
@@ -178,10 +178,10 @@ fn confirm(v: &mut TableView, window: &mut Window, cx: &mut Context<TableView>) 
     };
     // left blank, a new field is called by its type in the interface language
     let name = if name.trim().is_empty() && orig.is_none() { crate::settings::text(ty.label()).to_string() } else { name };
-    // a 笔记 column: the table lives in a folder of its own from here on, its notes beside it
+    // acolumn: the table lives in a folder of its own from here on, its notes beside it
     match orig {
         Some(old) => {
-            // a 文件夹表's column renamed or retyped rewrites its pages: asked first (`pages_ask`)
+            // a's column renamed or retyped rewrites its pages: asked first (`pages_ask`)
             v.edit_pages(crate::settings::tr("修改列", "Change column"), false, cx, move |d| {
                 let mut opts = opts.clone();
                 for o in &mut opts.options { if o.id == 0 { o.id = d.base.new_id(); } }
@@ -241,7 +241,7 @@ fn select(id: &'static str, cur: impl Into<SharedString>, items: Vec<(String, Op
     }))
 }
 
-/// 数字格式, 飞书's list; `auto` leads with "as typed".
+///,'s list; `auto` leads with "as typed".
 fn number_formats(auto: bool) -> Vec<(String, Option<u8>, NumberStyle)> {
     let mut out = vec![];
     if auto { out.push((label("默认"), None, NumberStyle::Plain)); }
@@ -264,14 +264,14 @@ fn number_format(name: &str, o: &FieldOpts, cx: &Context<TableView>) -> Div {
     block(name, select("tb-ff-numfmt", cur, fmts.into_iter().map(|f| (f.0, None)).collect(), at, cx, move |f, i| { f.opts.precision = set[i].0; f.opts.style = set[i].1; }))
 }
 
-/// 小数位数: 整数, 1 位 … `max` 位, each with a sample.
+///:, 1`max`, each with a sample.
 fn decimals(o: &FieldOpts, max: u8, sample: impl Fn(u8) -> String, cx: &Context<TableView>) -> Div {
     let name = |p: u8| { let n = if p == 0 { label("整数") } else { format!("{p} {}", label("位")) }; let s = sample(p); if s.is_empty() { n } else { format!("{n}　{s}") } };
     let cur = o.precision.unwrap_or(0).min(max);
     block("小数位数", select("tb-ff-decimals", name(cur), (0..=max).map(|p| (name(p), None)).collect(), Some(cur as usize), cx, |f, i| f.opts.precision = Some(i as u8)))
 }
 
-/// 货币, by symbol (the symbol is all a field keeps).
+///, by symbol (the symbol is all a field keeps).
 const CURRENCIES: &[(&str, &str, &str)] = &[
     ("CNY", "¥", "人民币"), ("USD", "$", "美元"), ("EUR", "€", "欧元"), ("GBP", "£", "英镑"), ("HKD", "HK$", "港元"), ("AED", "dh", "阿联酋迪拉姆"),
     ("AUD", "A$", "澳大利亚元"), ("BRL", "R$", "巴西雷亚尔"), ("CAD", "C$", "加拿大元"), ("CHF", "CHF", "瑞士法郎"), ("INR", "₹", "印度卢比"), ("KRW", "₩", "韩元"), ("RUB", "₽", "俄罗斯卢布"),
@@ -283,7 +283,7 @@ fn date_format(o: &FieldOpts, cx: &Context<TableView>) -> Div {
     block("日期格式", select("tb-ff-datefmt", name(o.date), DateFmt::ALL.iter().map(|d| (name(*d), None)).collect(), DateFmt::ALL.iter().position(|d| *d == o.date), cx, |f, i| f.opts.date = DateFmt::ALL[i]))
 }
 
-/// 字段类型: the current type; the grouped list opens under it.
+///: the current type; the grouped list opens under it.
 fn type_box(f: &FieldForm, cx: &Context<TableView>) -> Div {
     let open = f.types_open;
     let head = crate::design::Field::new("tb-ff-type").focused(open).cursor_control().hover(|s| s.bg(crate::design::color::field_hover()))
@@ -297,10 +297,10 @@ fn type_box(f: &FieldForm, cx: &Context<TableView>) -> Div {
         let mut list = crate::design::scroll::make_room(inset_list("tb-ff-types").max_h(px(300.)).overflow_y_scroll().track_scroll(&crate::design::scroll::handle("tb-ff-types")), "tb-ff-types", crate::design::menu::PAD);
         for g in [FieldGroup::General, FieldGroup::Business, FieldGroup::Advanced] {
             list = list.child(menu_title(label(g.label())));
-            // a file is one table: 关联 and 查找引用 (which reach into another) are not offered, only kept where a file has them
+            // a file is one table:and(which reach into another) are not offered, only kept where a file has them
             let other_table = |ty: FieldType| matches!(ty, FieldType::Link | FieldType::Lookup) && ty != f.ty;
             for (i, ty) in FieldType::ALL.iter().copied().enumerate().filter(|(_, ty)| ty.group() == g && !other_table(*ty)) {
-                // 笔记 needs a table that is a file of the library: greyed, with why, in one kept inside a page
+                //needs a table that is a file of the library: greyed, with why, in one kept inside a page
                 let no_notes = ty == FieldType::Note && !f.notes_ok && ty != f.ty;
                 let ok = (!f.primary || title_ok(ty)) && !no_notes;
                 list = list.child(menu_row(("tb-ff-ty", i)).when(no_notes, |d| { use crate::ui::TipExt; d.tip("独立的数据库才能加笔记列", None) })
@@ -315,7 +315,7 @@ fn type_box(f: &FieldForm, cx: &Context<TableView>) -> Div {
     block("字段类型", out)
 }
 
-/// 单选 / 多选's options, 人员's members: colour, name, remove; 添加 under them.
+////'s options,'s members: colour, name, remove;under them.
 fn options(f: &FieldForm, cx: &Context<TableView>) -> Div {
     let person = f.ty == FieldType::Person;
     let mut list = crate::design::scroll::make_room(div().id("tb-ff-opts").max_h(px(228.)).overflow_y_scroll().track_scroll(&crate::design::scroll::handle("tb-ff-opts")).flex().flex_col().gap(px(6.)), "tb-ff-opts", 0.);
@@ -346,7 +346,7 @@ fn options(f: &FieldForm, cx: &Context<TableView>) -> Div {
         .child(div().flex().child(add)))
 }
 
-/// 公式: the source, whether it compiles, and what can go in it (fields, functions).
+///: the source, whether it compiles, and what can go in it (fields, functions).
 fn formula_blocks(f: &FieldForm, t: &Table, problem: &Option<String>, cx: &Context<TableView>) -> Vec<Div> {
     let entity = f.formula.0.clone();
     let append = move |v: &mut TableView, s: String, window: &mut Window, cx: &mut Context<TableView>| {
@@ -427,7 +427,7 @@ fn settings(f: &FieldForm, base: &Base, t: &Table, problem: &Option<String>, cx:
         CreatedTime | ModifiedTime => vec![date_format(o, cx), switch_row("tb-ff-time", "显示时间", o.time, true, cx, |f, on| f.opts.time = on)],
         AutoNumber => vec![block("编号前缀", text_input(&f.prefix))],
         Formula => formula_blocks(f, t, problem, cx),
-        // a file is one table now: 关联 and 查找引用 from an older file keep working, their settings shown, not changed
+        // a file is one table now:andfrom an older file keep working, their settings shown, not changed
         Link => {
             let name = o.link_table.and_then(|id| base.table(id)).map(|x| x.name.clone()).unwrap_or_else(|| label("已删除的数据库"));
             vec![block("关联的数据库", fixed(name)), block("允许关联多条记录", fixed(label(if o.single { "否" } else { "是" }))), legacy_note()]

@@ -374,8 +374,8 @@ pub fn upgrade(http: &dyn Http, token: &str, account: Option<&str>, name: &str, 
 }
 
 /// A new key for the server at `base`, made with a Cloudflare token of the account it runs on, for when no
-/// device is connected any more and its link is lost (找回): the Worker serving `base` is found (its
-/// workers.dev name, or the custom domain's), the key is written to its database as 更换密钥 does, and
+/// device is connected any more and its link is lost: the Worker serving `base` is found (its
+/// workers.dev name, or the custom domain's), the key is written to its database asdoes, and
 /// the link to connect with comes back. The old key and links stop working; connected devices stay so.
 pub fn recover(http: &dyn Http, token: &str, base: &str) -> Result<Connection> {
     let cf = Cloudflare::new(http, token);
@@ -403,7 +403,7 @@ pub fn recover(http: &dyn Http, token: &str, base: &str) -> Result<Connection> {
     let key = new_key();
     let hash: String = sha2::Digest::finalize(sha2::Digest::chain_update(<sha2::Sha256 as sha2::Digest>::new(), key.as_bytes())).iter().map(|b| format!("{b:02x}")).collect();
     let t = super::now();
-    // As the server's 更换密钥 (cloud/api/src/selfhost.ts setKey): the hash only, the key itself never leaves here but in the link.
+    // As the server's(cloud/api/src/selfhost.ts setKey): the hash only, the key itself never leaves here but in the link.
     cf.sql(&acc, &db, &format!("INSERT OR REPLACE INTO selfhost (k, v) VALUES ('key_hash', '{hash}'), ('key_set_at', '{t}')"))?;
     let _ = cf.sql(&acc, &db, &format!("INSERT INTO audit (user_id, kind, detail, time) VALUES ('u_owner', 'key', 'recovered with Cloudflare', {t})"));
     Ok(Connection { base: base.trim_end_matches('/').to_string(), secret: key })

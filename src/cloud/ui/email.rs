@@ -1,11 +1,11 @@
 //! Signing in with a code sent by email, in the app (the web client has app.quiet.md's own pages):
-//! the address, 发送验证码, then the six digits, which sign in as soon as all six are there (typed,
+//! the address,, then the six digits, which sign in as soon as all six are there (typed,
 //! pasted with the rest of the email's words, or full-width from a Chinese input method; the field
 //! keeps only digits). A wrong code says so and empties the field; a spent one asks for a new code,
-//! 重新发送 waits out the minute the service asks for. On the desktop and in Settings › Sync it is a
+//!waits out the minute the service asks for. On the desktop and in Settings › Sync it is a
 //! dialog ([`Workspace::render_email_login`]); on iOS's sign-in page the same fields stand in for the
 //! buttons ([`Workspace::email_login_inline`]). `link`: the address is added to the account signed
-//! in (登录方式) instead of signing in.
+//! in instead of signing in.
 
 use super::*;
 use crate::design::{Button, ButtonSize, Dialog, Field, Spinner, color};
@@ -19,7 +19,7 @@ pub struct EmailLogin {
     pub code: Entity<TextField>,
     /// The code was sent to this address: the second step.
     pub sent_to: Option<String>,
-    /// When 重新发送 may be pressed.
+    /// Whenmay be pressed.
     pub resend_at: Instant,
     pub busy: bool,
     pub error: Option<String>,
@@ -69,11 +69,11 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 发送验证码 (or 重新发送): to the address typed, then the code field takes the keyboard.
+    ///(or: to the address typed, then the code field takes the keyboard.
     fn email_send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(l) = &mut self.email_login else { return };
         if l.busy { return }
-        // with what an input method is still composing: an address typed with 拼音 on is its letters
+        // with what an input method is still composing: an address typed withon is its letters
         let email = l.sent_to.clone().unwrap_or_else(|| l.email.read(cx).text.trim().to_string());
         if !email.contains('@') || email.len() < 3 { l.error = Some(error_text("bad_email")); cx.notify(); return }
         l.busy = true;
@@ -91,7 +91,7 @@ impl Workspace {
                         l.code.update(cx, |f, cx| f.set_text("", cx));
                         let h = l.code.focus_handle(cx);
                         window.focus(&h, cx);
-                        // Android shows its keyboard only when asked: the address's went down with 发送 (#620)
+                        // Android shows its keyboard only when asked: the address's went down with(#620)
                         window.request_virtual_keyboard();
                         w.email_tick(window, cx);
                     }
@@ -103,7 +103,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Redraws once a second until 重新发送 can be pressed (its label counts down).
+    /// Redraws once a second untilcan be pressed (its label counts down).
     fn email_tick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         cx.spawn_in(window, async move |this, cx| loop {
             cx.background_executor().timer(Duration::from_secs(1)).await;
@@ -143,7 +143,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Back to the address (换一个邮箱).
+    /// Back to the address.
     fn email_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(l) = &mut self.email_login else { return };
         l.sent_to = None;
@@ -162,7 +162,7 @@ impl Workspace {
         }
     }
 
-    /// The fields, the step's button, and under the code 重新发送 and 换一个邮箱: shared by the dialog and iOS's page.
+    /// The fields, the step's button, and under the codeand: shared by the dialog and iOS's page.
     fn email_body(&self, big: bool, window: &Window, cx: &mut Context<Self>) -> (Div, Div) {
         let l = self.email_login.as_ref().expect("open");
         let field = if l.sent_to.is_some() { l.code.clone() } else { l.email.clone() };
@@ -188,7 +188,7 @@ impl Workspace {
                 .on_click(cx.listener(|w, _, window, cx| w.email_back(window, cx)))));
         let spin = busy.then(|| Spinner::new(16.).id("email-login-busy"));
         let actions = if big {
-            // a phone: the button full width, then the links, then 返回
+            // a phone: the button full width, then the links, then
             div().w_full().flex().flex_col().items_center().gap(px(8.)).child(primary).children(spin).children(more)
                 .child(Button::ghost("email-login-cancel").sized(ButtonSize::Default).label(tr("返回", "Back")).on_click(cx.listener(|w, _, window, cx| w.close_email_login(window, cx))))
         } else {

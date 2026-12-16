@@ -1,5 +1,5 @@
 //! The phone's Home Screen long press on Quiet's icon (iOS Quick Actions, Android App
-//! Shortcuts): 新建文档, which opens a new document where 新建 would put it, its title
+//! Shortcuts):, which opens a new document wherewould put it, its title
 //! taking the keyboard. The items are set from here at launch and whenever the language
 //! changes, so their words follow the app's own language (`tr`), not the system's.
 //!
@@ -10,7 +10,7 @@
 
 /// What the types start with.
 pub const PREFIX: &str = "quiet-shortcut:";
-/// 新建文档.
+///.
 pub const NEW: &str = "new";
 
 pub fn is_shortcut(s: &str) -> bool { s.starts_with(PREFIX) }

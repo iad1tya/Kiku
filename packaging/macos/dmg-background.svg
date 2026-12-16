@@ -1,4 +1,4 @@
-<!-- 本项目绘制（Quiet 安装窗口背景）。Project artwork: the DMG window background.
+<!--QuietProject artwork: the DMG window background.
      640×400 pt; icons centred at (170, 190) and (470, 190), 128 pt; scripts/release.sh places them.
      Rendered to dmg-background.tiff (1x + 2x) by packaging/macos/render-dmg-background.swift. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">

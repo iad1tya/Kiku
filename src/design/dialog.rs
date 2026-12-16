@@ -2,8 +2,8 @@
 //! a dimmed window.
 //!
 //! ```ignore
-//! scrim().child(Dialog::new("confirm").w(px(420.)).title("删除文档？").description("…")
-//!     .footer(div().flex().justify_end().gap(px(8.)).child(Button::outline("no").label("取消")).child(Button::destructive("yes").label("删除"))))
+//! scrim().child(Dialog::new("confirm").w(px(420.)).title("").description("…")
+//!     .footer(div().flex().justify_end().gap(px(8.)).child(Button::outline("no").label("")).child(Button::destructive("yes").label(""))))
 //! ```
 
 use super::base::{element, under};
@@ -14,9 +14,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 /// The veil over the window under a dialog (`black/10`; shadcn blurs what is under it as well,
 /// which GPUI cannot), filling its parent, the dialog centred. It takes the pointer: nothing under it
-/// lights up or answers a click (#472: the header's 搜索 under the search dialog opened it again).
+/// lights up or answers a click (#472: the header'sunder the search dialog opened it again).
 /// A phone's keyboard up, the dialog is centred in what is left above it: its buttons stay in sight
-/// (用恢复码找回's 找回 sat under the keyboard).
+///'ssat under the keyboard).
 pub fn scrim() -> Div { div().absolute().inset_0().bg(color::overlay()).flex().items_center().justify_center().occlude().pb(px(f32::from_bits(KEYBOARD.load(Ordering::Relaxed)))) }
 
 /// The keyboard's height over the window's bottom edge (0 without one), as the window last laid out.
@@ -66,7 +66,7 @@ impl Dialog {
 /// Where the keyboard goes while a dialog is open (shadcn's focus trap): `focus::Scope`, `sync`ed with
 /// whether one is open each time the window draws. Opening, it takes the focus from whoever had it and
 /// gives it to the control marked `focus::autofocus` (the primary button), else the first one;
-/// closing, gives it back (unless something else took it meanwhile, as a page opened by 确定). The
+/// closing, gives it back (unless something else took it meanwhile, as a page opened by. The
 /// dialog takes it with `Dialog::keys`, which keeps Tab inside.
 pub type DialogFocus = super::focus::Scope;
 
@@ -83,7 +83,7 @@ impl RenderOnce for Dialog {
         let Dialog { base, title, description, footer, children, close, escape, enter, alert } = self;
         let close = close.filter(|_| !alert);
         // DialogTitle text-sm `leading-none`; AlertDialogTitle text-lg (its line, 28); a long one (a
-        // document's name in 是否删除) wraps, as shadcn's does (#521)
+        // document's name in wraps, as shadcn's does (#521)
         let (title_size, title_line) = if alert { (18., 28.) } else { (g.text, g.text) };
         let header = (title.is_some() || description.is_some()).then(|| div().flex().flex_col().gap(px(if alert { 6. } else { 8. }))
             .when_some(title, |d, t| d.child(div().text_size(px(title_size)).line_height(px(title_line)).text_color(color::foreground()).child(crate::ui::ui_para(t))))

@@ -3,7 +3,7 @@
 //! (its `.quiet/`, its index), so the move is one library handing entries to
 //! another: the files go over (renamed on the same disk, else copied and the
 //! originals removed), the entries keep their ids and everything the index
-//! says about them (pins, order, 页宽 …), and the source writes them
+//! says about them (pins, order,, and the source writes them
 //! off the way a deletion is written (FORMAT 6: its fields go, which the
 //! other devices read as gone).
 //!
@@ -18,7 +18,7 @@
 //! What crosses the edge is rewritten as `Store::relocate` does inside one
 //! library: pictures and attachments the pages keep in the source (its
 //! `.assets/`, or anywhere in it but what moves) are copied into the
-//! target's `.assets/`; plain links to files and 数据表 笔记 cells that leave
+//! target's `.assets/`; plain links to files andcells that leave
 //! the moved folder are written as paths from where they are now.
 //!
 //! The order keeps both libraries whole at every step (a crash leaves the
@@ -33,7 +33,7 @@
 use super::*;
 
 /// Where what moves goes among its new siblings: before one (`None`: last),
-/// or at the numbers it had there (撤销 and 重做 put it back so).
+/// or at the numbers it had thereandput it back so).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Place { Before(Option<String>), At(u64, Option<u64>) }
 
@@ -279,7 +279,7 @@ impl Store {
         for (k, out) in &written {
             if let Err(e) = write_atomic(&to.path(k), out.as_bytes()) { to.warnings.push(format!("未能更新文档中的链接（{}）：{e}", new_rel[k])); }
         }
-        // 数据表's 笔记 cells, paths from the table's file: those of a moved table that leave
+        //'scells, paths from the table's file: those of a moved table that leave
         // the moved folder, and those of a table left behind that point into it.
         for (k, now) in new_rel.iter().filter(|(k, _)| crate::table::sqlite::available() && to.index.get(*k).is_some_and(|c| c.folder.is_none() && c.kind == DocKind::Table)) {
             let (was, now_dir) = (parent_rel(&self.index[k].rel).to_string(), parent_rel(now).to_string());
@@ -290,7 +290,7 @@ impl Store {
             });
             if let Err(e) = r { to.warnings.push(format!("未能更新数据库中的笔记路径（{now}）：{e}")); }
         }
-        // 版本历史 goes along, by id.
+        //goes along, by id.
         let history: Vec<&String> = ids.iter().filter(|k| copy_history(&self.history_base(), &to.history_base(), k)).collect();
 
         // The source lets go: its entries go (written as a deletion is), its pages
@@ -380,13 +380,13 @@ impl Store {
         let name = base_name(&m.rel);
         let ext = m.folder.is_none().then(|| ext_of(m));
         let stem = if ext.is_some() { stem_of(name) } else { name };
-        // A folder's or Markdown file's name is its title: 「报告 (2).md」 stays that.
+        // A folder's or Markdown file's name is its title: 「(2).md」 stays that.
         let base = if m.folder.is_some() || m.named_by_file() { stem } else { layout::unnumbered(stem) };
         join_rel(&dir, &self.free_name(&dir, base, ext, None))
     }
 }
 
-/// `id`'s 版本历史 (`.quiet/history/<id>/`) into another library's, beside what is there;
+/// `id`'s(`.quiet/history/<id>/`) into another library's, beside what is there;
 /// whether all of it is there now (none to move counts).
 fn copy_history(from: &Path, to: &Path, id: &str) -> bool {
     let (a, b) = (from.join("history").join(id), to.join("history").join(id));
@@ -498,7 +498,7 @@ mod tests {
         let links: Vec<String> = entry(&mut b, &p2).unwrap().links.iter().map(|l| l.target.clone()).collect();
         assert!(links.contains(&p1) && links.contains(&stay));
         assert_eq!(b.load(&p2).unwrap().doc_links().len(), 2);
-        // 版本历史 follows by id.
+        //follows by id.
         assert_eq!(b.versions(&p1).len(), 1);
         assert!(a.versions(&p1).is_empty());
         OTHER_DISK.with(|o| o.set(false));
@@ -534,7 +534,7 @@ mod tests {
         assert!(a.move_across(&mut b, &f, Some(&f), Place::Before(None)).is_err());
     }
 
-    /// 撤销: the move back, to the folder and numbers it had.
+    ///: the move back, to the folder and numbers it had.
     #[test]
     fn moving_back_restores_the_place() {
         let (la, lb) = (Lib::new("a"), Lib::new("b"));
@@ -634,7 +634,7 @@ mod tests {
         assert!(other.ends_with("/%E5%8F%A6%20%E4%B8%80%E4%B8%AA.md#尾") || other.ends_with("/另%20一个.md#尾"), "{text}");
     }
 
-    /// 数据表 笔记 cells are paths from the table's file: a moved table's cell to a note left
+    ///cells are paths from the table's file: a moved table's cell to a note left
     /// behind, and a cell of a table left behind to a moved note, read the same notes afterwards.
     #[cfg(not(target_family = "wasm"))]
     #[test]

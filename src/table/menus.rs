@@ -1,5 +1,5 @@
-//! The chrome around the view: the bar (the views, the tools), 表内搜索, the bar for ticked rows, and every menu
-//! that is a plain list (field, cell, view, table, 统计, more). Forms and
+//! The chrome around the view: the bar (the views, the tools),, the bar for ticked rows, and every menu
+//! that is a plain list (field, cell, view, table,, more). Forms and
 //! panels are `fields` and `panels`; cell editors are `editors`.
 
 use super::style::*;
@@ -9,7 +9,7 @@ use crate::ui::{ui_text, TipExt};
 fn label(s: &str) -> String { crate::settings::label(s) }
 
 /// The tools of a view as icons (a set one blue with its count), each with its tip:
-/// 添加记录 when `add`, then 字段配置, 筛选, 分组, 排序, 行高 and 填色.
+///when `add`, then,,,,and.
 fn tool_icons(v: &TableView, t: &Table, view: &View, add: bool, cx: &Context<TableView>) -> Div {
     let o = &view.opts;
     let hidden = o.hidden.iter().filter(|f| t.field(**f).is_some()).count();
@@ -38,8 +38,8 @@ fn tool_icons(v: &TableView, t: &Table, view: &View, add: bool, cx: &Context<Tab
 /// A square tool of the bar (`design::Button`, ghost, 28); `off` greys it out and makes it inert.
 fn icon_button(id: &'static str, glyph: &'static str, off: bool) -> crate::design::Button { crate::design::Button::ghost(id).icon(glyph).disabled(off) }
 
-/// A file is one table with one view: the pane's chrome is one line. Left, 添加记录; right, 撤销 and
-/// 重做, the view's tools (字段配置 … 填色), 表内搜索, the 「…」 menu (and, for a page's table opened
+/// A file is one table with one view: the pane's chrome is one line. Left,; right,and
+///, the view's tools,, the 「…」 menu (and, for a page's table opened
 /// full, back to the page).
 pub(crate) fn bar(v: &TableView, t: &Table, view: &View, cx: &Context<TableView>) -> AnyElement {
     let (can_undo, can_redo) = { let d = &v.state.read(cx).doc; (d.can_undo(), d.can_redo()) };
@@ -62,7 +62,7 @@ pub(crate) fn bar(v: &TableView, t: &Table, view: &View, cx: &Context<TableView>
 
 /// A table in a page: one line. Left, the data table's mark and its name (a library file's name, or the
 /// table's for one made inside the page, which can be renamed here); right, while the pointer is over the
-/// block (or a panel of theirs is open), the tools as icons and 全屏.
+/// block (or a panel of theirs is open), the tools as icons and.
 pub(crate) fn inline_header(v: &TableView, t: &Table, view: &View, cx: &Context<TableView>) -> AnyElement {
     let o = &view.opts;
     let tid = t.id;
@@ -108,7 +108,7 @@ fn rename_frame(d: Div, cx: &Context<TableView>) -> Div {
 }
 
 
-/// 表内搜索: a box at the top right of the view, with the match count and ‹ ›.
+///: a box at the top right of the view, with the match count and ‹ ›.
 pub(crate) fn find_bar(v: &TableView, cx: &Context<TableView>) -> Option<AnyElement> {
     let f = v.find.as_ref()?;
     let n = f.hits.len();
@@ -123,7 +123,7 @@ pub(crate) fn find_bar(v: &TableView, cx: &Context<TableView>) -> Option<AnyElem
 }
 
 /// Rows are ticked: how many, and what can be done with them. In an agent's panel also cells or
-/// columns picked, with 问 Codex at the right end (`crate::agent_panel`; the desktop has none).
+/// columns picked, withCodex at the right end (`crate::agent_panel`; the desktop has none).
 pub(crate) fn selection_bar(v: &TableView, t: &Table, cx: &Context<TableView>) -> Option<AnyElement> {
     let n = v.rows_sel.len();
     let agent = crate::agent_panel::available();
@@ -131,7 +131,7 @@ pub(crate) fn selection_bar(v: &TableView, t: &Table, cx: &Context<TableView>) -
     let sep = || div().w(px(1.)).h(px(16.)).bg(Theme::line_divider());
     if n == 0 {
         if !agent { return None; }
-        // cells or columns picked: what they are, and 问 Codex
+        // cells or columns picked: what they are, andCodex
         let what = if !v.col_sel.is_empty() { let k = v.col_sel.len(); crate::localized_count!(k, "已选 {k} 列", "{k} column selected", "{k} columns selected") } else {
             let k = t.view(v.view).map_or(0, |view| v.sel_cells(t, &v.cols(t, view)).iter().map(Vec::len).sum::<usize>());
             if k < 2 { return None; }
@@ -149,7 +149,7 @@ pub(crate) fn selection_bar(v: &TableView, t: &Table, cx: &Context<TableView>) -
         .when(agent, |d| d.child(sep()).child(ask()))).into_any_element())
 }
 
-/// The selection as 问 Codex quotes it (`agent_panel::TablePick`): ticked rows with the columns in
+/// The selection asCodex quotes it (`agent_panel::TablePick`): ticked rows with the columns in
 /// sight, else the columns picked down every row of the view, else the cell range.
 pub(crate) fn ask_pick(v: &TableView, cx: &App) -> Option<crate::agent_panel::TablePick> {
     let st = v.state.read(cx);
@@ -242,7 +242,7 @@ pub(crate) fn dropdown(v: &TableView, cx: &Context<TableView>) -> Option<AnyElem
     Some(deferred(anchored().anchor(d.corner).position(d.pos).snap_to_window_with_margin(crate::design::menu::margin()).child(list)).with_priority(6).into_any_element())
 }
 
-/// 飞书's column menu.
+///'s column menu.
 fn field_menu(v: &TableView, t: &Table, view: &View, fid: FieldId, pos: Point<Pixels>, cx: &Context<TableView>) -> AnyElement {
     let Some(at) = t.fields.iter().position(|f| f.id == fid) else { return div().into_any_element() };
     let cols = v.cols(t, view);
@@ -252,7 +252,7 @@ fn field_menu(v: &TableView, t: &Table, view: &View, fid: FieldId, pos: Point<Pi
     let picked: Vec<FieldId> = if v.col_sel.len() > 1 && v.col_sel.contains(&fid) { v.col_sel.clone() } else { vec![fid] }.into_iter().filter(|f| Some(*f) != title).collect();
     let folder = v.state.read(cx).folder.is_some();
     let frozen_here = cols.frozen == col + 1;
-    // 自动换行 for this column, or all the selected ones with it (the title too)
+    //for this column, or all the selected ones with it (the title too)
     let wrap_cols: Vec<FieldId> = if v.col_sel.len() > 1 && v.col_sel.contains(&fid) { v.col_sel.clone() } else { vec![fid] };
     let wraps = !view.opts.nowrap.contains(&fid);
     let tid = t.id;
@@ -275,7 +275,7 @@ fn field_menu(v: &TableView, t: &Table, view: &View, fid: FieldId, pos: Point<Pi
             v.scroll.x = 0.;
             close(v, window, cx);
         })))
-        // a switch: flips in place, the menu stays open (as 标题行 in a page's table)
+        // a switch: flips in place, the menu stays open (asin a page's table)
         .child(crate::design::MenuItem::new("tb-fm-wrap").editor_icon("wrap-text").label(label("自动换行")).switch(wraps).on_click(cx.listener(move |v, _, _, cx| {
             let ids = wrap_cols.clone();
             v.edit_view(cx, |view| for f in ids { if wraps { view.opts.nowrap.insert(f); } else { view.opts.nowrap.remove(&f); } });
@@ -297,7 +297,7 @@ fn field_menu(v: &TableView, t: &Table, view: &View, fid: FieldId, pos: Point<Pi
         .when(!picked.is_empty(), |d| { let (n, hide, del) = (picked.len(), picked.clone(), picked.clone()); d
             .child(menu_item("tb-fm-hide", "eye", if n > 1 { crate::localized_format!("隐藏 {n} 个字段", "Hide {n} fields") } else { label("隐藏字段/列") }, false)
                 .on_click(cx.listener(move |v, _, window, cx| { let ids = hide.clone(); v.edit_view(cx, |view| view.opts.hidden.extend(ids)); v.col_sel.clear(); close(v, window, cx); })))
-            // a 文件夹表's column is a property of its pages: hiding it leaves them be, this takes it out of every one
+            // a's column is a property of its pages: hiding it leaves them be, this takes it out of every one
             .child(menu_item("tb-fm-del", "bin", match (folder, n > 1) {
                     (true, true) => crate::localized_format!("从所有文档删除这 {n} 个属性", "Delete these {n} properties from all documents"),
                     (true, false) => crate::settings::tr("从所有文档删除这个属性", "Delete this property from all documents").into(),
@@ -335,7 +335,7 @@ fn cell_menu(v: &TableView, t: &Table, view: &View, rec: RecId, cx: &Context<Tab
             .child(menu_item("tb-cm-down", "plus", label("向下插入 1 行"), false).on_click(cx.listener(move |v, _, window, cx| insert(v, true, window, cx))))
             .child(menu_rule()))
         .child(menu_item("tb-cm-open", "expand", label("查看详情"), false).on_click(cx.listener(move |v, _, window, cx| { v.popup = None; record::open(v, rec, window, cx); })))
-        // on a 笔记 cell: point it at a note the library has
+        // on acell: point it at a note the library has
         .when_some(v.sel.map(|s| s.head).filter(|c| c.0 == rec && t.field(c.1).is_some_and(|f| f.ty == FieldType::Note) && notes::allowed(v, cx)), |d, cell| {
             let at = v.popup.as_ref().map(|p| p.0).unwrap_or_default();
             d.child(menu_item("tb-cm-note", "link", label("指向已有笔记"), false).on_click(cx.listener(move |v, _, window, cx| notes::open_pick(v, cell, at, false, window, cx))))
@@ -352,7 +352,7 @@ fn cell_menu(v: &TableView, t: &Table, view: &View, rec: RecId, cx: &Context<Tab
         .into_any_element()
 }
 
-/// After a 填充柄 drop: the other way of filling the same rows, in place of the one done.
+/// After adrop: the other way of filling the same rows, in place of the one done.
 fn fill_menu(v: &TableView, cx: &Context<TableView>) -> AnyElement {
     use fdl_core::table::fill::Fill;
     let now = v.filled.as_ref().map(|f| f.mode);

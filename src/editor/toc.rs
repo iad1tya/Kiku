@@ -1,4 +1,4 @@
-//! 目录 written in the page: a line with only `[TOC]`, as Typora writes it (#709), is drawn as the
+//!written in the page: a line with only `[TOC]`, as Typora writes it (#709), is drawn as the
 //! page's headings. The document keeps the line as it is (so does the file): with the caret in it, or in a
 //! page without headings, it shows as the words it is.
 

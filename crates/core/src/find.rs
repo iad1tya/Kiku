@@ -1,4 +1,4 @@
-//! 查找和替换's matching: hits of a query (plain, case-insensitive; or a regular
+//!'s matching: hits of a query (plain, case-insensitive; or a regular
 //! expression) in a line's text, and what replaces them. The app's find box and
 //! `quiet replace-text` both go through here.
 
@@ -88,7 +88,7 @@ pub fn find_in(text: &RichText, q: &str) -> Vec<Range<usize>> {
 }
 
 /// Every hit of `q` (a regular expression with `regex`) in `core`'s text lines, title
-/// included, replaced with `with` (`$1` / `${name}` filled in regex mode) as 全部替换
+/// included, replaced with `with` (`$1` / `${name}` filled in regex mode) as
 /// does: one undo step. How many were replaced; Err for a query that does not compile.
 pub fn replace_all(core: &mut Core, q: &str, with: &str, regex: bool) -> Result<usize, regex::Error> {
     let re = if regex { compile(q)? } else { None };

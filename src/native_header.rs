@@ -46,7 +46,7 @@ impl NativeSidebar {
                     sidebar.frame = frame;
                     window.present_next_frame_in_transaction();
                 }
-                // The glass takes the app's light or dark, not the system's: with 跟随系统 the
+                // The glass takes the app's light or dark, not the system's: withthe
                 // app is left unpinned (so it still hears the system change), and the glass
                 // would otherwise show the system's look until the theme caught up, or
                 // whenever the two part (a theme drawn dark on a light system).

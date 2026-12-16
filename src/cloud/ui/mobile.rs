@@ -5,7 +5,7 @@
 //! drawer) switches between them. Every folder of the account comes down by itself
 //! (`desktop::join_all`); while one does, its page shows skeleton cards and its sidebar row shimmers.
 //! With no folder on the device yet, [`Workspace::render_cloud_home`] holds that page's place. The account sits where the desktop's would, at the foot of the
-//! sidebar (the phone's drawer): avatar and name, opening 设置 › 同步 (space, sign out, delete).
+//! sidebar (the phone's drawer): avatar and name, opening›(space, sign out, delete).
 //!
 //! The words follow docs/design/cloud-sync.md §0.3.
 
@@ -103,11 +103,11 @@ impl Workspace {
         };
         let mut buttons = div().flex().flex_col().items_center().gap(px(12.));
         for &p in PROVIDERS { buttons = buttons.child(button(p, cx)); }
-        // 用邮箱登录 open: its fields in the buttons' place, the page lifted over the keyboard
+        //open: its fields in the buttons' place, the page lifted over the keyboard
         let emailing = self.email_login.is_some();
         let email = self.email_login_inline(col, window, cx);
         let keyboard = f32::from(insets.ime.bottom);
-        // the keyboard up: the hero folds to its title, or 返回 and the terms end up under the keyboard
+        // the keyboard up: the hero folds to its title, orand the terms end up under the keyboard
         let folded = email.is_some() && keyboard > 0.;
         let buttons = match email { Some(e) => e, None => buttons };
         let base = fdl_core::remote::cloud::local::web_base(&fdl_core::remote::cloud::local::api_base());
@@ -187,7 +187,7 @@ impl Workspace {
         let card_h = if phone { (col_w * 1.2).round() } else { col_w * 6. / 5. };
 
         // Coming: the account's folders not here yet (each downloads by itself, `desktop::join_all`), or,
-        // before the account's first answer (its folders come with its space), a row of them, not 还没有文件夹.
+        // before the account's first answer (its folders come with its space), a row of them, not.
         // (an encrypted one this device has no keys for isn't coming: it waits, locked, said in the banner above)
         let locked = s.elsewhere.iter().filter(|l| crate::cloud::locked(l)).count();
         let coming = signed_in && (s.elsewhere.len() > locked || s.usage.is_none());
@@ -245,7 +245,7 @@ impl Workspace {
 }
 
 /// Under the sign-in buttons: a server of one's own (cloud-self-host.md §1.2). A link that came in (the
-/// Camera's QR code from a computer's 添加设备) is asked about; else 使用自己的服务器 connects with a link
+/// Camera's QR code from a computer's is asked about; elseconnects with a link
 /// copied to the clipboard, or says how to get one.
 fn own_server(col: f32, cx: &mut Context<Workspace>) -> Div {
     let s = Cloud::status(cx).setup.clone();
@@ -276,7 +276,7 @@ fn own_server(col: f32, cx: &mut Context<Workspace>) -> Div {
     }
 }
 
-/// 扫码 when this device is let into end-to-end encrypted sync (cloud-e2ee.md §6.3): the platform's own
+///when this device is let into end-to-end encrypted sync (cloud-e2ee.md §6.3): the platform's own
 /// scanner (iOS: `ios_scan`'s camera screen; Android: Google's code scanner, QuietActivity.scanQr). The
 /// other device's `quietmd://pair?…` code comes back as a link does, as when the system camera opens it
 /// (`local_files::open_link`). Err: what to say instead (no camera here, or it isn't allowed).

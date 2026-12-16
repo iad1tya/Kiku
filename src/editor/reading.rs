@@ -1,4 +1,4 @@
-//! 阅读模式 and the 文档信息 row under the title.
+//!and therow under the title.
 //!
 //! Reading mode: no handles, toolbars or header entries, no caret, and
 //! nothing typed reaches the document, while selecting and copying still
@@ -16,16 +16,16 @@ use gpui::{prelude::FluentBuilder, *};
 
 
 impl Editor {
-    /// 版本历史: the document on screen is a snapshot, not the live one. The
-    /// read-only rules are 阅读模式's; only the hint differs.
+    ///: the document on screen is a snapshot, not the live one. The
+    /// read-only rules are's; only the hint differs.
     pub fn set_preview(&mut self, on: bool, cx: &mut Context<Self>) {
         if self.preview == on { return }
         self.preview = on;
         cx.notify();
     }
 
-    /// A change asked for while the page is read-only: 阅读模式 offers 编辑 (as the "E" key does); a
-    /// 版本历史 snapshot has no editing to switch to, only 返回当前.
+    /// A change asked for while the page is read-only:offers(as the "E" key does); a
+    ///snapshot has no editing to switch to, only.
     pub(super) fn read_only_toast(&mut self, cx: &mut Context<Self>) {
         let t = if let Some(path) = self.html_file.clone() {
             crate::design::Toast::new(ToastKind::Info, crate::settings::tr("HTML 文件只能阅读", "HTML files are read-only"))
@@ -97,7 +97,7 @@ impl Editor {
     }
 
     /// Keys nothing is bound to in reading mode: a plain E switches to
-    /// editing (the 编辑模式 shortcut "E"), typing gets the reminder.
+    /// editing (theshortcut "E"), typing gets the reminder.
     pub(super) fn read_only_key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
         let k = &ev.keystroke;
         let m = k.modifiers;
@@ -121,7 +121,7 @@ impl Editor {
         }
     }
 
-    // ---- 文档信息 row
+    // ----row
 
     fn set_info(&mut self, info: InfoRow, cx: &mut Context<Self>) {
         self.info = info;
@@ -130,7 +130,7 @@ impl Editor {
     }
 
     pub(super) fn show_info(&mut self, cx: &mut Context<Self>) {
-        // nothing picked (`quiet props --info-row off`): back with the default, 修改时间
+        // nothing picked (`quiet props --info-row off`): back with the default,
         let info = InfoRow { hidden: false, modified: self.info.modified || !self.info.created, ..self.info };
         self.set_info(info, cx);
     }
@@ -138,8 +138,8 @@ impl Editor {
     /// When the document was made: its front matter's date, else the library's record (`doc_stats::created`).
     pub fn made_at(&self) -> u64 { fdl_core::doc_stats::created(self.created, self.core.doc.props.as_deref()) }
 
-    /// What the row says, as Feishu's under a title (「今天修改」): 创建 then 修改, each when picked and
-    /// known. Nothing while 设置 › 外观 › 文档信息 is off or this document hid it.
+    /// What the row says, as Feishu's under a title (「:then, each when picked and
+    /// known. Nothing while››is off or this document hid it.
     fn info_parts(&self) -> Vec<String> {
         if !crate::settings::doc_info() || self.info.hidden || self.board_file || self.table_file { return vec![] }
         let made = self.made_at();
@@ -147,10 +147,10 @@ impl Editor {
             .into_iter().flatten().collect()
     }
 
-    /// The 文档信息 row under the title, as Feishu's (measured 2026-12-10, `.doc-info-wrapper`):
+    /// Therow under the title, as Feishu's (measured 2026-12-10, `.doc-info-wrapper`):
     /// 12px under the title and 8px over the header's own 22px, items 14px on a 22px line with 2px
     /// above and below, their texts 20px apart (4px padding and 12px between); a click opens
-    /// 选择要展示的文档信息 (not in 阅读模式, which has no menus but the right-click one).
+    ///(not in, which has no menus but the right-click one).
     pub(super) fn info_row_el(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let parts = self.info_parts();
         if parts.is_empty() { return None }
@@ -170,7 +170,7 @@ impl Editor {
     }
 
     /// An `.html` page's line under its title: it is read here as a page (no styles, no scripts,
-    /// nothing from the web), and 在浏览器中打开 shows it as it is.
+    /// nothing from the web), andshows it as it is.
     pub(super) fn html_bar_el(&self, _cx: &mut Context<Self>) -> Option<AnyElement> {
         let path = self.html_file.clone()?;
         Some(div().pt(px(12.)).pb(px(8.)).flex().items_center().gap(px(12.))
@@ -182,8 +182,8 @@ impl Editor {
             .into_any_element())
     }
 
-    /// 选择要展示的文档信息 (创建时间, 修改时间: one stays picked) and 隐藏文档信息, which the
-    /// header's 展示文档信息 undoes.
+    ///,: one stays picked) and, which the
+    /// header'sundoes.
     pub(super) fn info_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let b = self.info_bounds.get()?;
         let info = self.info;
@@ -205,7 +205,7 @@ impl Editor {
 
 }
 
-/// 「今天创建」, 「12月3日创建」, 「2024年12月3日创建」.
+/// 「, 「123, 「2024123.
 fn made_on(secs: u64) -> String {
     match day_of(secs) {
         Day::Today => crate::settings::tr("今天创建", "Created today").into(),
@@ -215,7 +215,7 @@ fn made_on(secs: u64) -> String {
     }
 }
 
-/// 「今天修改」 (Feishu's words), 「昨天修改」, 「12月3日修改」, 「2024年12月3日修改」.
+/// 「(Feishu's words), 「, 「123, 「2024123.
 fn changed_on(secs: u64) -> String {
     match day_of(secs) {
         Day::Today => crate::settings::tr("今天修改", "Modified today").into(),

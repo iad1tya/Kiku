@@ -1,5 +1,5 @@
-//! Settings › 编辑 › 拼写和语法: the two checks, the language, and the
-//! user's dictionary (学习拼写's words: add, remove).
+//! Settings ››: the two checks, the language, and the
+//! user's dictionary's words: add, remove).
 
 use crate::app::Workspace;
 use crate::design::{Button, ButtonSize, Field, FieldSize};
@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 thread_local! {
-    /// Each window's 添加单词 field (made when its 编辑 page is first shown).
+    /// Each window'sfield (made when itspage is first shown).
     static FIELDS: RefCell<HashMap<EntityId, (Entity<TextField>, Subscription)>> = RefCell::new(HashMap::new());
 }
 
@@ -48,7 +48,7 @@ impl Workspace {
         f
     }
 
-    /// 添加: the field's word joins the dictionary.
+    ///: the field's word joins the dictionary.
     fn add_spelling_word(&mut self, cx: &mut Context<Self>) {
         let Some(f) = FIELDS.with(|m| m.borrow().get(&cx.entity_id()).map(|(f, _)| f.clone())) else { return };
         let word = f.read(cx).text.trim().to_string();
@@ -71,7 +71,7 @@ impl Workspace {
         cx.refresh_windows();
     }
 
-    /// The 拼写和语法 group of 编辑.
+    /// Thegroup of.
     pub(crate) fn spelling_group(&self, cx: &mut Context<Self>) -> Div {
         let title = Some(tr("拼写和语法", "Spelling and grammar"));
         if !super::available() {
@@ -106,7 +106,7 @@ impl Workspace {
         group("group-spelling", title, rows)
     }
 
-    /// 自定义词典: the add field, then each word as a chip that removes it.
+    ///: the add field, then each word as a chip that removes it.
     fn dictionary_row(&self, cx: &mut Context<Self>) -> AnyElement {
         let words = super::words();
         let field = self.spelling_field(cx);
@@ -117,7 +117,7 @@ impl Workspace {
         } else {
             crate::localized_format!("学习过的单词不再标出（{} 个），点单词可以移除。", "Words you teach are never marked ({}); click one to remove it.", words.len())
         };
-        // on a phone under the words, the field taking what 添加 leaves (`settings::row`)
+        // on a phone under the words, the field taking whatleaves (`settings::row`)
         let narrow = crate::settings::narrow();
         let control = crate::settings::Wide(div().flex_none().flex().items_center().gap(px(8.))
             .child(Field::new("spell-word").sized(FieldSize::Sm).when(narrow, |f| f.flex_1().min_w_0()).when(!narrow, |f| f.w(px(160.))).child(div().flex_1().min_w_0().child(field)))

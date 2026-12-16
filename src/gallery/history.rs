@@ -1,4 +1,4 @@
-//! 版本历史: the drawer's rows (`crate::history`) — a cloud version, an agent's round shut and opened
+//!: the drawer's rows (`crate::history`) — a cloud version, an agent's round shut and opened
 //! with its saves, one selected; a folder's changes, the one selected with its files — and, on the
 //! desktop, a Git mirror's line under its folder in Settings › Sync (`mirror_settings`) in each state.
 //! Made-up data; a click says what it would do.

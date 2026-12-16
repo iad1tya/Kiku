@@ -1,8 +1,8 @@
 //! Buttons (shadcn's `Button`): five variants in four sizes, a label and / or a glyph.
 //!
 //! ```ignore
-//! Button::primary("ok").label("确定").on_click(…)
-//! Button::ghost("undo").icon("undo").sized(ButtonSize::Tool).tip("撤销", None)
+//! Button::primary("ok").label("").on_click(…)
+//! Button::ghost("undo").icon("undo").sized(ButtonSize::Tool).tip("", None)
 //! ```
 
 use super::base::{element, icon, label, under};

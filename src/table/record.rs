@@ -1,4 +1,4 @@
-//! 记录详情: one record's fields in a panel beside the view, after 飞书's.
+//!: one record's fields in a panel beside the view, after's.
 //! ∧ ∨ step through the view's records; the title and every field are listed
 //! as「icon + name | value」(the view's hidden fields folded under a line).
 //! Text-like values are typed in place, in the panel's one input; options,
@@ -28,7 +28,7 @@ pub(crate) struct RecordUi {
 }
 
 pub(crate) fn open(v: &mut TableView, rec: RecId, window: &mut Window, cx: &mut Context<TableView>) {
-    // a 文件夹表's row is a page: it opens, there is no panel of its own
+    // a's row is a page: it opens, there is no panel of its own
     if let Some(page) = v.state.read(cx).folder_page(rec) { cx.emit(TableEvent::OpenPage(page)); return; }
     v.commit_edit(true, window, cx);
     commit(v, true, window, cx);
@@ -45,7 +45,7 @@ pub(crate) fn open(v: &mut TableView, rec: RecId, window: &mut Window, cx: &mut 
         v.record.input = Some(input);
     }
     v.record.menu = None;
-    // the record's fields: a note open in the panel gives way (a 笔记 cell opens its note after this)
+    // the record's fields: a note open in the panel gives way (acell opens its note after this)
     notes::close(v, cx);
     v.expanded = Some(rec);
     cx.notify();
@@ -59,7 +59,7 @@ pub(crate) fn close(v: &mut TableView, window: &mut Window, cx: &mut Context<Tab
     cx.notify();
 }
 
-/// Type in a value: the input takes the cell's text. 文本 takes line breaks; the title and the rest end on Enter.
+/// Type in a value: the input takes the cell's text.takes line breaks; the title and the rest end on Enter.
 fn begin(v: &mut TableView, cell: CellId, window: &mut Window, cx: &mut Context<TableView>) {
     commit(v, true, window, cx);
     let Some(input) = v.record.input.clone() else { return };
@@ -129,7 +129,7 @@ fn placeholder(ty: FieldType) -> &'static str {
 
 pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, r: &Record, window: &mut Window, cx: &Context<TableView>) -> AnyElement {
     let rid = r.id;
-    // a table in a page opens the record as a dialog over the window (飞书 docx), not beside the table
+    // a table in a page opens the record as a dialog over the windowdocx), not beside the table
     let modal = !v.full;
     let label_w = if modal { 240. } else { LABEL_W };
     let ui = &v.record;
@@ -245,7 +245,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, r: &Rec
             }))))).with_priority(5));
 
     if modal {
-        // 飞书's record dialog: the page dimmed, the record centred (781×675 in a 1161×795 window, measured)
+        //'s record dialog: the page dimmed, the record centred (781×675 in a 1161×795 window, measured)
         let vp = window.viewport_size();
         let (w, h) = ((f32::from(vp.width) * 0.86).min(1200.), (f32::from(vp.height) * 0.86).min(900.));
         return deferred(anchored().position(point(px(0.), px(0.))).child(
@@ -259,7 +259,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, r: &Rec
                     .children(menu)))).with_priority(4).into_any_element();
     }
     let panel = div().id("tb-record").relative().flex_none().w(px(notes::panel_w(v))).h_full().flex().flex_col().bg(Theme::bg_body()).border_l_1().border_color(line());
-    // a 笔记 cell's note: the note alone, under a page's head
+    // acell's note: the note alone, under a page's head
     if let Some(note) = notes::pane(v, rid, cx) { return panel.child(note).child(notes::grip(v, cx)).into_any_element(); }
     panel
         .child(head)
@@ -270,7 +270,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, r: &Rec
         .into_any_element()
 }
 
-/// A value in 记录详情: `cell::value_view`, flush left.
+/// A value in: `cell::value_view`, flush left.
 fn value(base: &Base, f: &Field, v: &Value) -> AnyElement {
     match v {
         Value::Bool(b) => checkbox(*b).into_any_element(),

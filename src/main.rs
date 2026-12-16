@@ -310,8 +310,8 @@ pub(crate) fn init_app(cx: &mut App) {
     editor::image::bind_keys(cx);
     app::bind_keys(cx);
     // after the window's keys, which have no context (they match as deep as anything; the later
-    // binding wins a tie): on a board ⌘[ ⌘] are its layers, not 后退 / 前进, ⌘↑ a flowchart node,
-    // not 上层文件夹, ⌘+ ⌘− ⌘0 its zoom, and off the Mac Alt+arrows walk its nodes, not the history
+    // binding wins a tie): on a board ⌘[ ⌘] are its layers, not/, ⌘↑ a flowchart node,
+    // not, ⌘+ ⌘− ⌘0 its zoom, and off the Mac Alt+arrows walk its nodes, not the history
     board::bind_keys(cx);
     board::bind_late_keys(cx);
     regions::bind_keys(cx);
@@ -347,7 +347,7 @@ fn main() {
     if let Some(code) = selftest::command() { std::process::exit(code) }
     logging::init();
     hotpatch::start();
-    // the design system's 组件库 panel alone: no library, no main window (src/gallery)
+    // the design system'spanel alone: no library, no main window (src/gallery)
     if gallery::wanted() { return gallery::run(); }
     let scripted = devtools::scripted();
     // Markdown files opened from the Finder or the command line are edited in place.
@@ -378,7 +378,7 @@ fn main() {
     logging::write(&format!("library {}", root.display()));
     // The top-level folders: a folders.json (even an empty one: every folder removed) or the
     // library builds before it used means this computer has been here
-    // before, and can show 更新日志.
+    // before, and can show.
     let existed = (!fixed && fdl_core::vfs::PathExt::fs_exists(fdl_core::top_folders::TopFolders::list_file().as_path())) || guides::seeded(&root).unwrap_or(false);
     // A first launch goes straight in: the default library (an old `Quiet.md`
     // is kept, `Store::default_in`) gets the guides and becomes a top-level
@@ -395,7 +395,7 @@ fn main() {
     let opening = std::thread::spawn(move || {
         let mut failed = None;
         if seed && let Err(err) = guides::initialize(&root, chinese) {
-            // First launch refused in Documents (#660: Windows' 受控文件夹访问, an antivirus) opens anyway and
+            // First launch refused in Documents (#660: Windows', an antivirus) opens anyway and
             // asks where else (`Confirm::LibraryFailed`); nothing is written down, so the next launch tries again.
             if !first { logging::fatal(&format!("无法初始化文档库 / Could not set up the library at {}", root.display()), &err) }
             logging::write(&format!("ERROR could not set up the library at {}: {err:#}", root.display()));

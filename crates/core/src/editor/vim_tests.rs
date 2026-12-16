@@ -1,4 +1,4 @@
-//! Vim 编辑模式 against Vim itself (`:help motion.txt`, `change.txt`, `visual.txt`): every
+//! Vimagainst Vim itself (`:help motion.txt`, `change.txt`, `visual.txt`): every
 //! command the state machine supports, in mixed Chinese / English text, emoji, empty lines, the
 //! document's edges and in headings, lists, quotes, table cells and code blocks. What differs
 //! from Vim on purpose (blocks for lines, `s` for Flash) is said where it is tested.

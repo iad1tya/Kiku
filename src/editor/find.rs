@@ -1,4 +1,4 @@
-//! 查找和替换 (⌘F / ⌘⇧H): the floating box at the top right of the page,
+//!(⌘F / ⌘⇧H): the floating box at the top right of the page,
 //! match search over every visible text line and the replace commands.
 
 use super::core::{Core, EditKind, Pos, Selection, TITLE};
@@ -14,7 +14,7 @@ use std::ops::Range;
 use crate::design::Pointer;
 
 pub struct Find {
-    /// 替换 tab selected.
+    ///tab selected.
     pub replace: bool,
     /// `.*` on: the query is a regular expression (remembered in the preferences).
     pub regex: bool,
@@ -31,12 +31,12 @@ pub struct Find {
 pub use fdl_core::find::{MAX_HITS, compile, expand_all, find_in, find_re, replace_in};
 
 /// The first hit of `q` below the title, on a line the page shows: where a
-/// 搜索 result found in the body opens (#64).
+///result found in the body opens (#64).
 pub fn first_body_hit(core: &Core, q: &str) -> Option<(BlockId, Range<usize>)> {
     core.units().iter().filter(|u| u.text && u.id != TITLE).find_map(|u| Some((u.id, find_in(core.text_of(u.id)?, q).into_iter().next()?)))
 }
 
-/// A 搜索 hit further down a page (#467): the `nth` hit of `q` on the lines
+/// Ahit further down a page (#467): the `nth` hit of `q` on the lines
 /// below the title reading `line` (a line of the page's text, whole); the
 /// first body hit when there is no such (the line is folded away, or holds
 /// an inline object the search text spells out).
@@ -63,7 +63,7 @@ const BTN_W: f32 = 80.;
 
 impl Editor {
     pub fn open_find(&mut self, replace: bool, window: &mut Window, cx: &mut Context<Self>) {
-        // a 数据库 in front searches its cells (it has no 替换)
+        // ain front searches its cells (it has no
         if self.find_in_table(window, cx) { return }
         // Seed the query with a single-line selection, like the browser find bar.
         let (a, b) = self.core.ordered();
@@ -106,8 +106,8 @@ impl Editor {
 
     /// Select the first body hit of `q` and bring it into view (centred like
     /// a find hit), instead of the remembered reading position; false when
-    /// the page shows none. 搜索 opens a body hit this way (#64). A hit in a
-    /// 画板's text before any in the text opens the board at it (`show_board_hit`).
+    /// the page shows none.opens a body hit this way (#64). A hit in a
+    ///'s text before any in the text opens the board at it (`show_board_hit`).
     /// With `on`, the hit [`body_hit_on`] that line finds (#467).
     pub fn reveal_body_hit(&mut self, q: &str, on: Option<(&str, usize)>, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.table_file { return false; }
@@ -376,7 +376,7 @@ impl Editor {
         let next = button("find-next", crate::settings::text("下一处"), false)
             .tip_label("Enter".into(), TipSide::Above)
             .on_click(cx.listener(|e, _, window, cx| e.step_find(true, window, cx)));
-        // A phone or tablet (Android's 「显示不全」): under 436pt the box spans the page, its buttons share
+        // A phone or tablet (Android's 「: under 436pt the box spans the page, its buttons share
         // each row; wider (landscape, a tablet) each field and its buttons share one row, so with the
         // keyboard up the whole box stays in the strip above it. The desktop's box is as it was.
         let vw = f32::from(window.viewport_size().width);
@@ -416,7 +416,7 @@ impl Editor {
                         .child(div().mt(px(6.)).child(input("replace-field", &self.replace_field, None, None))),
                 )
             })
-            // narrow: 替换 and 全部替换 on a row of their own, then 上一处 and 下一处, each half the row
+            // narrow:andon a row of their own, thenand, each half the row
             .when(narrow && replace, |d| d.child(div().mt(px(12.)).flex().gap(px(8.)).child(replace_one()).child(replace_all())))
             .child(
                 div()
@@ -547,7 +547,7 @@ mod tests {
         assert!(first_body_hit(&core, "").is_none());
     }
 
-    /// A further 搜索 hit opens on its own line, counted among lines reading the same (#467).
+    /// A furtherhit opens on its own line, counted among lines reading the same (#467).
     #[test]
     fn body_hit_on_finds_the_line() {
         let doc = crate::docxml::parse("<title>T</title>\n<p>one apple</p>\n<p>an apple, apple pie</p>\n<p>apple</p>\n<p>an apple, apple pie</p>\n<pre lang=\"plaintext\"><code>x\napple\ny</code></pre>\n").unwrap();

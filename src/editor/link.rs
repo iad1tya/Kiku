@@ -1,5 +1,5 @@
 //! Links: the URL rules, the link panel, the hover card
-//! with its 更多 menu, and opening links on click.
+//! with itsmenu, and opening links on click.
 
 use super::core::{EditKind, Pos, Selection, TITLE};
 use super::overlays::{Tool, at, row};
@@ -69,7 +69,7 @@ fn is_email(s: &str) -> bool {
     !is_data(s) && EMAIL_RE.is_match(s)
 }
 
-/// `lU(e, true, true)`: the whole input is a link (enables 确认).
+/// `lU(e, true, true)`: the whole input is a link (enables.
 pub fn is_link_input(s: &str) -> bool {
     (!is_data(s) && EMAIL_FULL.is_match(s)) || INPUT_RE.is_match(s)
 }
@@ -121,7 +121,7 @@ pub(crate) fn stored(s: &str) -> String {
 /// The toast for a link `open` would not open.
 pub(crate) fn not_opened() -> &'static str { crate::settings::tr("这种链接不能直接打开", "This kind of link can't be opened directly") }
 
-/// Opens a link in the browser picked in 设置 › 通用 (the system default when
+/// Opens a link in the browser picked in›(the system default when
 /// none is picked). `open -a` takes the app's name; if it fails, the system
 /// default still gets the link, so a browser that was uninstalled can't make
 /// clicking a link do nothing. False when it is not one that opens (`openable`):
@@ -167,16 +167,16 @@ pub fn link_at(t: &RichText, offset: usize) -> Option<(Range<usize>, String)> {
 
 type LinkRef = (BlockId, Range<usize>);
 
-/// What `link_ui.click` holds for a pressed `#标签` (no URL starts so).
+/// What `link_ui.click` holds for a pressed `#` (no URL starts so).
 const TAG_CLICK: &str = "\u{0}tag:";
 
 /// Show / hide delay of the hover card.
 const CARD_DELAY: Duration = Duration::from_millis(1000);
 const CARD_W: f32 = 8. + 184. + 8. + 32. + 32. + 9. + 32. + 8.;
 const CARD_H: f32 = 40.;
-/// The 更多 button's left edge in the card.
+/// Thebutton's left edge in the card.
 const CARD_MORE_X: f32 = CARD_W - 8. - 24.;
-/// The 更多 menus: native-style, 200 wide.
+/// Themenus: native-style, 200 wide.
 const SUBMENU_W: f32 = crate::design::menu_w::SM;
 
 #[derive(Default)]
@@ -185,13 +185,13 @@ pub struct LinkUi {
     held: Option<LinkRef>,
     /// The link under the pointer.
     pub(super) target: Option<LinkRef>,
-    /// The `#标签` under the pointer (a pointer cursor, no card).
+    /// The `#` under the pointer (a pointer cursor, no card).
     pub(super) tag: Option<LinkRef>,
     /// The link the hover card is showing.
     pub(super) card: Option<LinkRef>,
-    /// Pointer over the card / its 更多 button / the 更多 menu.
+    /// Pointer over the card / itsbutton / themenu.
     over: [bool; 3],
-    /// The card's 更多 menu.
+    /// The card'smenu.
     pub(super) more: bool,
     /// A pending card change.
     pending: Option<(Option<LinkRef>, Task<()>)>,
@@ -243,7 +243,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// ⌘K / the toolbar / slash 链接: a selection asks for a URL only; a
+    /// ⌘K / the toolbar / slash: a selection asks for a URL only; a
     /// caret inside a link edits it; elsewhere a new link is inserted.
     pub fn link_from_selection(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (s, e) = self.core.ordered();
@@ -273,7 +273,7 @@ impl Editor {
         crate::markdown::heading_anchors(&self.core.doc).into_iter().find(|h| h.0 == id)
     }
 
-    /// Headings of this page matching the `#…` being typed (本文标题).
+    /// Headings of this page matching the `#…` being typed.
     fn anchor_candidates(&self, cx: &App) -> Vec<(BlockId, u8, String, String)> {
         let t = self.link_field.read(cx).text.trim().to_string();
         let Some(q) = t.strip_prefix('#') else { return vec![] };
@@ -294,7 +294,7 @@ impl Editor {
     }
 
     /// A link to a file beside the document stays as written: `./` or `../`
-    /// typed, or the one the link already had (a Markdown file's `报告.pdf`),
+    /// typed, or the one the link already had (a Markdown file's `.pdf`),
     /// not made into `http://`.
     fn keeps_file_link(&self, link: &str) -> bool {
         (link.starts_with("./") || link.starts_with("../") || link == self.link_ui.orig.1) && crate::store::file_link(link)
@@ -350,7 +350,7 @@ impl Editor {
         self.changed(window, cx);
     }
 
-    /// 本地文件… in the link panel: the system's open panel (files and folders); the one picked
+    ///in the link panel: the system's open panel (files and folders); the one picked
     /// becomes the link, named after it when the link has no text yet.
     fn pick_local_link(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(menu @ Menu::Link { only_link, .. }) = self.menu.clone() else { return };
@@ -381,7 +381,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// The link panel: 文本 / 链接 rows, or just the URL, and 确认.
+    /// The link panel:/rows, or just the URL, and.
     pub(super) fn link_panel(&self, block: BlockId, range: Range<usize>, only_link: bool, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (x, bottom) = {
             let cache = self.cache.borrow();
@@ -410,7 +410,7 @@ impl Editor {
                 .child(div().flex().flex_col().gap(px(10.)).child(label(crate::settings::text("文本"))).child(label(crate::settings::text("链接"))))
                 .child(div().flex().flex_col().gap(px(10.)).child(input("link-text-input", &self.link_text_field)).child(input("link-url-input", &self.link_field)))
         };
-        // Typing `#` offers this page's headings (本文标题) under the fields.
+        // Typing `#` offers this page's headings under the fields.
         let anchors = (!candidates.is_empty()).then(|| {
             let items = candidates.into_iter().enumerate().map(|(i, (_, level, text, slug))| {
                 let glyph = if level <= 6 { format!("heading-{level}") } else { "heading".into() };
@@ -423,7 +423,7 @@ impl Editor {
                 .child(MenuLabel::new(crate::settings::tr("本文标题", "Headings in this document")))
                 .children(items)
         });
-        // 本地文件…: a file or folder on this computer, picked (#581).
+        //: a file or folder on this computer, picked (#581).
         let pick = crate::external_link::opens_paths().then(|| div().px(px(16.)).pb(px(12.)).mt(px(-6.)).flex()
             .child(Button::ghost("link-pick").sized(ButtonSize::Sm).icon("folder").label(crate::settings::tr("本地文件…", "Local File…"))
                 .tip_above(crate::settings::tr("选择文件或文件夹", "Choose a file or folder"), None)
@@ -457,7 +457,7 @@ impl Editor {
         None
     }
 
-    /// The `#标签` at window point `p` (over its glyphs; not in code, a link or the title):
+    /// The `#` at window point `p` (over its glyphs; not in code, a link or the title):
     /// where it is, and the tag.
     pub(super) fn tag_under(&self, p: Point<Pixels>) -> Option<(LinkRef, String)> {
         let cache = self.cache.borrow();
@@ -579,7 +579,7 @@ impl Editor {
     fn card_over(&mut self, i: usize, on: bool, cx: &mut Context<Self>) {
         self.link_ui.over[i] = on;
         if i > 0 {
-            // 更多 opens on hover and closes shortly after the pointer
+            //opens on hover and closes shortly after the pointer
             // leaves both the button and its menu.
             if on {
                 self.link_ui.more_task = None;
@@ -617,7 +617,7 @@ impl Editor {
         self.core.text_of(*block).and_then(|t| link_at(t, range.start)).map(|(_, l)| l)
     }
 
-    /// The hover card: URL, 编辑链接, 移除链接 | 更多.
+    /// The hover card: URL,,|.
     pub(super) fn link_card(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let lr = self.link_ui.card.clone()?;
         if self.menu.is_some() {
@@ -716,7 +716,7 @@ impl Editor {
         self.link_ui.click = self.core.text_of(p.block).and_then(|t| link_at(t, p.offset)).map(|(_, l)| l);
     }
 
-    /// A plain press on a `#标签`: the release searches for it, as a tag chip in 属性 does.
+    /// A plain press on a `#`: the release searches for it, as a tag chip indoes.
     pub(super) fn tag_press(&mut self, tag: String) { self.link_ui.click = Some(format!("{TAG_CLICK}{tag}")); }
 
     pub(super) fn link_release(&mut self, cx: &mut Context<Self>) {
@@ -743,7 +743,7 @@ impl Editor {
         self.cache.borrow().get(b).map(|l| l.rects_for(r.clone())).unwrap_or_default()
     }
 
-    // ---- toolbar 更多
+    // ---- toolbar
 
     /// Hover only tracks an already open dropdown; clicks control its lifetime.
     pub(super) fn tb_drop_over(&mut self, m: Menu, i: usize, on: bool, _cx: &mut Context<Self>) {
@@ -753,7 +753,7 @@ impl Editor {
         if on { self.link_ui.tb_over.push(i); }
     }
 
-    /// The toolbar's 更多 menu: what a narrow pane left off the bar (`folded`), 文档库内搜索, 网页搜索.
+    /// The toolbar'smenu: what a narrow pane left off the bar (`folded`),,.
     pub(super) fn tb_more_menu(&self, folded: &[Tool], block: BlockId, room: f32, cx: &Context<Self>) -> Popover {
         let mark = |id: &'static str, ic: &'static str, label: &'static str, keys: &'static str, mark: Mark, get: fn(&Marks) -> bool| {
             row(id, ic, label, false, false).checked(self.mark_active(get)).tip_above(label, Some(keys))
@@ -809,7 +809,7 @@ fn encode_query(s: &str) -> String {
     out
 }
 
-/// 网页搜索: the site is a preference (设置 › 通用), Google by default.
+///: the site is a preference›, Google by default.
 fn web_search_url(s: &str) -> String {
     let base = match crate::settings::prefs().search_engine.as_str() {
         "bing" => "https://www.bing.com/search?q=",

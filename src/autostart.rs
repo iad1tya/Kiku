@@ -1,4 +1,4 @@
-//! 设置 › 通用's 登录时启动 Quiet (#486): the system starts Quiet when the person logs in, quietly —
+//!›'sQuiet (#486): the system starts Quiet when the person logs in, quietly —
 //! no window, only the tray icon (Windows, Linux) or the Dock (macOS); a click there opens it.
 //! The system holds the answer, not the preferences (it can be switched off there too):
 //! macOS's login items (SMAppService, macOS 13 on), Windows' Run key, Linux's XDG autostart entry.

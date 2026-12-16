@@ -1,4 +1,4 @@
-//! 数据表 (多维表格) model: a `Base` is one SQLite file holding tables; a
+//! model: a `Base` is one SQLite file holding tables; a
 //! table has typed fields, records and views. Ids are random integers below
 //! 2^53 (`IdGen`), so two copies of a file edited apart don't hand out the same
 //! one; what a reader of the file sees is the table, column and option names
@@ -14,17 +14,17 @@ pub type OptId = u64;
 /// A record's id: its SQLite rowid.
 pub type RecId = u64;
 
-/// Ids stay below 2^53: a 关联 cell holds record ids as JSON numbers, which JavaScript reads exactly only up to there.
+/// Ids stay below 2^53: acell holds record ids as JSON numbers, which JavaScript reads exactly only up to there.
 pub const ID_LIMIT: u64 = 1 << 53;
 
-/// The field types, in 飞书's picker order within their groups.
+/// The field types, in's picker order within their groups.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FieldType {
     Text, SingleSelect, MultiSelect, Person, Date, Attachment, Number, Checkbox, Url, Formula, Lookup,
     AutoNumber, Phone, Email, Location, Barcode, Progress, Currency, Rating,
     Link, CreatedTime, ModifiedTime,
-    /// 笔记: a cell is one note, a document of the library; the cell holds where it is (`field::note_rel`).
+    ///: a cell is one note, a document of the library; the cell holds where it is (`field::note_rel`).
     Note,
 }
 
@@ -85,7 +85,7 @@ impl FieldType {
     }
 
     /// A cell's value can be put in another cell as it is (paste, fill, a
-    /// duplicated record or column). Not what is computed, and not a 笔记:
+    /// duplicated record or column). Not what is computed, and not a:
     /// the note is one record's, a second cell would share it.
     pub fn copies(self) -> bool { !self.computed() && self != FieldType::Note }
 
@@ -104,14 +104,14 @@ impl FieldType {
 
     pub fn is_date(self) -> bool { matches!(self, FieldType::Date | FieldType::CreatedTime | FieldType::ModifiedTime) }
 
-    /// Can be marked 唯一键 (`FieldOpts::unique`): a value people key records by.
-    /// Not what is computed (自动编号 is unique as it is), dates, links or files.
+    /// Can be marked(`FieldOpts::unique`): a value people key records by.
+    /// Not what is computedis unique as it is), dates, links or files.
     pub fn keyable(self) -> bool {
         matches!(self, FieldType::Text | FieldType::Number | FieldType::Url | FieldType::Email | FieldType::Phone | FieldType::Barcode | FieldType::SingleSelect)
     }
 }
 
-/// A 单选 / 多选 / 人员 option. `color` is a slot of the tag palette.
+/// A//option. `color` is a slot of the tag palette.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SelectOption {
     pub id: OptId,
@@ -124,7 +124,7 @@ pub struct SelectOption {
 #[serde(rename_all = "snake_case")]
 pub enum NumberStyle { #[default] Plain, Thousands, Percent }
 
-/// 日期格式, 飞书's list.
+///,'s list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DateFmt {
@@ -139,9 +139,9 @@ pub enum DateFmt {
     Us,
     /// 30/01/2026
     Eu,
-    /// 2026年1月30日
+    /// 2026130
     Cn,
-    /// 1月30日
+    /// 130
     CnMonthDay,
 }
 
@@ -155,7 +155,7 @@ impl DateFmt {
     }
 }
 
-/// How a 查找引用 folds the values it finds.
+/// How afolds the values it finds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Rollup { #[default] Values, Unique, Sum, Average, Min, Max, Count, CountAll, Concat }
@@ -175,50 +175,50 @@ impl Rollup {
 #[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FieldOpts {
-    /// 单选 / 多选 / 人员.
+    /////.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<SelectOption>,
-    /// 数字 / 货币 / 进度 / 公式: digits after the point (None: as typed).
+    //////: digits after the point (None: as typed).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub precision: Option<u8>,
     #[serde(skip_serializing_if = "is_default")]
     pub style: NumberStyle,
-    /// 货币 symbol (`¥`).
+    ///symbol (`¥`).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub currency: String,
     #[serde(skip_serializing_if = "is_default")]
     pub date: DateFmt,
-    /// 日期 shows the time of day too.
+    ///shows the time of day too.
     #[serde(skip_serializing_if = "is_default")]
     pub time: bool,
-    /// 评分's number of stars (0: five).
+    ///'s number of stars (0: five).
     #[serde(skip_serializing_if = "is_default")]
     pub max: u8,
-    /// 公式.
+    ///.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub formula: String,
-    /// 关联: the other table, and whether a cell may hold several records.
+    ///: the other table, and whether a cell may hold several records.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub link_table: Option<TableId>,
     #[serde(skip_serializing_if = "is_default")]
     pub single: bool,
-    /// 双向关联: the mirror field in the other table.
+    ///: the mirror field in the other table.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub back: Option<FieldId>,
-    /// 查找引用: through which 关联 field, which field of the other table, folded how.
+    ///: through whichfield, which field of the other table, folded how.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub via: Option<FieldId>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target: Option<FieldId>,
     #[serde(skip_serializing_if = "is_default")]
     pub rollup: Rollup,
-    /// 自动编号 prefix.
+    ///prefix.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub prefix: String,
-    /// 新记录's value, as text the field parses (`field::parse`).
+    ///'s value, as text the field parses (`field::parse`).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub default: String,
-    /// 唯一键: records are told apart by this field's value (`Table::find_unique`).
+    ///: records are told apart by this field's value (`Table::find_unique`).
     /// Only marked: nothing stops two records sharing a value. `FieldType::keyable` fields only.
     #[serde(skip_serializing_if = "is_default")]
     pub unique: bool,
@@ -243,7 +243,7 @@ impl Field {
     pub fn stars(&self) -> u8 { if self.opts.max == 0 { 5 } else { self.opts.max.min(10) } }
 }
 
-/// A file in an 附件 cell: a path relative to the library (`.assets/…`).
+/// A file in ancell: a path relative to the library (`.assets/…`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Attachment {
     pub path: String,
@@ -262,10 +262,10 @@ pub enum Value {
     Date(i64),
     /// Option ids, in the order picked.
     Select(Vec<OptId>),
-    /// Records of the 关联 field's table.
+    /// Records of thefield's table.
     Links(Vec<RecId>),
     Files(Vec<Attachment>),
-    /// 查找引用 (原样引用): the values found, one per linked record.
+    ///: the values found, one per linked record.
     List(Vec<Value>),
     /// A formula that could not be computed (`#ERROR` and the like).
     Error(String),
@@ -302,7 +302,7 @@ pub struct Record {
     /// Who made it and who changed it last (`Base::writer`); None: not known (a row another program wrote).
     pub created_by: Option<String>,
     pub updated_by: Option<String>,
-    /// 自动编号's number: handed out once, never reused.
+    ///'s number: handed out once, never reused.
     pub auto: u64,
     /// Sort key of the manual order (`order.rs`): rises strictly along `Table::records`.
     pub ord: String,
@@ -329,7 +329,7 @@ impl RowHeight {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-/// A file's old 画册 view reads back as 表格 (an unknown kind is the default).
+/// A file's oldview reads back as(an unknown kind is the default).
 pub enum ViewKind { #[default] Grid, Kanban, Calendar, Gantt, Form }
 
 impl ViewKind {
@@ -342,13 +342,13 @@ impl ViewKind {
     }
 }
 
-/// 筛选 operators; which apply to a field is `query::ops_for`.
+///operators; which apply to a field is `query::ops_for`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FilterOp {
     Is, IsNot, Contains, NotContains, Empty, NotEmpty,
     Gt, Ge, Lt, Le,
-    /// 日期: 早于 / 晚于 (等于 is `Is`).
+    ///:/is `Is`).
     Before, After,
 }
 
@@ -363,7 +363,7 @@ impl FilterOp {
     pub fn needs_value(self) -> bool { !matches!(self, FilterOp::Empty | FilterOp::NotEmpty) }
 }
 
-/// A 日期 condition's value: a day, or one relative to today.
+/// Acondition's value: a day, or one relative to today.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DateRef {
@@ -384,7 +384,7 @@ impl DateRef {
     }
 }
 
-/// One 筛选 condition. `value` is text the field parses (option names for
+/// Onecondition. `value` is text the field parses (option names for
 /// selects, joined with `,`); `date` picks a relative day instead.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Cond {
@@ -400,16 +400,16 @@ impl Cond {
     /// A span of days whose number is still to be typed.
     pub const NO_DAYS: &'static str = "-";
 
-    /// 过去 / 未来 N 天内 (#610): the number of days as typed, where it is not the 7 the choice itself says. It is
+    ////N(#610): the number of days as typed, where it is not the 7 the choice itself says. It is
     /// kept in `value` of `past7` / `next7`, so a version before it reads the file and shows 7. (A day left there
-    /// from 具体日期 is none; `1.5` is a number that isn't whole, not the 5th of January.)
+    /// fromis none; `1.5` is a number that isn't whole, not the 5th of January.)
     pub fn days(&self) -> Option<&str> {
         let v = self.value.trim();
         (matches!(self.date, DateRef::Past7 | DateRef::Next7) && !v.is_empty() && (v.parse::<f64>().is_ok() || crate::table::field::parse_date(v).is_none())).then_some(v)
     }
 }
 
-/// 筛选: conditions joined by 且 (`all`) or 或.
+///: conditions joined by(`all`) or.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Filter {
@@ -428,7 +428,7 @@ pub struct SortBy {
     pub desc: bool,
 }
 
-/// 统计 at the foot of a column.
+///at the foot of a column.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Stat { Count, Filled, Empty, Unique, PercentFilled, PercentEmpty, Sum, Average, Min, Max, Earliest, Latest, Checked, Unchecked }
@@ -444,7 +444,7 @@ impl Stat {
     }
 }
 
-/// 填色: rows matching `filter` take the palette slot `color`.
+///: rows matching `filter` take the palette slot `color`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ColorRule {
     pub filter: Filter,
@@ -459,8 +459,8 @@ pub struct ViewOpts {
     pub order: Vec<FieldId>,
     pub hidden: HashSet<FieldId>,
     pub widths: BTreeMap<FieldId, f32>,
-    /// Fields whose 自动换行 is off: their text keeps to one line, cut with an ellipsis, in any
-    /// row height (and 适应内容 doesn't grow a row for them). The rest wrap in taller rows.
+    /// Fields whoseis off: their text keeps to one line, cut with an ellipsis, in any
+    /// row height (anddoesn't grow a row for them). The rest wrap in taller rows.
     #[serde(skip_serializing_if = "HashSet::is_empty")]
     pub nowrap: HashSet<FieldId>,
     /// Leading columns that stay put when scrolling sideways (none unless asked for).
@@ -471,11 +471,11 @@ pub struct ViewOpts {
     pub groups: Vec<SortBy>,
     pub stats: BTreeMap<FieldId, Stat>,
     pub colors: Vec<ColorRule>,
-    /// 看板: the 单选 / 人员 field its columns come from.
+    ///: the/field its columns come from.
     pub stack: Option<FieldId>,
-    /// 看板: the 附件 field whose first image is the card's cover.
+    ///: thefield whose first image is the card's cover.
     pub cover: Option<FieldId>,
-    /// 日历 / 甘特: start and end 日期 fields.
+    ////: start and endfields.
     pub date: Option<FieldId>,
     pub end: Option<FieldId>,
     /// Group headers folded shut, by their key (`query::Group::key`).
@@ -500,7 +500,7 @@ pub const MIN_WIDTH: f32 = 60.;
 pub struct Table {
     pub id: TableId,
     pub name: String,
-    /// The first field is the 标题 (primary) column: always there, always text-like.
+    /// The first field is the(primary) column: always there, always text-like.
     pub fields: Vec<Field>,
     /// In manual (drag) order.
     pub records: Vec<Record>,
@@ -519,7 +519,7 @@ impl Table {
     pub fn record_mut(&mut self, id: RecId) -> Option<&mut Record> { self.records.iter_mut().find(|r| r.id == id) }
 
     /// The first record whose value of `field` is `v` (by `unique_key`): what an
-    /// upsert by 唯一键 updates. None for an empty value or a field that can't be a key.
+    /// upsert byupdates. None for an empty value or a field that can't be a key.
     pub fn find_unique(&self, field: FieldId, v: &Value) -> Option<RecId> {
         let f = self.field(field)?;
         let k = unique_key(f, v)?;
@@ -580,8 +580,8 @@ impl Table {
 }
 
 /// `want`, or `want 2`, `want 3`… until `ok`.
-/// A value as a 唯一键 compares: text trimmed, then exactly (case counts);
-/// numbers by value (1 is 1.0); a 单选 by its option's name. None: empty, or not a key.
+/// A value as acompares: text trimmed, then exactly (case counts);
+/// numbers by value (1 is 1.0); aby its option's name. None: empty, or not a key.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Key { Text(String), Number(u64) }
 
@@ -698,7 +698,7 @@ pub struct Base {
     pub ids: IdGen,
     /// Who the edits made now are by: not saved as such, stamped on the records they touch.
     pub writer: Writer,
-    /// Cells shown as they were read and never changed (a 文件夹表's values its column's type
+    /// Cells shown as they were read and never changed (a's values its column's type
     /// can't hold: a word among numbers, nested YAML). Not saved.
     pub locked: HashSet<(RecId, FieldId)>,
 }
@@ -729,10 +729,10 @@ impl Base {
         free_name(want, |n| super::sqlite_name_ok(n) && !self.tables.iter().any(|t| Some(t.id) != except && t.name.eq_ignore_ascii_case(n)))
     }
 
-    /// A blank table: five 文本 columns (文本 1 … 文本 5, the first is the title), five empty rows, one 表格 view.
+    /// A blank table: fivecolumns1 …5, the first is the title), five empty rows, oneview.
     pub fn blank_table(&mut self, name: &str, now: i64) -> Table { self.blank_table_in(name, "文本", now) }
 
-    /// `blank_table` with its columns called `column` 1 … 5 (the interface language's word for 文本).
+    /// `blank_table` with its columns called `column` 1 … 5 (the interface language's word for.
     pub fn blank_table_in(&mut self, name: &str, column: &str, now: i64) -> Table {
         let name = self.free_table_name(name, None);
         let mut t = Table { id: self.new_id(), name, next_auto: 1, ..Default::default() };
@@ -817,7 +817,7 @@ mod tests {
         assert_eq!(tb.find_unique(num, &Value::Number(0.)), Some(ids[4]));
         assert_eq!(tb.find_unique(num, &s("一")), None);
         assert_eq!(tb.duplicates(num), [vec![ids[0], ids[1]]]);
-        // a 单选 by its option's name
+        // aby its option's name
         let red = tb.field(pick).unwrap().option_named("红").unwrap().id;
         assert_eq!(tb.find_unique(pick, &Value::Select(vec![red])), Some(ids[0]));
         assert_eq!(tb.find_unique(pick, &s("蓝")), Some(ids[2]));
@@ -853,8 +853,8 @@ mod tests {
         assert!(!d.base.tables[0].fields.last().unwrap().opts.unique);
     }
 
-    /// 删除字段/列 and its undo: the column, every cell and each view's use of it (order, width,
-    /// hidden, 筛选, 排序, 分组, 统计, 看板) come back as they were, in one step; the primary field stays.
+    ////and its undo: the column, every cell and each view's use of it (order, width,
+    /// hidden,,,,, come back as they were, in one step; the primary field stays.
     #[test]
     fn a_removed_field_comes_back_whole() {
         let mut d = super::super::Doc::new(Base::blank_seeded(0, 3));

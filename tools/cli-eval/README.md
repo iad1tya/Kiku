@@ -3,7 +3,7 @@
 Measures whether agents can use the CLI from its guide alone: each agent
 gets `quiet skill`, the seven tasks in `tasks.md` and a library of its own,
 and `check.py` then reads what it left behind. Results and what changed
-because of them are in [docs/design/CLI.md](../../docs/design/CLI.md#评估).
+because of them are in [docs/design/CLI.md](../../docs/design/CLI.md#.
 
 ```sh
 cargo build --release -p quiet_cli

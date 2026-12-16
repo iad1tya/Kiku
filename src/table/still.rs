@@ -1,6 +1,6 @@
-//! A 数据库 in miniature: the top-left of its grid as `grid::render` draws it, at rest (no hover,
+//! Ain miniature: the top-left of its grid as `grid::render` draws it, at rest (no hover,
 //! selection or scrolling), every measure times the thumbnail's scale. A folder page's card shows a
-//! table file this way, and a page's card its 数据库 blocks.
+//! table file this way, and a page's card itsblocks.
 //!
 //! A folder page shows dozens of these, redrawn every frame it scrolls or a card's ring fades: built
 //! as the grid's elements (a few hundred per card) they tripled the page's frame time. So the grid is
@@ -22,7 +22,7 @@ pub struct Thumb {
     still: Still,
     /// In a page, the block's name line over its frame (`menus::inline_header`); a table file's card has its title.
     name: Option<String>,
-    /// 适应内容's row heights, measured the first time the card is drawn.
+    ///'s row heights, measured the first time the card is drawn.
     fit: RefCell<Option<Vec<f32>>>,
     /// The marks last laid out, and what they were laid out for.
     face: RefCell<Option<(Key, Rc<Vec<Mark>>)>>,
@@ -43,7 +43,7 @@ enum Mark {
 
 impl Thumb {
     /// How much of a block to read for a card (`block_still`'s `rows` and `width`): the rows a card
-    /// can show at the lowest row (a group's line or 低), the columns of the widest card.
+    /// can show at the lowest row (a group's line or, the columns of the widest card.
     pub fn room() -> (usize, f32) { (((ROOM_H - header_h()) / group_h().min(row_px(RowHeight::Short))).ceil() as usize + 1, ROOM_W) }
 
     /// `still`, read (off the main thread) of the block `r`; `inline`: a block in a page (else a table file's card).
@@ -57,7 +57,7 @@ impl Thumb {
     /// Drawn `k` times its size, cut at `room` points high.
     pub fn element(self: &Rc<Self>, k: f32, room: f32) -> AnyElement { Grid { thumb: self.clone(), k, room }.into_any_element() }
 
-    /// Each row's height (unscaled): a group's line, the view's row height or 适应内容's measure.
+    /// Each row's height (unscaled): a group's line, the view's row height or's measure.
     fn heights(&self, cx: &App) -> Vec<f32> {
         let st = &self.still;
         let Some(t) = st.table() else { return vec![] };
@@ -271,7 +271,7 @@ impl Pen<'_> {
                 self.text(&s, x + w - tw, y_mid, w, text_sm(), FontWeight::NORMAL, Theme::text());
             }
             (FieldType::Url | FieldType::Email, Value::Text(s)) => { self.text(s, x, y_mid, w, text_sm(), FontWeight::NORMAL, Theme::link()); }
-            // a 笔记 cell: its note, by the title its place carries
+            // acell: its note, by the title its place carries
             (FieldType::Note, Value::Text(href)) => {
                 self.glyph("doc", x, y_mid, 14., Theme::icon());
                 self.text(field::note_title(href), x + self.s(20.), y_mid, w - self.s(20.), text_sm(), FontWeight::NORMAL, Theme::text());
@@ -390,7 +390,7 @@ fn lay_out(th: &Thumb, heights: &[f32], k: f32, room: Size<Pixels>, window: &Win
                 for (ci, f) in fields.iter().enumerate().take(shown) {
                     let (x0, x1) = (xs[ci], xs[ci + 1]);
                     // a one-line row centres its content; a taller one sets it 10 from the top, whole lines only
-                    // (a field whose 自动换行 is off keeps to its top line, as the grid's)
+                    // (a field whoseis off keeps to its top line, as the grid's)
                     let span = (tall && !st.view.opts.nowrap.contains(&f.id)).then(|| (y + s(10.), y + s(10.) + s(((heights[ri] - 20.) / 20.).floor() * 20.)));
                     p.value(base, f, r.get(f.id), x0 + pad, if tall { y + s(20.) } else { y + one / 2. }, x1 - x0 - pad * 2., span);
                     p.rule(x1 - hair, y, hair, h, line());

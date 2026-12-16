@@ -296,7 +296,7 @@ fn e2ee(home: &Home, a: &Args, out: &mut String) -> R<()> {
             *out += if json_out { "{\"joined\":true}\n" } else { "this device has the keys now\n" };
             Ok(())
         }
-        // 允许: a new device that asked to be let in (`request`, or the app waiting on a new computer); the
+        //: a new device that asked to be let in (`request`, or the app waiting on a new computer); the
         // oldest one, or the pairing id given; waits up to --wait seconds (default 0) for one to ask.
         "allow" => {
             let u = unlocked()?;
@@ -314,7 +314,7 @@ fn e2ee(home: &Home, a: &Args, out: &mut String) -> R<()> {
             *out += &if json_out { format!("{}\n", json!({ "added": added })) } else { format!("{} has the keys now\n", u.device_name(&added).unwrap_or(added)) };
             Ok(())
         }
-        // This device asks to be let in: a device that has the keys says 允许 (`allow`, or the app's notice).
+        // This device asks to be let in: a device that has the keys says(`allow`, or the app's notice).
         "request" => {
             if home.device_keys().is_some() { return Err(fail("exists", "this device has its keys already")) }
             eprintln!("Waiting for another device to allow this one (Settings › Sync there, or `quiet sync e2ee allow`)…");
@@ -336,7 +336,7 @@ fn e2ee(home: &Home, a: &Args, out: &mut String) -> R<()> {
             *out += if json_out { "{\"removed\":true}\n" } else { "removed; it can't read anything written from now on\n" };
             Ok(())
         }
-        // A new recovery code (导出恢复码): the one before stops working.
+        // A new recovery code: the one before stops working.
         "recovery-code" => {
             let w = home.new_recovery_code(&api).map_err(err)?;
             *out += &if json_out { format!("{}\n", json!({ "recovery_key": w })) } else { format!("Your new recovery code (write it down; it is shown once, and the one before no longer works):\n\n{w}\n") };
@@ -541,7 +541,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             for l in &s.elsewhere { *out += &format!("{}\tin the cloud only (`quiet sync clone {} DEST`)\n", l.name, l.id); }
             Ok(())
         }
-        // 设置 › 同步's 云同步 switch, this device's every folder at once (no folder named)
+        //›'sswitch, this device's every folder at once (no folder named)
         "on" | "off" if a.pos.get(1).is_none() => {
             let on = sub == "on";
             local::set_switch(&home.data, on).map_err(|e| fail("local", e.to_string()))?;
@@ -677,7 +677,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             }
             Ok(())
         }
-        // What both devices changed, still to decide (the app's 设置 › 同步 › 待确认的改动), and a pick on it.
+        // What both devices changed, still to decide (the app's››, and a pick on it.
         "conflicts" => {
             let links: Vec<Link> = match a.pos.get(1) {
                 Some(spec) => { let t = top(spec)?; home.load().link(&t.key).cloned().into_iter().collect() }

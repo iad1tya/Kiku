@@ -1,5 +1,5 @@
-//! 画板 block: a static thumbnail in the page (the scene fit into the
-//! block, painted by `board::render`); 编辑 or a double click opens the
+//!block: a static thumbnail in the page (the scene fit into the
+//! block, painted by `board::render`);or a double click opens the
 //! board in the document's place (`crate::board::BoardView`), under the
 //! app's header, whose breadcrumb leads back to the document. Closing writes
 //! a changed scene back as one document step (`Core::set_board`). A
@@ -196,7 +196,7 @@ impl Editor {
         true
     }
 
-    /// 搜索 found `q` in the body: the first board (before the text block `before`) whose
+    ///found `q` in the body: the first board (before the text block `before`) whose
     /// texts or frame names hold it opens, finding it on its canvas (`BoardView::find_on_open`).
     /// False when none does.
     pub fn show_board_hit(&mut self, q: &str, before: Option<BlockId>, window: &mut Window, cx: &mut Context<Self>) -> bool {
@@ -221,7 +221,7 @@ impl Editor {
         true
     }
 
-    /// A standalone 画板: open its board at once (the file holds just the one).
+    /// A standalone: open its board at once (the file holds just the one).
     pub fn open_board_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.board_file || self.boards.open.is_some() { return }
         if let Some(id) = self.core.doc.blocks.iter().find(|b| matches!(b.kind, BlockKind::Board(_))).map(|b| b.id) {
@@ -249,7 +249,7 @@ impl Editor {
     /// change from outside waits.
     pub fn board_busy(&self, cx: &App) -> bool { self.boards.open.as_ref().is_some_and(|o| o.1.read(cx).busy()) }
 
-    /// The document was replaced (a change from outside, 重新载入, a sibling
+    /// The document was replaced (a change from outside,, a sibling
     /// window's edit): the open board follows its block, keeping where it
     /// looks. `at`: the open board's place among the old document's boards,
     /// for when the block's id changed with the reading.

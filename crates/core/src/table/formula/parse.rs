@@ -1,4 +1,4 @@
-//! 公式 source → `Node`: recursive descent, loosest operators first.
+//!source → `Node`: recursive descent, loosest operators first.
 //! Comparison, `&`, `+ -`, `* / %`, unary `- +`, `^` (right to left).
 
 use super::funcs;

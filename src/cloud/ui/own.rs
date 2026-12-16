@@ -1,8 +1,8 @@
-//! Settings › Sync with a server of one's own (docs/design/cloud-self-host.md §1): 「Kiku 账号 / 自己的
-//! 服务器」 at the top; picked and none connected, on a computer one button, 部署到 Cloudflare (the page
+//! Settings › Sync with a server of one's own (docs/design/cloud-self-host.md §1): 「Kiku/
+//!at the top; picked and none connected, on a computer one button,Cloudflare (the page
 //! Kiku fills in opens, the token copied there is taken off the clipboard, a domain asked for only in
-//! mainland China, then its steps), with 连接已有的服务器 (a link pasted) a link away; connected, the server — its address, version, storage, region, space — with
-//! 添加设备 (a one-time link and its QR code), 更换密钥, 升级服务器 and 断开连接, then the folders as
+//! mainland China, then its steps), with(a link pasted) a link away; connected, the server — its address, version, storage, region, space — with
+//!(a one-time link and its QR code),,and, then the folders as
 //! with an account. Drawn from a [`CloudStatus`] alone (the text boxes come from the window).
 
 use super::*;
@@ -11,7 +11,7 @@ use crate::settings::group;
 use super::page::phone_like;
 use gpui::prelude::FluentBuilder;
 
-/// This computer's text boxes (`Workspace::own_inputs`); None in the 组件库 panel and where there is no
+/// This computer's text boxes (`Workspace::own_inputs`); None in thepanel and where there is no
 /// keyboard to type a token with.
 pub struct Inputs { pub connect: AnyElement, pub token: AnyElement, pub domain: AnyElement, pub connect_open: bool, pub domain_open: bool }
 
@@ -34,7 +34,7 @@ fn what_link_is() -> &'static str {
 }
 
 /// A server's address with no key (pasted alone, or the one this device lost its connection to): what the
-/// key is, and the two ways to it — 添加设备 on a device that's connected (its link pasted in `connect`), or,
+/// key is, and the two ways to it —on a device that's connected (its link pasted in `connect`), or,
 /// with none, a new key made with the Cloudflare account it runs on (a computer's app; one click when it
 /// kept the token it deployed with: `cloudflare`).
 pub fn address_card(base: &str, cloudflare: bool, on: &OnAct, connect: Option<AnyElement>, busy: bool, cancel: bool) -> Card {
@@ -62,7 +62,7 @@ pub fn address_card(base: &str, cloudflare: bool, on: &OnAct, connect: Option<An
                 .when(cancel, |d| d.child(Button::ghost("sync-own-address-cancel").sized(ButtonSize::Sm).label(tr("取消", "Cancel")).on_click(send(on, Act::DismissSetup)))))))
 }
 
-/// Servers of one's own this device was connected to and isn't now, each with 重新连接.
+/// Servers of one's own this device was connected to and isn't now, each with.
 fn known_group(s: &CloudStatus, on: &OnAct) -> Option<AnyElement> {
     if s.known.is_empty() { return None }
     let rows = s.known.iter().take(3).enumerate().map(|(i, b)| div().w_full().child(Item::new(host(b))
@@ -71,7 +71,7 @@ fn known_group(s: &CloudStatus, on: &OnAct) -> Option<AnyElement> {
     Some(group("sync-own-known", Some(tr("之前连接过的服务器", "Servers connected before")), rows).into_any_element())
 }
 
-/// A link from outside, asked about: 「连接到 <host>？」 and 连接.
+/// A link from outside, asked about: 「<host>？」 and.
 pub fn offer(link: &str, on: &OnAct) -> Option<Notice> {
     let c = fdl_core::remote::cloud::local::Connection::parse(link)?;
     Some(Notice::new(tr("只连接你自己部署的、或者信任的人给你的服务器。连接后可以选择哪些文件夹和它同步。", "Only connect to a server you deployed yourself or got from someone you trust. Once connected, you choose which folders sync with it."))
@@ -80,12 +80,12 @@ pub fn offer(link: &str, on: &OnAct) -> Option<Notice> {
         .action(Button::outline("sync-own-offer-cancel").sized(ButtonSize::Sm).label(tr("取消", "Cancel")).on_click(send(on, Act::DismissSetup))))
 }
 
-/// Whether the page shows 「Kiku 账号 / 自己的服务器」: signed out, or on (or setting up) a server of one's own.
+/// Whether the page shows 「Kiku/: signed out, or on (or setting up) a server of one's own.
 /// The web client holds one at a time (its copies and session are this browser's): only before connecting.
 /// Without [`crate::cloud::selfhost_entries`] only while on one already (to go back to Kiku's).
 pub fn shows_chooser(_s: &CloudStatus) -> bool { false }
 
-/// 「Kiku 账号 / 自己的服务器」.
+/// 「Kiku/.
 pub fn chooser(s: &CloudStatus, on: &OnAct) -> Div {
     let own = s.server.is_some() || choosing(s);
     div().w_full().flex().justify_center().child(Segmented::new().named("sync-server")
@@ -108,7 +108,7 @@ pub fn step_text(i: usize) -> &'static str {
     }
 }
 
-/// None connected. A computer's app: one card, 部署到 Cloudflare, with 已经有服务器？ opening the box for a
+/// None connected. A computer's app: one card,Cloudflare, withopening the box for a
 /// link; once Cloudflare's token page is open, what to do there (the token is taken off the clipboard
 /// when Kiku comes back to the front: [`watch`]), a domain only where it's needed, then the deploy's
 /// progress. A phone and the web client connect only (Cloudflare's API takes no calls from them).
@@ -179,7 +179,7 @@ pub fn setup(s: &CloudStatus, on: &OnAct, inputs: Option<Inputs>) -> Div {
 /// What the server is called here: its host (and port, for a local one).
 pub fn host(base: &str) -> String { fdl_core::remote::cloud::local::host(base).replace('_', ":") }
 
-/// The server connected to: where it is, what it runs, its space, then 添加设备 / 更换密钥 / 升级服务器.
+/// The server connected to: where it is, what it runs, its space, then//.
 pub fn server_card(s: &CloudStatus, srv: &OwnServer, on: &OnAct) -> Card {
     let g = geo();
     let info = srv.info.as_ref();
@@ -217,7 +217,7 @@ pub fn server_card(s: &CloudStatus, srv: &OwnServer, on: &OnAct) -> Card {
 }
 
 /// Just deployed, or a key made again with Cloudflare: the link to keep, said plainly — it is the server's
-/// key, the other devices connect with it — with 复制链接 and 存成文件…; 添加设备 can always make another.
+/// key, the other devices connect with it — withand;can always make another.
 pub fn keep_notice(link: &str, app_link: &str, on: &OnAct) -> Card {
     let g = geo();
     let (copy, save, done) = (link.to_string(), link.to_string(), on.clone());
@@ -234,7 +234,7 @@ pub fn keep_notice(link: &str, app_link: &str, on: &OnAct) -> Card {
                 .child(Button::ghost("sync-own-keep-done").sized(ButtonSize::Sm).label(tr("已经存好了", "I’ve Kept It")).on_click(move |_, w, cx| done(Act::DismissSetup, w, cx))))))
 }
 
-/// The text 存成文件… writes: what the link is, how to use it, the link.
+/// The textwrites: what the link is, how to use it, the link.
 pub fn link_file(link: &str, base: &str) -> String {
     if !crate::cloud::phones_shown() {
         return crate::localized_format!("Kiku 同步服务器的连接链接\n\n服务器：{}\n连接链接（服务器的钥匙，别发给别人）：\n{}\n\n在另一台设备上连接：打开 Kiku 的「设置 › 同步 › 自己的服务器」，把上面的链接粘贴进去，点「连接」。\n", "Kiku sync server connection link\n\nServer: {}\nConnection link (the server’s key; don’t share it):\n{}\n\nTo connect another device: in Kiku, open Settings › Sync › Your own server, paste the link above and choose Connect.\n", host(base), link)
@@ -296,7 +296,7 @@ pub fn disconnected(srv: &OwnServer, s: &CloudStatus, on: &OnAct, inputs: Option
     page.child(setup(&CloudStatus { setup: s.setup.clone(), known: s.known.clone(), ..Default::default() }, on, inputs))
 }
 
-/// 断开连接 in place of 退出登录 and 注销账号: a server of one's own has no account to delete.
+///in place ofand: a server of one's own has no account to delete.
 pub fn footer(on: &OnAct) -> Div {
     let row = Item::new(tr("断开连接", "Disconnect").to_string())
         .description(Some(if crate::cloud::web_client() { tr("这个浏览器不再和这台服务器同步，这里的副本和登录信息都会清除，服务器上的文件夹都还在。服务器和其他设备不受影响。", "This browser stops syncing with the server, and its copies and session here are cleared; your folders stay on the server. The server and other devices are unaffected.") } else if phone_like() { tr("这台设备不再和这台服务器同步，文件都会保留。服务器和其他设备不受影响。", "This device stops syncing with the server; its files stay. The server and other devices are unaffected.") } else { tr("这台电脑不再和这台服务器同步，文件都会保留。服务器和其他设备不受影响；要删除服务器，在 Cloudflare 里删掉这个 Worker。", "This computer stops syncing with the server; its files stay. The server and other devices are unaffected; to remove the server, delete its Worker in Cloudflare.") }.to_string()))
@@ -353,7 +353,7 @@ pub fn inputs(cx: &mut Context<Workspace>) -> Inputs {
 
 // ---- what's open on the page, and the token taken off the clipboard
 
-/// 已经有服务器？ and 使用自己的域名… opened; the last clipboard text tried as a token (not tried twice).
+///andopened; the last clipboard text tried as a token (not tried twice).
 #[derive(Clone, Default)]
 pub struct Flow { pub connect_open: bool, pub domain_open: bool, tried: String }
 impl Global for Flow {}
@@ -370,7 +370,7 @@ pub fn open(i: Input, cx: &mut App) {
 /// Stops when the setup moves on. Polls the active window, so nothing in the app's own focus handling changes.
 #[cfg(not(target_family = "wasm"))]
 pub fn watch(cx: &mut App) {
-    // a phone pastes the token in the field: iOS asks 允许粘贴 for every read the person didn't start
+    // a phone pastes the token in the field: iOS asksfor every read the person didn't start
     if cfg!(mobile) { return }
     cx.spawn(async move |cx| {
         let mut front = true;
@@ -387,7 +387,7 @@ pub fn watch(cx: &mut App) {
                 let mut f = cx.try_global::<Flow>().cloned().unwrap_or_default();
                 if !fdl_core::remote::cloud::deploy::looks_like_token(&clip) || f.tried == clip { return true }
                 f.tried = clip.clone();
-                // 用 Cloudflare 找回: no domain to wait for
+                //Cloudflare: no domain to wait for
                 if let Some(base) = recover { cx.set_global(f); Cloud::recover(Some(&clip), &base, cx); clear(Input::Token, cx); return false }
                 let wants_domain = china || f.domain_open;
                 cx.set_global(f);

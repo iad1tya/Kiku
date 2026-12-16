@@ -1,4 +1,4 @@
-//! 表情样式 (设置 › 外观): emoji drawn as Fluent Emoji (Microsoft, MIT; 3D, built by
+//!›: emoji drawn as Fluent Emoji (Microsoft, MIT; 3D, built by
 //! tools/fluent-emoji) on macOS, Windows and Linux alike, or as the system draws them.
 //!
 //! GPUI's `BitmapEmoji` sends every emoji the pictures cover to "Quiet Fluent Emoji", a font
@@ -58,7 +58,7 @@ fn parse(b: &'static [u8]) -> Option<Pack> {
     Some(Pack { data, images, sequences, starts, longest })
 }
 
-/// At start, with the preferences read: the font in, then 表情样式.
+/// At start, with the preferences read: the font in, then.
 pub fn init(cx: &App) {
     let Some(font) = crate::assets::get(FONT) else { return };
     if pack().is_none() || cx.text_system().add_fonts(vec![std::borrow::Cow::Borrowed(font)]).is_err() { return }
@@ -66,10 +66,10 @@ pub fn init(cx: &App) {
     apply(cx);
 }
 
-/// This build has the pictures (the desktop ones): 设置 offers the choice.
+/// This build has the pictures (the desktop ones):offers the choice.
 pub fn available() -> bool { STATE.load(Ordering::Acquire) != 0 }
 
-/// 表情样式 as the preferences say it now; lines are laid out again when it changes.
+///as the preferences say it now; lines are laid out again when it changes.
 pub fn apply(cx: &App) {
     let state = STATE.load(Ordering::Acquire);
     if state == 0 { return }

@@ -88,8 +88,8 @@ pub fn resolve(from: &str, href: &str) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join("/"))
 }
 
-/// A plain link to a file beside the document (`[报告](附件/报告.pdf)`,
-/// `[周报](../工作/周报.md)`): not a place on the page, a web address or a `[[wiki]]` link.
+/// A plain link to a file beside the document (`/.pdf)`,
+/// `(..//.md)`): not a place on the page, a web address or a `[[wiki]]` link.
 pub fn file_link(url: &str) -> bool {
     !url.starts_with(['#', '?']) && !url.get(..4).is_some_and(|p| p.eq_ignore_ascii_case("www.")) && crate::paste::relative_link(url)
 }

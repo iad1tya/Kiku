@@ -1,10 +1,10 @@
-//! 公式 tokens. Full-width brackets, commas and quotes read as their ASCII twins.
+//!tokens. Full-width brackets, commas and quotes read as their ASCII twins.
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Tok {
     Num(f64),
     Str(String),
-    /// `{名字}` or `[名字]`.
+    /// `{}` or ``.
     Ref(String),
     /// A bare word: a function name, a field name, TRUE / FALSE.
     Ident(String),

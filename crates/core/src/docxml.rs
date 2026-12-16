@@ -183,7 +183,7 @@ fn comments_of(e: &Element) -> Vec<crate::comments::Thread> {
             reactions: vec![],
         }).collect();
         let mut replies = replies;
-        // 回应: `<reaction reply= emoji= by=/>` after the replies
+        //: `<reaction reply= emoji= by=/>` after the replies
         for x in c.children.iter().filter_map(|n| if let Node::El(x) = n && x.name == "reaction" { Some(x) } else { None }) {
             let (Some(rid), Some(e), Some(by)) = (x.attr("reply"), x.attr("emoji").filter(|e| crate::comments::valid_reaction(e)), x.attr("by")) else { continue };
             if let Some(r) = replies.iter_mut().find(|r| r.id == rid) && !r.reactions.iter().any(|(a, b)| a == e && b == by) { r.reactions.push((e.to_string(), by.to_string())); }
@@ -404,7 +404,7 @@ fn parse_block(e: &Element, out: &mut Vec<Block>) {
 
 fn parse_block_inner(e: &Element, out: &mut Vec<Block>) {
     let name = e.name.as_str();
-    // Ours: an Excalidraw scene. Other boards (飞书's `type="blank"`, cloud
+    // Ours: an Excalidraw scene. Other boards's `type="blank"`, cloud
     // ones), or a scene that doesn't read, stay as they came.
     if name == "whiteboard" && e.attr("type") == Some("excalidraw") {
         let json: String = e.children.iter().filter_map(|n| if let Node::Text(t) = n { Some(t.as_str()) } else { None }).collect();
@@ -416,7 +416,7 @@ fn parse_block_inner(e: &Element, out: &mut Vec<Block>) {
             return;
         }
     }
-    // Ours: a 数据表, by the file it shows. Without one it stays as it came.
+    // Ours: a, by the file it shows. Without one it stays as it came.
     if name == "datatable" && let Some(src) = e.attr("src").filter(|s| !s.is_empty()) {
         let height = e.attr("height").and_then(|v| v.parse::<f32>().ok()).filter(|h| h.is_finite() && *h > 0.).unwrap_or(crate::table::DEFAULT_HEIGHT);
         let named = |k: &str| e.attr(k).filter(|v| !v.is_empty()).map(str::to_string);
@@ -557,7 +557,7 @@ fn parse_block_inner(e: &Element, out: &mut Vec<Block>) {
         _ => Block::new(BlockKind::Raw { tag: e.name.clone(), xml: serialize_el(e) }, RichText::default()),
     };
     block.align = parse_align(e);
-    // Images are centred by default (飞书's are left: it leaves `align` out for left).
+    // Images are centred by default's are left: it leaves `align` out for left).
     if e.name == "img" && e.attr("align").is_none() && !feishu() {
         block.align = Align::Center;
     }
@@ -641,7 +641,7 @@ fn bg_attr(b: &Block) -> String {
 }
 
 fn split_inline_and_blocks(children: &[Node]) -> (Vec<Node>, Vec<Block>) {
-    // A `<source>` inside a paragraph is an inline attachment (文本视图).
+    // A `<source>` inside a paragraph is an inline attachment.
     let is_block = |n: Option<&Node>| matches!(n, Some(Node::El(e)) if is_block_tag(&e.name) && e.name != "source");
     let mut inline = vec![];
     let mut blocks = vec![];
@@ -757,13 +757,13 @@ fn parse_table(e: &Element) -> Table {
     }
     header_rows = kinds.iter().take_while(|k| k.0).count();
     // A first row all <th> without <thead> is a header row, as other apps write one; but one
-    // cell in the first column, with every row starting with <th>, is the 标题列 alone (a header
+    // cell in the first column, with every row starting with <th>, is thealone (a header
     // row is written in <thead>).
     if header_rows == 0 && kinds.first().is_some_and(|k| k.1 && !(k.3 && kinds.iter().all(|k| k.2 != Some(false)))) {
         header_rows = 1;
     }
     let body = &kinds[header_rows.min(kinds.len())..];
-    // (a header row's cell merged down into the body tells nothing of a 标题列)
+    // (a header row's cell merged down into the body tells nothing of a
     let header_col = body.iter().any(|k| k.2 == Some(true)) && body.iter().all(|k| k.2 != Some(false));
     let ncols = rows.iter().map(|r| r.len()).max().unwrap_or(0);
     while col_widths.len() < ncols {
@@ -955,7 +955,7 @@ fn walk_inline(nodes: &[Node], marks: &Marks, out: &mut RichText) {
                     "u" => m.underline = true,
                     "del" | "s" => m.strike = true,
                     "code" => m.code = true,
-                    // 飞书's 链接预览 (`<a type="url-preview">`) has no style here: kept whole, as an object.
+                    //'s(`<a type="url-preview">`) has no style here: kept whole, as an object.
                     "a" if e.attr("type") != Some("url-preview") => {
                         m.link = e.attr("href").map(str::to_string);
                     }
@@ -1326,7 +1326,7 @@ fn write_table(t: &Table, s: &mut String, depth: usize, extra: &str) {
     indent(s, depth + 1);
     s.push_str("<colgroup>");
     for (c, w) in t.col_widths.iter().enumerate() {
-        // 自动换行 off: written only then, so tables that wrap read as before
+        //off: written only then, so tables that wrap read as before
         s.push_str(&format!("<col width=\"{}\"{}/>", fmt_num(*w), if t.nowrap(c) { " wrap=\"false\"" } else { "" }));
     }
     s.push_str("</colgroup>\n");
@@ -1475,7 +1475,7 @@ fn serialize_el(e: &Element) -> String {
 mod tests {
     use super::*;
 
-    /// 属性 whose words need care in XML come back as they were.
+    ///whose words need care in XML come back as they were.
     #[test]
     fn properties_keep_awkward_words() {
         use crate::props::{self, Value};
@@ -1726,7 +1726,7 @@ mod tests {
         assert_eq!((t2.header_rows, t2.header_col, t2.rows.len()), (1, true, 3));
     }
 
-    /// Found by the fuzzer: a 标题列 with no 标题行 in a one-column table (or under a first row
+    /// Found by the fuzzer: awith noin a one-column table (or under a first row
     /// merged across) writes a first row of one <th>, which read back as a header row too.
     #[test]
     fn a_header_column_alone_is_not_read_as_a_header_row() {
@@ -1758,10 +1758,9 @@ mod tests {
         let again = parse(&out).unwrap();
         let BlockKind::Table(t2) = &again.blocks[0].kind else { panic!() };
         assert_eq!(t2.caption.as_deref(), Some("轴承材料 & 性能"));
-        // 没有表注的表格不写这个属性，旧文件行为不变。
         let plain = parse("<title>T</title><table><tbody><tr><td><p>a</p></td></tr></tbody></table>").unwrap();
         assert!(!serialize(&plain).contains("caption="));
-        // 空字符串与缺失同义：不写属性，读回是 None。
+        //None。
         let blank = parse("<title>T</title><table caption=\"\"><tbody><tr><td><p>a</p></td></tr></tbody></table>").unwrap();
         let BlockKind::Table(t3) = &blank.blocks[0].kind else { panic!() };
         assert_eq!(t3.caption, None);
@@ -1798,7 +1797,7 @@ mod tests {
     }
 
     /// Found by the format fuzzer: a header row's cell merged down over the first column of the
-    /// row below read back as a 标题列 too.
+    /// row below read back as atoo.
     #[test]
     fn a_header_cell_merged_into_the_body_is_not_a_header_column() {
         let x = "<title></title><table><thead><tr><th rowspan=\"2\"><p>a</p></th><th><p>b</p></th></tr></thead><tbody><tr><td><p>c</p></td></tr><tr><td><p>d</p></td><td><p>e</p></td></tr></tbody></table>";
@@ -1809,7 +1808,7 @@ mod tests {
         assert_eq!((t.header_rows, t.header_col), (1, true));
     }
 
-    /// A cell's 垂直对齐 is one of the four kept; anything else is not read.
+    /// A cell'sis one of the four kept; anything else is not read.
     #[test]
     fn unknown_vertical_align_is_not_read() {
         let cell = |v: &str| {

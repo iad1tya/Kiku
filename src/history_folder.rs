@@ -1,9 +1,9 @@
-//! 版本历史 of a whole top-level folder (its 「…」 menus): the same drawer as a page's, listing the
+//!of a whole top-level folder (its 「…」 menus): the same drawer as a page's, listing the
 //! folder's changes newest first — who made each and which files it touched — read from the
 //! folder's history (`history_ops`, the cloud's for a synced folder). A change selected shows its
-//! files (one opens that page with its 版本历史 at that change) and offers 撤回这一轮 / 撤回这次改动
-//! (what it did undone, later edits kept) and 恢复到此版本 (the folder's files as they were then,
-//! files made since kept, after asking). 导出为 Git 仓库 writes the history as a Git repository.
+//! files (one opens that page with itsat that change) and offers/
+//! (what it did undone, later edits kept) and(the folder's files as they were then,
+//! files made since kept, after asking).Gitwrites the history as a Git repository.
 //! Desktop only: on the web and phones the menus don't offer it.
 
 use crate::app::{Workspace, HEADER_H, Confirm};
@@ -23,7 +23,7 @@ const LIMIT: usize = 200;
 fn mine(p: &str) -> bool { !p.starts_with(".quiet/") }
 
 impl Workspace {
-    /// A top-level folder's 版本历史: the drawer, its changes read in the background.
+    /// A top-level folder's: the drawer, its changes read in the background.
     pub fn open_folder_history(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(root) = self.store.top_keys_dirs().into_iter().find(|(k, _)| k == key).map(|(_, d)| d) else { return };
         self.close_history(cx);
@@ -75,7 +75,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// A file of the change clicked: that page, with its 版本历史 open at the change.
+    /// A file of the change clicked: that page, with itsopen at the change.
     fn open_change_file(&mut self, rel: &str, commit: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(root) = self.history.as_ref().and_then(|h| h.folder.as_ref()).map(|f| f.root.clone()) else { return };
         let full = root.join(rel);
@@ -100,8 +100,8 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 撤回这一轮 / 撤回这次改动 for the folder: what the change (or the agent's round) did to its files
-    /// undone, later edits kept; nothing written where later edits touch the same blocks, until 仍然撤回.
+    ////for the folder: what the change (or the agent's round) did to its files
+    /// undone, later edits kept; nothing written where later edits touch the same blocks, until.
     pub(crate) fn undo_folder_change(&mut self, round: bool, take: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some((c, past, root)) = self.folder_selected() else { return };
         let undo = match (round, c.round.clone()) { (true, Some(b)) => ops::Undo::Batch(b), (true, None) => return, _ => ops::Undo::Change(c.index) };
@@ -134,7 +134,7 @@ impl Workspace {
         }).detach();
     }
 
-    /// 恢复到此版本, once asked (`Confirm::RestoreFolder`): the folder's files as they were after the
+    ///, once asked (`Confirm::RestoreFolder`): the folder's files as they were after the
     /// change, files made since kept; written as an ordinary change, so it can be undone in turn.
     pub(crate) fn restore_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some((c, past, root)) = self.folder_selected() else { return };
@@ -158,7 +158,7 @@ impl Workspace {
         }).detach();
     }
 
-    /// 导出为 Git 仓库: the folder's history as a Git repository in a folder picked (named after the folder there).
+    ///Git: the folder's history as a Git repository in a folder picked (named after the folder there).
     fn export_folder_git(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some((past, name)) = self.history.as_ref().and_then(|h| Some((h.past.clone()?, h.folder.as_ref()?.name.clone()))) else { return };
         let picked = crate::devtools::take_pick();
@@ -238,7 +238,7 @@ impl Workspace {
                 .bottom(px(8. + f32::from(window.insets().safe_area.bottom))).w(px(DRAWER_W))
                 .flex().flex_col().overflow_hidden()
                 .child(header)
-                // A round edited again since is no failure: a notice (amber dot) with 仍然撤回; anything else, red.
+                // A round edited again since is no failure: a notice (amber dot) with; anything else, red.
                 .children(h.error.clone().map(|e| div().flex_none().mx(px(14.)).mb(px(6.)).child(if h.blocked.is_some() {
                     crate::design::Notice::new(crate::settings::tr("之后对这几段的修改会丢掉，历史里还能找回", "Later edits to these blocks are dropped; they stay in the history")).title(e).plain()
                         .action(Button::outline("history-undo-anyway").sized(ButtonSize::Tool).label(crate::settings::tr("仍然撤回", "Undo anyway"))

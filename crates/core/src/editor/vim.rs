@@ -113,15 +113,15 @@ pub enum VimViewCmd {
     FindNext(bool),
     /// Request entering Flash jump mode (view collects visible ranges and calls `update_flash`).
     StartFlash,
-    /// 后退 (`false`) or 前进 (`true`) through the documents this window showed (`Ctrl+o`/`Ctrl+i`).
+    ///(`false`) or(`true`) through the documents this window showed (`Ctrl+o`/`Ctrl+i`).
     JumpHistory { forward: bool },
-    /// 搜索文档 (`Space b` / `Space Space`).
+    ///(`Space b` / `Space Space`).
     OpenBufferSwitcher,
-    /// Show / hide the 目录 (`Space o`).
+    /// Show / hide the(`Space o`).
     ToggleCatalogue,
     /// Show / hide the sidebar (`Space e`).
     ToggleSidebar,
-    /// The 快捷键 drawer (`Space ?`).
+    /// Thedrawer (`Space ?`).
     ToggleShortcuts,
 }
 
@@ -2355,7 +2355,7 @@ fn indent_code_lines(core: &mut Core, a: Pos, b: Pos, indent: bool) {
     // A range running past the code block (`>j` on its last line) indents to the block's end.
     let le = if b.block == a.block { line_bounds(&t, b.offset.min(t.len())).1 } else { t.len() }.max(ls);
     let slice = &t[ls..le];
-    // A level as 设置 › 编辑 › 代码缩进 says (four spaces unless set); empty lines stay empty (as
+    // A level as››says (four spaces unless set); empty lines stay empty (as
     // Vim's `>`), `<` takes a tab or up to a level of spaces.
     let unit = core.typing.indent();
     let w = unit.len().max(2);

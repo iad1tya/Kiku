@@ -83,7 +83,7 @@ pub fn synced(path: &str) -> bool {
         // device. Not a conversion's `<id>.tmp/` or the `<id>.json.single` it keeps.
         [".quiet", "meta", file] => file.ends_with(".json"),
         [".quiet", "meta", dev, file] => !dev.ends_with(".tmp") && file.ends_with(".json"),
-        // Markdown pages' 评论, a folder per device (comments.md 3).
+        // Markdown pages', a folder per device (comments.md 3).
         [".quiet", "comments", dev, file] => !dev.ends_with(".tmp") && file.ends_with(".json"),
         // FORMAT 5's shared trash index and the copy FORMAT 6 keeps of it are this computer's.
         [".quiet", "trash", "index.json" | "index.json.v5"] => false,
@@ -162,7 +162,7 @@ pub fn attachment(path: &str) -> bool { path.starts_with(".assets/") || crate::s
 fn is_document(name: &str) -> bool { crate::shown::kind_of_name(name).is_some() }
 
 /// The titles of the documents among `paths`, for a commit message
-/// (`周报、提案 (MacBook)`): file names without extension, each once.
+/// (`(MacBook)`): file names without extension, each once.
 pub fn titles(paths: &[String]) -> Vec<String> {
     let mut out: Vec<String> = vec![];
     for p in paths {
@@ -612,8 +612,8 @@ pub enum First {
 pub struct Options<'a> {
     /// [`DocMerger`] unless set.
     pub merger: &'a dyn Merger,
-    /// Where theirs goes when a file conflicts, e.g. `周报（冲突 · iPad · 11-22 14:30）.xml`
-    /// for `周报.xml`; taken names get ` (2)`, ` (3)` …
+    /// Where theirs goes when a file conflicts, e.g. `iPad · 11-22 14:30）.xml`
+    /// for `.xml`; taken names get ` (2)`, ` (3)` …
     pub conflict_copy: &'a dyn Fn(&str) -> String,
     /// The commit message for the files a commit changes (see [`titles`]).
     pub message: &'a dyn Fn(&[String]) -> String,
@@ -645,7 +645,7 @@ pub struct Options<'a> {
     pub other: Option<&'a dyn Fn(Option<&str>) -> Option<Other>>,
     /// Set: on the first sync of a folder put together with a library ([`First::Merge`]), a file both had apart (no
     /// common version), differently, isn't merged or settled by the later write: the library's stays where it is and
-    /// this one goes beside it, under the name this gives (`周报 (Windows).md`), so the two are there to compare.
+    /// this one goes beside it, under the name this gives (`(Windows).md`), so the two are there to compare.
     pub both_kept: Option<&'a dyn Fn(&str) -> String>,
 }
 

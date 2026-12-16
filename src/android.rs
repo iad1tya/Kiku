@@ -55,8 +55,8 @@ fn documents(env: &mut JNIEnv, activity: &JObject) {
 
 static DOCUMENTS: Mutex<Option<PathBuf>> = Mutex::new(None);
 
-/// `path` as someone finds it on the phone: 「文件」 › Quiet › … for the app's own storage,
-/// 内部存储 › Documents › Quiet › … for the shared folder; None for a path elsewhere.
+/// `path` as someone finds it on the phone: 「› Quiet › … for the app's own storage,
+///› Documents › Quiet › … for the shared folder; None for a path elsewhere.
 pub fn shown(path: &std::path::Path) -> Option<String> {
     use crate::settings::tr;
     let docs = DOCUMENTS.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
@@ -157,8 +157,8 @@ pub(crate) fn install_back() {
             if w.close_list_menus(window, cx) { return true }
             // A phone's drawer closes before the page goes back.
             if w.sidebar_open && w.drawer(window) { w.sidebar_open = false; cx.notify(); return true }
-            // 设置 and 回收站 aren't places on the page stack: 返回 as their own ← does (回收站 to 设置's
-            // list when opened from it, a page of 设置 to the list, the list to where it was opened from).
+            //andaren't places on the page stack:as their own ← doesto's
+            // list when opened from it, a page ofto the list, the list to where it was opened from).
             if matches!(w.view, crate::app::View::Settings | crate::app::View::Trash) { w.close_settings(cx); return true }
             if w.back_target().is_none() { return false }
             w.go_back(window, cx);
@@ -217,7 +217,7 @@ pub fn open_url(url: &str) {
     call("openUrl", "(Ljava/lang/String;)V", &[JValue::Object(&u)]);
 }
 
-/// 扫码 (QuietActivity.scanQr): Google's code scanner; a `quietmd://` code read comes back as a link.
+///(QuietActivity.scanQr): Google's code scanner; a `quietmd://` code read comes back as a link.
 pub fn scan_qr() -> bool {
     use crate::settings::tr;
     let Some((vm, _)) = HOST.get() else { return false };

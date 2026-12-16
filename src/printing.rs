@@ -1,6 +1,6 @@
-//! 下载为 → PDF and 打印 on A4. macOS: the exported HTML page loads in an
+//!→ PDF andon A4. macOS: the exported HTML page loads in an
 //! off-screen WKWebView, then goes through an `NSPrintOperation` — saved
-//! straight to a file for PDF, or behind the system print panel for 打印.
+//! straight to a file for PDF, or behind the system print panel for.
 //! Windows: the same page in a hidden WebView2, then `PrintToPdf`, or the
 //! system print dialog followed by WebView2's `Print` to the chosen printer.
 
@@ -18,7 +18,7 @@ pub enum Job {
 }
 
 /// Lays out `html` and runs the job; `Ok(false)` when the user cancelled
-/// the print panel. With 编辑 › 页码 on, each page has its number at the bottom centre (#689).
+/// the print panel. With›on, each page has its number at the bottom centre (#689).
 pub async fn run(html: String, title: String, job: Job, parent: usize, cx: &mut AsyncApp) -> Result<bool, String> {
     let numbers = crate::settings::prefs().page_numbers;
     #[cfg(target_os = "macos")]

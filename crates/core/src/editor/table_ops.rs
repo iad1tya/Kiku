@@ -1,4 +1,4 @@
-//! 表格 operations on the document: cell / row / column selection and the
+//!operations on the document: cell / row / column selection and the
 //! edits behind the table toolbar and the block menu.
 
 use super::core::{Core, EditKind, Pos, Seg, Selection, TITLE, block_at, block_at_mut};
@@ -128,7 +128,7 @@ impl Core {
         out
     }
 
-    /// 转为公式 on selected cells: each paragraph's words in them become one inline equation of
+    ///on selected cells: each paragraph's words in them become one inline equation of
     /// them, cell by cell (Feishu's), as one undo step; a code block, a blank line and one holding an
     /// inline object are left. Returns how many were turned.
     pub fn cells_to_equations(&mut self) -> usize {
@@ -160,7 +160,7 @@ impl Core {
         self.cell_range().and_then(|(id, r)| Some(self.table(id)?.cells_in(r))).unwrap_or_default()
     }
 
-    /// The selection when it is one merged cell (拆分单元格).
+    /// The selection when it is one merged cell.
     pub fn merged_selected(&self) -> Option<(BlockId, usize, usize)> {
         let (id, r) = self.cell_range()?;
         let t = self.table(id)?;
@@ -199,7 +199,7 @@ impl Core {
         (edge == Some(&id)).then_some(CellSel { table, anchor: (r, c), head: (r, c), kind: CellSelKind::Range })
     }
 
-    /// The one cell the caret or the selected text is in, for its 填充柄 (#707). None while cells or
+    /// The one cell the caret or the selected text is in, for its(#707). None while cells or
     /// blocks are selected, where the text goes on into another cell, and in an empty cell (nothing to carry on).
     pub fn caret_cell(&self) -> Option<CellSel> {
         if self.cell_sel.is_some() || self.in_block_mode() { return None }
@@ -393,14 +393,14 @@ impl Core {
         self.edit_table(table, |t| t.col_widths = widths)
     }
 
-    /// 自动换行 off (`nowrap`) or on for columns `cols`; false when nothing changed.
+    ///off (`nowrap`) or on for columns `cols`; false when nothing changed.
     pub fn table_set_nowrap(&mut self, table: BlockId, cols: std::ops::Range<usize>, nowrap: bool) -> bool {
         let Some(t) = self.table(table) else { return false };
         if cols.clone().filter(|&c| c < t.ncols()).all(|c| t.nowrap(c) == nowrap) { return false; }
         self.edit_table(table, |t| t.set_nowrap(cols, nowrap))
     }
 
-    /// 均分列宽: every column gets the average width.
+    ///: every column gets the average width.
     pub fn table_distribute(&mut self, table: BlockId) {
         self.edit_table(table, |t| {
             let avg = t.col_widths.iter().sum::<f32>() / t.col_widths.len().max(1) as f32;
@@ -437,9 +437,9 @@ impl Core {
         true
     }
 
-    /// 填充柄 (#599): the selected cells carried on to slot `to`, down, up, right or left, whichever
+    ///(#599): the selected cells carried on to slot `to`, down, up, right or left, whichever
     /// way `to` lies past them (down or up first): each line going that way goes on as a series where
-    /// its cells are text in one style that has one (`table::fill::series`: numbers, 第1章, 周一 …; a
+    /// its cells are text in one style that has one (`table::fill::series`: numbers,1,; a
     /// bold 3, 4 goes on as a bold 5, #707), or with `Fill::Copy`, and otherwise repeats them, content,
     /// colour and alignment. Refused where a merged cell is in the way. The selection grows over the filled cells.
     pub fn table_fill(&mut self, to: (usize, usize), mode: crate::table::fill::Fill) -> bool {
@@ -615,7 +615,7 @@ mod tests {
         assert!(b.text.runs.iter().all(|r| r.marks.bold) && b.align == Align::Center);
     }
 
-    /// #707: a caret or selected text in one cell is enough for its 填充柄.
+    /// #707: a caret or selected text in one cell is enough for its.
     #[test]
     fn the_carets_cell_can_be_filled_from() {
         let (mut c, id) = core_with(2, 2);

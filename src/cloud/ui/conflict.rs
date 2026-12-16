@@ -1,10 +1,10 @@
 //! The conflict bar (cloud-sync.md §0.1, §6.5): where both computers changed the same blocks, the
-//! page keeps this computer's and a bar sits over them — 这一段在 <设备> 上也改过 — with 保留这台
-//! 设备的 / 用 <设备> 的 / 都保留, and a fold showing the other side. Nothing is lost by leaving it:
+//! page keeps this computer's and a bar sits over them —<>with
+//!/<>/, and a fold showing the other side. Nothing is lost by leaving it:
 //! the bar stays until a pick. The pick goes to [`Cloud::resolve`], which applies it to the file
 //! and drops the record; the page then reloads from the file like any outside change.
-//! The other way round, where this computer's blocks were the ones replaced: 这里换成了 <设备> 的修改,
-//! with 知道了 / 恢复我的 / 都保留 and a fold showing this computer's.
+//! The other way round, where this computer's blocks were the ones replaced:<>,
+//! with//and a fold showing this computer's.
 
 use super::*;
 use crate::cloud::Keep;
@@ -54,7 +54,7 @@ fn fragment(blocks: &[Block]) -> String { fdl_core::docxml::serialize(&Document 
 
 /// A document's bars from its records (oldest first): one per region, one for a whole file.
 /// Who made a change outside, as the interface names them: an agent by its own name, the store's
-/// 「另一个程序」 (nobody known) and the CLI in the interface's language.
+/// 「(nobody known) and the CLI in the interface's language.
 pub fn outside_name(who: &str) -> String {
     match who {
         "另一个程序" | "其他程序" => crate::settings::tr("另一个程序", "another app").to_string(),
@@ -116,12 +116,12 @@ pub fn found(doc: &Document, place: &Place) -> bool {
 
 thread_local! {
     /// Each bar's last measure (by its element id, which names its page view): too narrow for the
-    /// sentence and the 「…的版本」 toggle on one line.
+    /// sentence and the 「…toggle on one line.
     static NARROW: std::cell::RefCell<std::collections::HashMap<SharedString, bool>> = Default::default();
 }
 
 /// The bar. `open`: the other side's words are shown; `can_edit`: the picks that change the page
-/// are offered (not in 阅读模式 of a file that can't be written).
+/// are offered (not inof a file that can't be written).
 pub fn bar_el(id: impl Into<SharedString>, bar: &Bar, open: bool, can_edit: bool, pick: impl Fn(Keep, &mut Window, &mut App) + 'static, fold: impl Fn(&mut Window, &mut App) + 'static) -> Stateful<Div> {
     let id: SharedString = id.into();
     let g = geo();

@@ -1,5 +1,5 @@
-//! 回收站 page and the confirmation dialogs (删除, 恢复, 彻底删除).
-//! Deleted pages wait in the library's `trash/` for the 自动删除 days (1–30, the
+//!page and the confirmation dialogs,,.
+//! Deleted pages wait in the library's `trash/` for thedays (1–30, the
 //! header's dropdown); each row is a
 //! deleted page together with the child pages that went with it.
 
@@ -20,11 +20,11 @@ pub const TRASH_MENU_W: f32 = crate::design::menu_w::SM;
 struct ListedTrash { lists: Vec<(String, Vec<TrashEntry>)>, warnings: Vec<String> }
 struct PurgedTrash { errors: Vec<String> }
 
-/// 自动删除's choices; 自定义 steps through the days between them.
+///'s choices;steps through the days between them.
 const DAY_CHOICES: [u64; 5] = [1, 3, 7, 14, 30];
 
 /// A row's icon, the sidebar's for what it was: a folder's glyph, a file's
-/// (Markdown, 画板, 数据表), else the page's emoji or the page glyph.
+/// (Markdown,,, else the page's emoji or the page glyph.
 #[derive(Debug, PartialEq)]
 enum RowIcon<'a> { Emoji(&'a str), Glyph(&'static str) }
 
@@ -37,7 +37,7 @@ fn row_icon(t: &TrashEntry) -> RowIcon<'_> {
     }
 }
 
-/// 剩余时间: whole days left before the automatic 彻底删除.
+///: whole days left before the automatic.
 fn remaining(deleted: u64, days: u64) -> String {
     let end = deleted + days * 86_400;
     let left = end.saturating_sub(crate::time::now());
@@ -53,7 +53,7 @@ pub(crate) fn page_header(ws: &Workspace, title: &'static str, left: f32, cx: &m
 
 /// `page_header` with any title element (a folder page puts its breadcrumbs there).
 pub(crate) fn page_header_with(ws: &Workspace, title: impl IntoElement, left: f32, cx: &mut Context<Workspace>) -> Stateful<Div> {
-    // iOS: the drawer's button on its icon column (回收站's 展开侧栏 places its own)
+    // iOS: the drawer's button on its icon column'splaces its own)
     let ios = cfg!(mobile);
     div()
         .id("page-header")
@@ -65,7 +65,7 @@ pub(crate) fn page_header_with(ws: &Workspace, title: impl IntoElement, left: f3
         .pl(if !ws.tabs.corner.get() { px(left) } else if ios && ws.view != crate::app::View::Trash { px(crate::sidebar::TOUCH_BUTTON_X) } else { px(theme::traffic_lights_w()) })
         .pr(px(crate::ui::header_right_inset()))
         .title_bar()
-        // 回收站 (设置's sidebar): 展开侧栏, as 设置's own header; a folder's page: the toggle. Either
+        //'s sidebar):, as's own header; a folder's page: the toggle. Either
         // way then the document header's rule, so the text after it starts where a document's
         // path does (a plain title 4 further in: a path's links carry 4 of padding).
         .when(ws.tabs.corner.get() && ws.view == crate::app::View::Trash, |d| d.child(ws.header_navigation(cx))
@@ -109,7 +109,7 @@ pub(crate) fn empty_state(illus: &'static str, text: &'static str) -> Div {
 
 impl Workspace {
     /// Where a trashed page goes back to: its parent if that page is live, else the top-level
-    /// folder whose 回收站 holds it (its row's name, as the sidebar shows it).
+    /// folder whoseholds it (its row's name, as the sidebar shows it).
     fn trash_location(&self, t: &TrashEntry) -> String {
         if let Some(e) = t.parent.as_ref().and_then(|p| self.entries.iter().find(|e| &e.id == p)) { return display_title(&e.title) }
         let Some(key) = self.store.trash_top(&t.id) else { return crate::settings::label("我的文档") };
@@ -120,10 +120,10 @@ impl Workspace {
     }
 
     pub(crate) fn render_trash(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        // 清空回收站: a labelled button, only when there is something to empty.
+        //: a labelled button, only when there is something to empty.
         let empty = (!self.trash.is_empty()).then(|| Button::ghost("trash-empty").no_drag().mr(px(8.)).icon("bin").label(crate::settings::text("清空回收站"))
             .on_click(cx.listener(|w, _, _, cx| { w.trash_menu = None; w.confirm = Some(Confirm::EmptyTrash); cx.notify(); })));
-        // 自动删除: how long a page waits, a dropdown beside 清空回收站 (#410).
+        //: how long a page waits, a dropdown beside(#410).
         let days = self.store.trash_days();
         let open = self.trash_days_menu;
         let auto = Button::ghost("trash-days").no_drag().mr(px(4.)).has_popup().selected(open)
@@ -274,7 +274,7 @@ impl Workspace {
         )
     }
 
-    /// 自动删除's menu: the usual days, then 自定义 a day at a time (1–30).
+    ///'s menu: the usual days, thena day at a time (1–30).
     fn render_trash_days_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let b = self.view.eq(&crate::app::View::Trash).then(|| self.folder_page.anchor("trash-days")).flatten()?;
         let days = self.store.trash_days();
@@ -308,7 +308,7 @@ impl Workspace {
         match self.store.restore(id) {
             Ok(moved) => {
                 let t = crate::design::Toast::new(crate::ui::ToastKind::Success, crate::settings::text("恢复成功"));
-                // a page whose folder is gone came back to 我的文档
+                // a page whose folder is gone came back to
                 self.show_toast_with(if moved { t.description(crate::settings::tr("原位置已删除的文档放在了“我的文档”", "Pages whose folder is gone are in My documents")) } else { t }, cx);
             }
             Err(e) => {
@@ -331,14 +331,14 @@ impl Workspace {
         self.purge_trash(vec![id.to_string()], success, None, cx);
     }
 
-    /// 清空回收站: purges every trashed page; stops at the first failure.
+    ///: purges every trashed page; stops at the first failure.
     fn empty_trash(&mut self, cx: &mut Context<Self>) {
         let ids: Vec<String> = self.trash.iter().map(|t| t.id.clone()).collect();
         let success = crate::settings::text("已清空回收站");
         self.purge_trash(ids, success, None, cx);
     }
 
-    /// 管理空间's 清空回收站 for one top-level folder (`key`); then 检查未使用资源 there, since the
+    ///'sfor one top-level folder (`key`); thenthere, since the
     /// pictures only those pages used are unused now.
     fn empty_trash_of(&mut self, key: &str, cx: &mut Context<Self>) {
         let ids: Vec<String> = self.trash.iter().filter(|t| self.store.trash_top(&t.id).as_deref() == Some(key)).map(|t| t.id.clone()).collect();
@@ -353,7 +353,7 @@ impl Workspace {
         let (later, after) = (ids.clone(), then.clone());
         if self.after_tree_writes(move |w, _, cx| w.purge_trash(later, success, after, cx)) { return; }
         let Some(task_guard) = self.store.begin_file_task() else { return };
-        // Each top-level folder's 回收站 is its own: one writer, and one write, per top-level folder.
+        // Each top-level folder'sis its own: one writer, and one write, per top-level folder.
         let mut writers: Vec<(String, crate::store::Store, Vec<String>)> = vec![];
         for id in &ids {
             let Some(key) = self.store.trash_top(id) else { continue };
@@ -365,14 +365,14 @@ impl Workspace {
         let task = cx.background_executor().spawn(async move {
             let (mut errors, mut lists, mut warnings) = (vec![], vec![], vec![]);
             for (key, mut writer, gone) in writers {
-                // The 回收站's index is written once, not once a page.
+                // The's index is written once, not once a page.
                 errors.extend(writer.purge_many(&gone).err().map(|e| e.to_string()));
                 warnings.extend(writer.take_warnings());
                 lists.push((key, writer.list_trash()));
             }
             (PurgedTrash { errors }, ListedTrash { lists, warnings })
         });
-        // The rows go now; the 回收站 read back afterwards replaces this.
+        // The rows go now; theread back afterwards replaces this.
         let ids: std::collections::HashSet<String> = ids.into_iter().collect();
         self.trash.retain(|t| !ids.contains(&t.id));
         self.trash_menu = None;
@@ -405,7 +405,7 @@ impl Workspace {
     pub(crate) fn sweep_inputs(&self, cx: &mut Context<Self>) -> (Vec<String>, Vec<std::path::PathBuf>) {
         let mut live: Vec<String> = self.editor.as_ref().map(|e| e.read(cx).core.asset_refs()).unwrap_or_default();
         // The other windows' documents. Not through their handles: this window may be on the stack
-        // (a menu's click, 设置 › 同步's ⋯ › 检查未使用资源), and reading it aborts the app.
+        // (a menu's click,›'s ⋯ ›, and reading it aborts the app.
         for ws in Self::other_workspaces(cx) {
             if let Some(e) = &ws.read(cx).editor { live.extend(e.read(cx).core.asset_refs()); }
         }
@@ -419,7 +419,7 @@ impl Workspace {
             .description(crate::localized_format!("文件都保持原样：{}", "Every file stays as it was: {}", e)), cx);
     }
 
-    /// A folder's ⋯ › 检查未使用资源 (#237): take away the listed files that are
+    /// A folder's ⋯ ›(#237): take away the listed files that are
     /// still unused. The sweep runs again first, off the UI thread: a page
     /// restored or a picture brought back by Undo since the list was made
     /// keeps its file.
@@ -500,7 +500,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 取消 and Esc: close the dialog, and drop what was waiting on a save.
+    ///and Esc: close the dialog, and drop what was waiting on a save.
     pub(crate) fn dismiss_confirm(&mut self, cx: &mut Context<Self>) {
         self.confirm = None;
         self.after_save = None;
@@ -514,10 +514,10 @@ impl Workspace {
         match (self.confirm.is_some(), self.confirm_return.is_some()) {
             (true, false) => {
                 self.confirm_return = Some(window.focused(cx).map(|f| f.downgrade()));
-                // 新建文件夹's name is typed right away (its ↩ makes the folder)
+                //'s name is typed right away (its ↩ makes the folder)
                 if let Some(Confirm::NewFolder(f)) = &self.confirm { let f = f.focus_handle(cx); window.focus(&f, cx); return }
                 window.focus(&self.confirm_focus, cx);
-                // then the button ↩ answers (`autofocus`: 取消 on a delete, else the action)
+                // then the button ↩ answers (`autofocus`:on a delete, else the action)
                 crate::design::focus::enter_later(&self.confirm_focus, window);
             }
             (false, true) => {
@@ -533,9 +533,9 @@ impl Workspace {
     }
 
     /// The confirmation dialog: a `Dialog` with its title, one line of body,
-    /// 取消 and the action button on the right.
+    ///and the action button on the right.
     /// A phone's confirmation of a destructive step (HIG action sheet): the
-    /// question small and centred over the red action, 取消 apart below it,
+    /// question small and centred over the red action,apart below it,
     /// both clear of the home indicator; the scrim cancels.
     fn action_sheet(&self, title: String, body: String, action: &str, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let bottom = f32::from(window.insets().safe_area.bottom).max(8.);
@@ -573,7 +573,7 @@ impl Workspace {
             Confirm::Delete { ids, batch } => (
                 if *batch || ids.len() > 1 { crate::localized_count!(ids.len(), "是否删除所选的 {} 项？", "Delete the {} selected item?", "Delete the {} selected items?", ids.len()) } else { crate::localized_format!("是否删除：{}？", "Delete {}?", title_of(&ids[0])) },
                 {
-                    // A folder goes with what is in it: say how much (备忘录's 「其中的 N 条笔记也会删除」).
+                    // A folder goes with what is in it: say how much's 「N.
                     let m = crate::tree::Tree::new(&self.entries).docs_inside(ids);
                     let body = if m > 0 { crate::localized_count!(m, "包括其中的 {} 篇文档。删除的内容将进入回收站，30 天后自动彻底删除", "This includes the {} document inside. Deleted items will be moved to Trash and permanently deleted after 30 days.", "This includes the {} documents inside. Deleted items will be moved to Trash and permanently deleted after 30 days.", m) }
                     else { crate::settings::text("删除的内容将进入回收站，30 天后自动彻底删除").to_string() };
@@ -810,7 +810,7 @@ impl Workspace {
         if danger && no_ask.is_none() && theme::compact(f32::from(window.viewport_size().width)) {
             return Some(self.action_sheet(title, body, action, window, cx));
         }
-        // The focus goes to the button ↩ answers (`autofocus`): 取消 on one that deletes or empties (Radix's
+        // The focus goes to the button ↩ answers (`autofocus`):on one that deletes or empties (Radix's
         // AlertDialog focuses Cancel), so a stray ↩ never throws anything away; the action on the others.
         let ok = if danger { Button::destructive("confirm-ok") } else { Button::primary("confirm-ok") }.label(action).relative().children(crate::devtools::anchor_probe("confirm-ok"))
             .when(!danger, |b| b.autofocus());
@@ -862,7 +862,7 @@ impl Workspace {
                         ))
                     })
                     .child(Button::outline("confirm-cancel").label(if matches!(c, Confirm::Migrate(_) | Confirm::LibraryFailed { .. }) { crate::settings::tr("稍后", "Later") } else { crate::settings::text("取消") }).when(danger, |b| b.autofocus()).on_click(cx.listener(|w, _, _, cx| {
-                        // 稍后 asks again in a week, not at every launch.
+                        //asks again in a week, not at every launch.
                         if matches!(w.confirm, Some(Confirm::Migrate(_))) { crate::settings::migrate_later(); }
                         w.dismiss_confirm(cx);
                     })))

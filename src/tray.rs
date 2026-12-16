@@ -1,8 +1,8 @@
-//! 系统托盘 (Windows, Linux): closing the last window leaves Quiet running behind an icon there,
+//!(Windows, Linux): closing the last window leaves Quiet running behind an icon there,
 //! cloud sync, the update check and the folders' watch going on; macOS keeps running after ⌘W anyway
 //! (main.rs). A click on the icon brings the last window back (a new main window when none is
-//! open); its menu has 打开 Quiet, 新建文档, 重启以更新 once a package is ready (update.rs) and
-//! 退出 Quiet, which with Ctrl+Q is the only way out. 设置 › 通用's switch
+//! open); its menu hasQuiet,,once a package is ready (update.rs) and
+//!Quiet, which with Ctrl+Q is the only way out.›'s switch
 //! (`close_to_tray`, on by default) puts the icon up or takes it down; the first time a window
 //! closes into it a notice says where Quiet went, once.
 //!
@@ -23,7 +23,7 @@ pub enum Cmd { Open, NewDoc, Update, Quit }
 
 /// The icon is up.
 static SHOWN: AtomicBool = AtomicBool::new(false);
-/// A downloaded version waits (`update_ready`): the menu offers 重启以更新.
+/// A downloaded version waits (`update_ready`): the menu offers.
 static UPDATE: AtomicBool = AtomicBool::new(false);
 /// Picked on the icon (from the tray's thread on Linux), for `init`'s loop, and its waker.
 static PICKED: std::sync::Mutex<(Vec<Cmd>, Option<std::task::Waker>)> = std::sync::Mutex::new((Vec::new(), None));
@@ -58,7 +58,7 @@ pub fn init(cx: &mut App) {
     sync();
 }
 
-/// The icon follows 设置 › 通用's switch.
+/// The icon follows›'s switch.
 pub fn sync() {
     if !SUPPORTED || crate::devtools::scripted() { return }
     let want = crate::settings::prefs().close_to_tray;
@@ -73,7 +73,7 @@ fn take_down() {
     if SHOWN.swap(false, Ordering::AcqRel) { imp::remove() }
 }
 
-/// A downloaded version is ready, or no longer: the menu's 重启以更新.
+/// A downloaded version is ready, or no longer: the menu's.
 pub fn update_ready(ready: bool) {
     if UPDATE.swap(ready, Ordering::AcqRel) != ready && SHOWN.load(Ordering::Acquire) { imp::refresh() }
 }
@@ -118,7 +118,7 @@ fn handle(cmd: Cmd, cx: &mut App) {
     }
 }
 
-/// The menu's items, in order: (command, label). 重启以更新 only while a package waits.
+/// The menu's items, in order: (command, label).only while a package waits.
 fn items() -> Vec<(Cmd, &'static str)> {
     use crate::settings::tr;
     let mut v = vec![(Cmd::Open, tr("打开 Quiet", "Open Quiet")), (Cmd::NewDoc, tr("新建文档", "New Document"))];

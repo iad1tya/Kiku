@@ -56,7 +56,7 @@ pub fn init(cx: &mut App) {
                 if let Some(rt) = the(cx) && rt.e2ee.due_reask() && let Some(w) = rt.e2ee_with() {
                     rt.e2ee.start(super::e2ee::Start::Ask, w);
                 }
-                // new devices asking to be let in (允许), every 5 s in front (30 s behind) while this one has the keys
+                // new devices asking to be let in, every 5 s in front (30 s behind) while this one has the keys
                 if let Some(rt) = the(cx) && rt.e2ee.joins_due() && let Some(w) = rt.e2ee_with() {
                     rt.e2ee.last_joins = Some(std::time::Instant::now());
                     super::e2ee::look_for_joins(w);
@@ -203,7 +203,7 @@ pub(super) fn toast(cx: &mut App, tone: crate::design::ToastTone, m: String) {
 }
 
 /// Every window saves what it holds; `in_use`: sync is about to look at the files, as it does every
-/// little while, and a 数据库 cell being typed in stays open.
+/// little while, and acell being typed in stays open.
 pub fn flush_windows(in_use: bool, cx: &mut App) {
     for h in cx.windows().into_iter().filter_map(|w| w.downcast::<crate::app::Workspace>()) {
         let _ = h.update(cx, |w, _, cx| if !w.store.file_task_busy() && !w.tree_writes_pending() { if in_use { w.flush_in_use(cx); } else { w.flush(cx); } });
@@ -345,7 +345,7 @@ fn show(open: Option<(String, String)>, cx: &mut App) {
     if let Some((url, _)) = open { cx.open_url(&url) }
 }
 
-/// Adds a way to sign in to the account (Settings › Sync › 登录方式): the same page as signing in, then the service.
+/// Adds a way to sign in to the account (Settings › Sync ›: the same page as signing in, then the service.
 pub fn add_sign_in(provider: Provider, cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     let Some(token) = rt.token.clone() else { return };
@@ -441,7 +441,7 @@ pub fn cancel_sign_in(cx: &mut App) {
     changed(cx)
 }
 
-/// 设置 › 同步's 云同步 switch (12-14). Signed out, on shows the ways to sign in and off puts them away (a sign-in
+///›'sswitch (12-14). Signed out, on shows the ways to sign in and off puts them away (a sign-in
 /// or a server's setup under way given up); signed in, off stops every folder here, the session and the links
 /// kept, and on goes on where they stopped.
 pub fn set_sync(on: bool, cx: &mut App) {
@@ -467,7 +467,7 @@ fn switched(on: bool, cx: &mut App) {
     changed(cx)
 }
 
-/// `everywhere`: every device of the account is signed out first (Settings › Sync, 退出所有设备).
+/// `everywhere`: every device of the account is signed out first (Settings › Sync,.
 pub fn sign_out(everywhere: bool, cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     rt.stop_all();
@@ -495,7 +495,7 @@ pub fn sign_out(everywhere: bool, cx: &mut App) {
         if let Err(e) = local::sign_out(&home, http, local::platform()) { runtime::log(&format!("cloud: sign out: {e}")) }
     });
     // A phone's sign-in page has no choice of server: off one's own server it is Quiet's again (its
-    // Google and Apple buttons go there), and 使用自己的服务器 connects back.
+    // Google and Apple buttons go there), andconnects back.
     if super::sync_first() && rt.home.self_hosted() {
         match local::select(&rt.home.data, None) { Ok(()) => rt.switch(&local::official_base()), Err(e) => runtime::log(&format!("cloud: back to Quiet's service: {e}")) }
     }
@@ -523,7 +523,7 @@ pub fn e2ee(act: super::E2eeAct, cx: &mut App) {
     changed(cx)
 }
 
-/// A new recovery code (导出恢复码, `XXXX-XXXX-…`): made now, off the main thread (a few
+/// A new recovery code, `XXXX-XXXX-…`): made now, off the main thread (a few
 /// requests to the service), the one before stops working (no device keeps one, cloud-e2ee.md §6.2).
 pub fn new_recovery_code(cx: &mut App) -> Task<Result<String, String>> {
     let Some(rt) = the(cx) else { return Task::ready(Err(String::new())) };
@@ -535,7 +535,7 @@ pub fn new_recovery_code(cx: &mut App) -> Task<Result<String, String>> {
     })
 }
 
-/// 恢复密码 on, changed or off (§6.4): Argon2id and the account's records off the main thread, then a fresh look.
+///on, changed or off (§6.4): Argon2id and the account's records off the main thread, then a fresh look.
 pub fn set_recovery_password(password: Option<String>, cx: &mut App) -> Task<Result<(), String>> {
     let Some(w) = the(cx).and_then(|rt| rt.e2ee_with()) else { return Task::ready(Err(String::new())) };
     cx.background_spawn(async move {
@@ -587,7 +587,7 @@ pub fn set_folder(key: &str, on: bool, join: Option<String>, cx: &mut App) {
     changed(cx)
 }
 
-/// 和云端那个分开: folder `key` stops syncing with its cloud folder and goes up as a new one (named apart when the
+///: folder `key` stops syncing with its cloud folder and goes up as a new one (named apart when the
 /// cloud has its name), in one go off the main thread so the two steps can't cross.
 pub fn separate(key: &str, cx: &mut App) {
     let path = top_path(key, cx);
@@ -609,7 +609,7 @@ pub fn separate(key: &str, cx: &mut App) {
     changed(cx)
 }
 
-/// 复制同步日志's part from here: the service, what the folder's sync remembers (paths, ids, counts;
+///'s part from here: the service, what the folder's sync remembers (paths, ids, counts;
 /// never contents) and the last sync lines of the log, the home folder written `~`.
 pub fn sync_log(key: &str, cx: &App) -> String {
     if !cx.has_global::<Rt>() { return String::new() }
@@ -678,7 +678,7 @@ pub fn download(library: &str, into: PathBuf, cx: &mut App) {
     if rt.token.is_none() || rt.joining.iter().any(|(_, l)| l == library) || rt.home.load().folders.iter().any(|l| l.library == library) { return }
     if let Err(e) = std::fs::create_dir_all(&into) { runtime::log(&format!("cloud: {}: {e}", into.display())); return }
     rt.joining.push((into.clone(), library.into()));
-    // Added as a folder picked in 添加文件夹 is; linked once it is listed. Deferred: the ask may come
+    // Added as a folder picked inis; linked once it is listed. Deferred: the ask may come
     // from inside the window (the phone's folder list), which can't be updated while it is.
     cx.defer(move |cx| if let Some(h) = cx.windows().into_iter().find_map(|w| w.downcast::<crate::app::Workspace>()) {
         let _ = h.update(cx, |w, window, cx| w.add_download_folder(&into, window, cx));
@@ -710,7 +710,7 @@ pub fn remove_from_cloud(key: &str, cx: &mut App) {
     changed(cx)
 }
 
-/// 管理空间: where the account's space goes, by folder.
+///: where the account's space goes, by folder.
 pub fn load_space(cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     let Some(token) = rt.token.clone() else { return };
@@ -719,7 +719,7 @@ pub fn load_space(cx: &mut App) {
     changed(cx)
 }
 
-/// 清除历史版本 of a folder in the cloud: only its current files stay.
+///of a folder in the cloud: only its current files stay.
 pub fn clear_history(library: &str, cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     let Some(token) = rt.token.clone() else { return };
@@ -729,7 +729,7 @@ pub fn clear_history(library: &str, cx: &mut App) {
     changed(cx)
 }
 
-/// 清除历史版本 by time or by file (`what`); then the space again as the collection frees it.
+///by time or by file (`what`); then the space again as the collection frees it.
 pub fn clear_space(library: &str, what: api::ClearHistory, cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     let Some(token) = rt.token.clone() else { return };
@@ -739,11 +739,11 @@ pub fn clear_space(library: &str, what: api::ClearHistory, cx: &mut App) {
     changed(cx)
 }
 
-/// How many rows a list shows before 查看全部, and asks at a time after.
+/// How many rows a list shows before, and asks at a time after.
 pub const FIRST_ROWS: u64 = 8;
 pub const PAGE_ROWS: u64 = 50;
 
-/// 云端空间's list of one folder: `list` of `kind`, in `sort` order; `all` once 查看全部 was asked (then
+///'s list of one folder: `list` of `kind`, in `sort` order; `all` oncewas asked (then
 /// another page of it each time, the same query asked again keeping what was there). For a folder on this
 /// device, the documents that use each listed file and which of them are here follow, read off the main thread.
 pub fn space_list(library: &str, list: api::SpaceList, kind: Option<api::SpaceType>, sort: api::SpaceSort, all: bool, cx: &mut App) {
@@ -805,7 +805,7 @@ pub fn close_space_list(cx: &mut App) {
     changed(cx)
 }
 
-/// What this device found unused in folder `key` (its library `library`), for 快速释放.
+/// What this device found unused in folder `key` (its library `library`), for.
 pub fn note_unused(library: &str, key: &str, files: Vec<(String, u64)>, cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     let v = rt.space.get_or_insert_default();
@@ -813,7 +813,7 @@ pub fn note_unused(library: &str, key: &str, files: Vec<(String, u64)>, cx: &mut
     changed(cx)
 }
 
-/// 从云端删除 a folder of the account that isn't on this device: restorable for 30 days.
+///a folder of the account that isn't on this device: restorable for 30 days.
 pub fn remove_library(library: &str, cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     let Some(token) = rt.token.clone() else { return };
@@ -845,7 +845,7 @@ pub fn restore_file(library: &str, path: &str, cx: &mut App) -> Task<anyhow::Res
     })
 }
 
-/// 永久删除 a folder removed from the cloud, not waiting for its 30 days.
+///a folder removed from the cloud, not waiting for its 30 days.
 pub fn purge_library(library: &str, cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     let Some(token) = rt.token.clone() else { return };
@@ -856,7 +856,7 @@ pub fn purge_library(library: &str, cx: &mut App) {
     changed(cx)
 }
 
-/// Brings back a library removed from the cloud in the last 30 days; it shows in 云端的其他文件夹 again.
+/// Brings back a library removed from the cloud in the last 30 days; it shows inagain.
 pub fn restore(library: &str, cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     let Some(token) = rt.token.clone() else { return };
@@ -906,7 +906,7 @@ pub fn moved(key: &str, path: &Path, cx: &mut App) {
     rt.stop(key);
     rt.reconcile();
     // The library takes the folder's name: the web and a phone name their folder after it, and
-    // 「云端的其他文件夹」 lists it so.
+    // 「lists it so.
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     if let Some(token) = rt.token.clone() && !name.is_empty() && rt.libraries.iter().find(|l| l.id == library).is_none_or(|l| l.name != name) {
         let home = rt.home.clone();
@@ -1068,7 +1068,7 @@ pub fn version_at(key: &str, commit: &str, path: &str, cx: &mut App) -> Task<any
     })
 }
 
-/// Folder `key`'s history (its cloud history while history-and-sync.md §5 isn't there), for the 版本历史 drawer.
+/// Folder `key`'s history (its cloud history while history-and-sync.md §5 isn't there), for thedrawer.
 pub fn folder_history(key: &str, root: PathBuf, cx: &mut App) -> Task<anyhow::Result<fdl_core::history_ops::Hist>> {
     let r = run_for(key, cx);
     cx.background_spawn(async move {
@@ -1134,7 +1134,7 @@ fn setup_failed(m: impl Into<String>) -> Event { Event::Setup(Some(Setup::Failed
 /// `quietmd://…connect=` link: pairs off the main thread, then syncs with it from now on.
 pub fn connect(text: &str, cx: &mut App) {
     let Some(c) = local::Connection::parse(text) else {
-        // the server's address alone: what's missing and where to get it, not 「这不是链接」
+        // the server's address alone: what's missing and where to get it, not 「
         if let Some(base) = local::Connection::address_only(text) {
             let cloudflare = !super::sync_first() && Home::for_base(&base).cloudflare_token().is_some();
             return setup(Some(Setup::Address { base, cloudflare }), cx);
@@ -1162,7 +1162,7 @@ fn connect_error(e: &Error, base: &str) -> String {
 }
 
 /// Deploys Quiet's sync server to the person's Cloudflare account with `token` (Settings › Sync ›
-/// 自己的服务器 › 部署到 Cloudflare), then connects this computer to it; the token is kept for upgrades.
+///›Cloudflare), then connects this computer to it; the token is kept for upgrades.
 pub fn deploy(token: &str, domain: Option<String>, cx: &mut App) {
     use fdl_core::remote::cloud::deploy::{self, Options, Step};
     let token = token.trim().to_string();
@@ -1188,7 +1188,7 @@ pub fn deploy(token: &str, domain: Option<String>, cx: &mut App) {
     changed(cx)
 }
 
-/// A new key for the server at `base` made with the Cloudflare account it runs on (找回: no device
+/// A new key for the server at `base` made with the Cloudflare account it runs on: no device
 /// connected any more, its link lost), then this computer connected with it and the link shown to keep.
 /// `token`: one just copied on Cloudflare's page; None: the one this computer kept when it deployed.
 pub fn recover(token: Option<&str>, base: &str, cx: &mut App) {
@@ -1216,7 +1216,7 @@ fn recover_error(e: &Error) -> String {
     }
 }
 
-/// A one-time link and QR code to add another device (添加设备), good for ten minutes.
+/// A one-time link and QR code to add another device, good for ten minutes.
 pub fn pair_device(cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     let Some(token) = rt.token.clone() else { return };
@@ -1227,7 +1227,7 @@ pub fn pair_device(cx: &mut App) {
     });
 }
 
-/// A new server key (更换密钥): the old link stops working; devices already connected stay. Shown once.
+/// A new server key: the old link stops working; devices already connected stay. Shown once.
 pub fn rotate_key(cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     let Some(token) = rt.token.clone() else { return };
@@ -1238,7 +1238,7 @@ pub fn rotate_key(cx: &mut App) {
     });
 }
 
-/// Brings the server to this version of Quiet with the Cloudflare token kept at deploying (升级服务器).
+/// Brings the server to this version of Quiet with the Cloudflare token kept at deploying.
 pub fn upgrade_server(cx: &mut App) {
     use fdl_core::remote::cloud::deploy;
     let Some(rt) = the(cx) else { return };
@@ -1272,7 +1272,7 @@ pub fn use_server(base: Option<&str>, cx: &mut App) {
     changed(cx)
 }
 
-/// 重新连接 a server connected before (`Cloud::reconnect`).
+///a server connected before (`Cloud::reconnect`).
 pub fn reconnect(base: &str, cx: &mut App) {
     let home = Home::for_base(base);
     if home.token().is_some() { return use_server(Some(base), cx) }
@@ -1280,7 +1280,7 @@ pub fn reconnect(base: &str, cx: &mut App) {
     setup(Some(Setup::Address { base: base.to_string(), cloudflare }), cx)
 }
 
-/// 自己的服务器 picked: back to the one connected before, else connecting to or deploying one.
+///picked: back to the one connected before, else connecting to or deploying one.
 pub fn use_own(cx: &mut App) {
     let Some(rt) = the(cx) else { return };
     if rt.home.self_hosted() { return }
@@ -1290,7 +1290,7 @@ pub fn use_own(cx: &mut App) {
     }
 }
 
-/// Cloudflare's token page opened (部署到 Cloudflare): waiting for the token. Whether this computer is in
+/// Cloudflare's token page openedCloudflare): waiting for the token. Whether this computer is in
 /// mainland China is looked up meanwhile (Cloudflare's trace), there a domain of one's own being needed.
 pub fn await_token(recover: Option<String>, cx: &mut App) {
     let Some(rt) = the(cx) else { return };

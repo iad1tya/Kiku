@@ -1,7 +1,7 @@
-//! A Markdown file opened on its own (打开文件…, the Finder's Open With, the Dock):
+//! A Markdown file opened on its own, the Finder's Open With, the Dock):
 //! edited where it is in a tab of the window in front, never listed in the sidebar,
 //! which holds top-level folders only (folders opened the same way are `local_folders.rs`).
-//! The library keeps an id for it, for 最近浏览 and so it opens as the same page.
+//! The library keeps an id for it, forand so it opens as the same page.
 
 use fdl_core::vfs::PathExt as _;
 use crate::app::Workspace;
@@ -10,7 +10,7 @@ use crate::ui::ToastKind;
 use gpui::*;
 use std::path::PathBuf;
 
-/// What 打开文件… offers: Markdown, edited in place.
+/// Whatoffers: Markdown, edited in place.
 pub const MARKDOWN_EXTS: [&str; 4] = ["md", "markdown", "mdown", "mdx"];
 
 pub fn is_markdown_path(p: &std::path::Path) -> bool {
@@ -18,10 +18,10 @@ pub fn is_markdown_path(p: &std::path::Path) -> bool {
 }
 
 /// A file Quiet edits where it is, by the one list of what it opens
-/// (`shown::LIBRARY_FILES`): Markdown. `Store::open_local` keeps a 本机文件 as
+/// (`shown::LIBRARY_FILES`): Markdown. `Store::open_local` keeps aas
 /// Markdown only: a DocxXML page's file is named by its title and its links and
-/// pictures are read from the library, a 数据库 is found by its place there, and a
-/// 画板 keeps its pictures there, so those are not opened in place.
+/// pictures are read from the library, ais found by its place there, and a
+///keeps its pictures there, so those are not opened in place.
 pub fn opens_here(p: &std::path::Path) -> bool {
     p.file_name().and_then(|n| n.to_str()).and_then(fdl_core::shown::kind_of_name).is_some_and(|(kind, markdown)| kind.is_doc() && markdown)
 }
@@ -40,7 +40,7 @@ fn pick(cx: &mut App) -> impl std::future::Future<Output = Option<Vec<PathBuf>>>
 }
 
 impl Workspace {
-    /// 打开文件…: pick Markdown files and open them in place.
+    ///: pick Markdown files and open them in place.
     pub fn open_file_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.row_menu = None;
         let paths = pick(cx);
@@ -77,7 +77,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// An attachment Quiet edits (`opens_here`): opened where it is like 打开文件…, in a new tab
+    /// An attachment Quiet edits (`opens_here`): opened where it is like, in a new tab
     /// here, or the tab already showing it brought forward.
     pub(crate) fn open_attachment(&mut self, path: &std::path::Path, window: &mut Window, cx: &mut Context<Self>) {
         if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf")) && path.fs_is_file() {
@@ -126,7 +126,7 @@ impl Workspace {
                 // By id, which is unique across the top-level folders (W14).
                 if !self.entries.iter().any(|e| e.id == doc && e.meta.folder.is_none()) { return missing(self, tr("找不到这篇文档：它可能已被移走或删除，或者所在的文件夹不在侧栏里", "Document not found: it may have been moved or deleted, or its folder isn't in the sidebar"), cx) }
                 if !self.try_open(&doc, window, cx) { return }
-                // 评论's 复制链接: the thread picked in the pane, or 历史评论 opened on a solved one
+                //'s: the thread picked in the pane, oropened on a solved one
                 if let Some(c) = comment {
                     let found = self.editor.clone().is_some_and(|ed| ed.update(cx, |e, cx| e.show_comment_link(&c, cx)));
                     if !found { missing(self, tr("已打开文档，但找不到那条评论：它可能已被删除", "Opened the document, but the comment wasn't found: it may have been deleted"), cx) }
@@ -160,7 +160,7 @@ impl Workspace {
             // A connection link (a QR code scanned): Settings › Sync asks before connecting.
             Ok(Target::Sync { connect }) => {
                 if let Some(link) = connect { crate::cloud::Cloud::offer(&link, cx) }
-                // A phone signed out asks on its sign-in screen; signed in (or on a computer), on 设置 › 同步.
+                // A phone signed out asks on its sign-in screen; signed in (or on a computer), on›.
                 let signed_in = matches!(crate::cloud::Cloud::status(cx).account, fdl_core::remote::cloud::status::AccountState::SignedIn { .. });
                 if !crate::cloud::sync_first() || signed_in { self.open_settings(crate::settings::Page::Sync, cx) }
             }
@@ -169,7 +169,7 @@ impl Workspace {
         }
     }
 
-    /// An item of the Home Screen's long-press menu: 新建文档 opens a new document where 新建
+    /// An item of the Home Screen's long-press menu:opens a new document where
     /// (⌘N) puts it, its title taking the keyboard. Nothing without a folder to write in (a
     /// phone not signed in shows the sign-in page).
     fn home_shortcut(&mut self, kind: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -178,8 +178,8 @@ impl Workspace {
         window.request_virtual_keyboard();
     }
 
-    /// The file of a page in `vault` whose 属性 aliases include `name` (Obsidian's
-    /// `[[别名]]` with no file of that name), letter case aside; the shortest path first.
+    /// The file of a page in `vault` whosealiases include `name` (Obsidian's
+    /// `[]` with no file of that name), letter case aside; the shortest path first.
     pub(crate) fn alias_file(&self, name: &str, vault: &std::path::Path) -> Option<std::path::PathBuf> {
         let name = name.trim().to_lowercase();
         if name.is_empty() { return None }
@@ -188,7 +188,7 @@ impl Workspace {
             .min_by_key(|p| (p.components().count(), p.as_os_str().len()))
     }
 
-    /// A relative link (`[周报](../工作/周报.md)`, `[报告](附件/报告.pdf)`,
+    /// A relative link (`(..//.md)`, `/.pdf)`,
     /// `[[page]]`): a document of the library, or a Markdown file, opens
     /// here; any other file opens in its app, a folder in the system's file
     /// manager, and a file that would run a program asks first (`external_link`).

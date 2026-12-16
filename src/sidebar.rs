@@ -24,7 +24,7 @@ const fn row_menu_height(items: usize, dividers: usize) -> f32 {
 }
 
 /// Sidebar geometry (measured from the window edge), shared by the
-/// document sidebar and 设置's: selection pills start 14pt in, every row is
+/// document sidebar and's: selection pills start 14pt in, every row is
 /// 30pt with radius 9, `ROW_GAP` (1) apart, glyphs (18pt) centre at 37pt and
 /// labels start at 54pt; groups are 16pt apart, a section header is 34pt
 /// (6 above its 28pt label).
@@ -58,10 +58,10 @@ pub(crate) const TOP_GAP: f32 = 12.;
 pub(crate) const LIST_LIFT: f32 = 4.;
 pub(crate) const SECTION_H: f32 = 34.;
 pub(crate) const SECTION_TOP: f32 = 6.;
-/// 我的文档's heading is a row like the others: a `ROW_H` wash, `ROW_GAP` above the first row.
+///'s heading is a row like the others: a `ROW_H` wash, `ROW_GAP` above the first row.
 pub(crate) const LIBRARY_H: f32 = SECTION_TOP + ROW_H + ROW_GAP;
 
-/// 批量操作 caps at 50 pages.
+///caps at 50 pages.
 pub(crate) const BATCH_LIMIT: usize = 50;
 
 /// The footer row: like a row of the list (same pill, glyph and label columns) under
@@ -87,8 +87,8 @@ pub(crate) fn footer_row(id: &'static str, glyph: &'static str, label: &'static 
 
 impl Workspace {
     /// The web client's footer row (cloud-sync.md §12), shadcn's NavUser (sidebar-07): the avatar,
-    /// the name over the email and ChevronsUpDown, opening a menu with 设置, 账号 and 退出登录;
-    /// signed out, one 登录 row, which goes to Google.
+    /// the name over the email and ChevronsUpDown, opening a menu with,and;
+    /// signed out, onerow, which goes to Google.
     fn account_row(&self, cx: &mut Context<Self>) -> Stateful<Div> {
         use fdl_core::remote::cloud::status::AccountState;
         let who = match &crate::cloud::Cloud::status(cx).account {
@@ -110,13 +110,13 @@ impl Workspace {
                     // closes it rather than reopening it. Where it opens comes from the row (`account_menu`).
                     .on_mouse_down(MouseButton::Left, cx.listener(move |w, _: &MouseDownEvent, _, cx| { cx.stop_propagation(); w.account_menu = if open { None } else { lookup.borrow().get(ACCOUNT_SLOT).copied() }; cx.notify(); }))
             }
-            // One action, as ChatGPT's or Linear's signed-out sidebars: the whole row is 登录, the
+            // One action, as ChatGPT's or Linear's signed-out sidebars: the whole row is, the
             // person in the avatar's place, so nothing moves when it turns into the account.
             None => row.h(px(ACCOUNT_H)).gap(px(ACCOUNT_GAP)).line_height(px(18.))
                 .child(div().size(px(ACCOUNT_AVATAR)).flex_none().flex().items_center().justify_center().child(icon("ft-person", ROW_ICON, Theme::icon())))
                 .child(div().flex_1().min_w_0().truncate().font_weight(FontWeight::MEDIUM).child(crate::settings::tr("登录", "Sign in")))
-                // In a browser, the ways to sign in (设置 › 同步) rather than Google at once: where
-                // accounts.google.com doesn't load (mainland China), 用邮箱登录 is right there.
+                // In a browser, the ways to sign in› rather than Google at once: where
+                // accounts.google.com doesn't load (mainland China),is right there.
                 .on_click(cx.listener(|w, _, _, cx| if crate::cloud::web_client() { w.open_settings(crate::settings::Page::Sync, cx); cx.notify() } else { crate::cloud::Cloud::sign_in(cx) })),
         }
     }
@@ -152,7 +152,7 @@ const ACCOUNT_AVATAR: f32 = 28.;
 /// The account menu's label: a 32 avatar, py-1.5 round it.
 const ACCOUNT_LABEL_H: f32 = 44.;
 /// Where the avatar starts and the room after it. Touch: centred on the rows' icon column (16 in)
-/// and the name on their label column (35 in), as 设置 sits right above it there.
+/// and the name on their label column (35 in), assits right above it there.
 const ACCOUNT_LEFT: f32 = if crate::design::touch() { 16. - ACCOUNT_AVATAR / 2. } else { 6. };
 const ACCOUNT_GAP: f32 = if crate::design::touch() { 35. - ACCOUNT_LEFT - ACCOUNT_AVATAR } else { 8. };
 const ACCOUNT_SLOT: &str = "account-row";
@@ -184,14 +184,14 @@ pub(crate) enum Check {
     On,
 }
 
-/// The batch checkbox: `design::Checkbox`, with 部分选中 as its indeterminate state.
+/// The batch checkbox: `design::Checkbox`, withas its indeterminate state.
 pub(crate) fn checkbox(state: Check, disabled: bool) -> crate::design::Checkbox {
     crate::design::Checkbox::new(state == Check::On).partial(state == Check::Partial).disabled(disabled)
 }
 
 impl Workspace {
     /// The sidebar shown or hidden by hand: new main windows open as it was left (#510). A window
-    /// too narrow for it, 专注模式 and a rename revealing a row change it for the moment only.
+    /// too narrow for it,and a rename revealing a row change it for the moment only.
     pub(crate) fn set_sidebar(&mut self, open: bool, cx: &mut Context<Self>) {
         self.begin_slide(open);
         self.sidebar_open = open;
@@ -263,13 +263,13 @@ impl Workspace {
     }
 
     /// The window's header over the sidebar (macOS Notes): clear of the traffic lights, then
-    /// room to drag the window by, and at the sidebar's right end `first` (添加文件夹; 设置's and
-    /// 回收站's 返回) and the toggle that hides the sidebar, HEADER_ACTIONS_GAP apart like a folder
+    /// room to drag the window by, and at the sidebar's right end `first`;'s and
+    ///'s and the toggle that hides the sidebar, HEADER_ACTIONS_GAP apart like a folder
     /// page's header buttons. The toggle sits in the same spot in every sidebar; hidden, it waits
     /// by the traffic lights.
     /// Windows and Linux have no traffic lights (their caption buttons are at the right): the
     /// toggle starts the row at the window's left padding, where it also waits with the sidebar
-    /// hidden, 添加文件夹 after it, the 更新 pill after that. A phone's drawer has no `first`.
+    /// hidden,after it, thepill after that. A phone's drawer has no `first`.
     pub(crate) fn sidebar_header(&self, first: Option<impl IntoElement>, cx: &mut Context<Self>) -> Div {
         let toggle = crate::ui::header_icon("collapse-sidebar", toggle_glyph(true))
             .tip(crate::settings::tr("收起侧栏", "Hide sidebar"), Some(crate::shortcuts::hint("workspace::ToggleSidebar", "⌘ + ⌥ + B")))
@@ -307,17 +307,17 @@ impl Workspace {
         // Not in a phone's drawer: folders aren't added there.
         let add = (!self.drawer(window) && !crate::cloud::sync_first()).then(|| crate::ui::header_icon("section-add", "folder-plus").tip(if cfg!(target_family = "wasm") { crate::settings::tr("新建文件夹", "New Folder") } else { crate::settings::tr("添加文件夹", "Add Folder") }, Some(crate::shortcuts::hint("workspace::OpenFolder", "⌘ + ⇧ + O")))
             .on_click(cx.listener(|w, _: &ClickEvent, window, cx| w.open_folder_dialog(window, cx))));
-        // 排序 has no button here: the top-level folders follow the folder pages' 显示 › 排序 (one setting).
+        //has no button here: the top-level folders follow the folder pages'›(one setting).
         let header = self.sidebar_header(add, cx);
 
         let nav = div().flex_none();
 
-        // 置顶 and 我的文档's heading stand still above the list, as 我的文档's own header (the
+        //and's heading stand still above the list, as's own header (the
         // maintainer, 2026-11-25): the rows scroll under it, and so does the scrollbar's track.
         let mut fixed = div().flex_none().flex().flex_col().px(px(SB_X));
         let mut list = div().flex().flex_col().px(px(SB_X)).pb(px(8.));
-        // Pinned docs are shortcuts: they stay in 我的文档 too.
-        // 置顶 has an order of its own, dragged by hand (`fdl_core::pins`, `pin_drag`), whatever
+        // Pinned docs are shortcuts: they stay intoo.
+        //has an order of its own, dragged by hand (`fdl_core::pins`, `pin_drag`), whatever
         // the lists below are sorted by. Only the pinned are sorted: copying and sorting every
         // entry each frame cost 3 ms in a big library.
         let pinned: Vec<Entry> = fdl_core::pins::sorted(self.entries.iter()).into_iter().cloned().collect();
@@ -343,14 +343,14 @@ impl Workspace {
             }
             fixed = fixed.child(div().h(px(GROUP_GAP - SECTION_TOP)));
         }
-        // Every top-level folder a group heading under 我的文档; none: a way to open one.
+        // Every top-level folder a group heading under; none: a way to open one.
         // of the tree there; none, a way to open one.
         let tops = self.store.shown_tops();
         if tops.is_empty() {
             list = list.child(self.empty_sidebar(cx));
         } else {
-            // No 我的文档 heading: the first folder's heading is the sidebar's first row, right under
-            // the window's header where 我的文档's was. 批量操作's 已选 N 项 takes the top.
+            // Noheading: the first folder's heading is the sidebar's first row, right under
+            // the window's header where's was.'sNtakes the top.
             let first = pinned.is_empty();
             let in_batch = self.batch.is_some();
             if in_batch { fixed = fixed.child(div().when(first, |d| d.mt(px(-SECTION_TOP))).child(self.section(1, crate::settings::text("我的文档"), cx))); }
@@ -361,20 +361,20 @@ impl Workspace {
         if load.loading() { list = div().flex().flex_col().px(px(SB_X)).pb(px(8.)).child(crate::loading::sidebar_rows(load, crate::loading::t(cx))); }
         // The sidebar sits on the window's glass: nothing can cover the rows, so they fade in as the grey ones fade out.
         else if load.moving() { list = div().relative().child(list.opacity(1. - load.cover())).child(crate::loading::sidebar_rows(load, crate::loading::t(cx)).absolute().top_0().left(px(SB_X)).right(px(SB_X))); }
-        // The footer holds one row: 设置 (存储管理 and 回收站 live in 设置).
-        // The 批量操作 toolbar: ghost icon buttons.
+        // The footer holds one row:andlive in.
+        // Thetoolbar: ghost icon buttons.
         let footer_btn = |id: &'static str, name: &'static str, tip: &'static str, enabled: bool, on: bool| {
             Button::ghost(id).w(px(36.)).h(px(32.)).icon(if on { format!("{name}-filled") } else { name.to_string() }).selected(on).disabled(!enabled).tip(tip, None)
         };
         let some = self.batch.as_ref().is_some_and(|b| !b.is_empty());
-        // The web client and iOS: who is signed in, shadcn's NavUser, 设置 in its menu (`account_row`).
+        // The web client and iOS: who is signed in, shadcn's NavUser,in its menu (`account_row`).
         let nav_user = crate::cloud::web_client() || crate::cloud::sync_first();
-        // 设置; in 设置 the same row reads 返回 (`settings.rs`), so one spot toggles.
+        //; inthe same row reads(`settings.rs`), so one spot toggles.
         let footer = div()
             .flex_none()
             .flex()
             .flex_col()
-            // A phone's drawer has 设置 over who is signed in too: one tap rather than two through the menu
+            // A phone's drawer hasover who is signed in too: one tap rather than two through the menu
             // (#624). The two are rows of one list, as close as the tree's, down by the screen's end.
             .when(self.batch.is_none() && cfg!(mobile), |d| {
                 d.child(div().pt(px(6.)).pb(px(footer_pad(f32::from(window.insets().safe_area.bottom)))).px(px(SB_X)).flex().flex_col().gap(px(ROW_GAP))
@@ -392,9 +392,9 @@ impl Workspace {
                             .on_click(cx.listener(|w, _, _, cx| w.show_view(View::Settings, cx)))),
                 ))
             })
-            // The web client: who is signed in (设置 is in their menu), or 登录.
+            // The web client: who is signed inis in their menu), or.
             .when(self.batch.is_none() && nav_user && !cfg!(mobile), |d| d.child(footer_slot(self.account_row(cx))).children(self.account_menu(cx)))
-            // 批量操作 toolbar: 创建副本 | 移动到 | 删除, minus the cloud ones.
+            //toolbar:||, minus the cloud ones.
             .when(self.batch.is_some(), |d| {
                 d.child(
                     div().h(px(46.)).mx(px(SB_X + 6. + 10. - 18.)).flex().items_center().gap(px(4.))
@@ -495,7 +495,7 @@ impl Workspace {
     }
 
     /// Section header: the title folds the list (an arrow appears on hover);
-    /// 我的文档's is a row that opens its page, with 批量操作 and "+" on the
+    ///'s is a row that opens its page, withand "+" on the
     /// right, laid out so the last one lines up with the rows' "…".
     fn section(&self, idx: usize, title: impl AsRef<str>, cx: &mut Context<Self>) -> Div {
         let title = crate::settings::label(title);
@@ -505,7 +505,7 @@ impl Workspace {
         let row = div().h(px(if idx == 1 { LIBRARY_H } else { SECTION_H })).pl(px(4.)).pt(px(SECTION_TOP)).flex().items_center().group(group.clone());
         if let (1, Some(sel)) = (idx, self.batch.as_ref()) {
             let n = sel.len();
-            // the tree's rows, in its order: a folder's 正文 is its row, a 本机文件 is not in it
+            // the tree's rows, in its order: a folder'sis its row, ais not in it
             let scope: Vec<String> = crate::tree::Tree::new(&self.entries).rows(|_| true).into_iter().filter(|(e, _)| self.in_batch_scope(&e.id)).take(BATCH_LIMIT).map(|(e, _)| e.id.clone()).collect();
             let all = n > 0 && n >= scope.len();
             return row
@@ -563,9 +563,9 @@ impl Workspace {
         )
     }
 
-    /// Check or uncheck a 我的文档 row (entering 批量操作 if needed); false
+    /// Check or uncheck arow (enteringif needed); false
     /// when the 50-page limit blocks it.
-    /// A row 批量管理 can check: not a heading, and in the top-level folder it was entered from.
+    /// A rowcan check: not a heading, and in the top-level folder it was entered from.
     pub(crate) fn in_batch_scope(&self, id: &str) -> bool {
         if crate::shared_store::top_of_row(id).is_some() { return false; }
         if self.batch.is_none() { return true; }
@@ -592,7 +592,7 @@ impl Workspace {
         self.entries.iter().filter(|e| sel.contains(&e.id)).map(|e| e.id.clone()).collect()
     }
 
-    /// 批量创建副本: a "… 副本" of each checked row, folders with everything in them; leaves 批量操作.
+    ///: a "…" of each checked row, folders with everything in them; leaves.
     pub(crate) fn batch_copy(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let ids = self.checked();
         if !ids.is_empty() { self.copy_docs(&ids, false, crate::settings::tr("批量创建副本", "Duplicate selection"), window, cx); }
@@ -631,8 +631,8 @@ impl Workspace {
                         return;
                     }
                     w.row_menu = None;
-                    // In 批量操作 a click checks the row; Shift-click enters it.
-                    // A checked row pressed in 批量操作 is dragged with the other checked ones (手动排序);
+                    // Ina click checks the row; Shift-click enters it.
+                    // A checked row pressed inis dragged with the other checked ones;
                     // let go where it was, it is unchecked (`sidebar_click`).
                     if in_lib && !ev.modifiers.shift && w.batch.as_ref().is_some_and(|b| b.contains(&id)) {
                         w.folder_drag.batch_press = true;
@@ -646,7 +646,7 @@ impl Workspace {
                     }
                     w.folder_drag.tab_press = ev.modifiers.secondary(cx);
                     if in_lib { w.arm_folder_drag(&id, ev.position, cx); }
-                    // A 置顶 row opens when let go without moving, else it is dragged (`pin_drag`).
+                    // Arow opens when let go without moving, else it is dragged (`pin_drag`).
                     else if pinned { w.arm_pin_drag(&id, ev.position, cx); }
                 }),
             )
@@ -676,7 +676,7 @@ impl Workspace {
         let from = format!("sidebar:{slot}");
         let open = self.row_menu.as_ref().is_some_and(|m| m.id == e.id && m.from.as_ref() == Some(&from));
         let (kid, kslot, klookup, kfrom) = (id.clone(), slot.clone(), self.more_bounds.clone(), from.clone());
-        // 我的文档 rows fade their buttons in with the hover wash.
+        //rows fade their buttons in with the hover wash.
         let reveal = (key == "doc").then(|| self.folder_drag.reveal(&e.id));
         Button::ghost(SharedString::from(format!("more-{slot}")))
             .sized(ButtonSize::Xs)
@@ -714,8 +714,8 @@ impl Workspace {
             })))
     }
 
-    /// Creation inside a folder: "+" opens the same 新建 menu as 我的文档's, hung
-    /// from the button; 文件夹 is its last entry, so a folder needs no own button.
+    /// Creation inside a folder: "+" opens the samemenu as's, hung
+    /// from the button;is its last entry, so a folder needs no own button.
     fn add_button(&self, e: &Entry, key: &str, cx: &mut Context<Self>) -> Button {
         let id = e.id.clone();
         let slot = format!("add-{key}-{}", e.id);
@@ -742,10 +742,10 @@ impl Workspace {
 
     pub(crate) fn doc_row(&self, e: &Entry, key: &str, depth: usize, _kids: bool, cx: &mut Context<Self>) -> impl IntoElement {
         let drop_target = self.folder_drop_target(&e.id);
-        // 我的文档 rows float their buttons over the row's right end instead of reserving
+        //rows float their buttons over the row's right end instead of reserving
         // the room: at rest the name runs to the edge, and it gives way as they fade in.
-        // A folder with a 正文 is that document with child pages (#357): a page's face and buttons.
-        // A document row has no "+": 新建子文档 is only in its "…" menu, so child pages stay a
+        // A folder with ais that document with child pages (#357): a page's face and buttons.
+        // A document row has no "+":is only in its "…" menu, so child pages stay a
         // side feature rather than the habit for making pages.
         let note = e.note.as_deref();
         let folder = e.meta.folder.is_some() && note.is_none();
@@ -770,7 +770,7 @@ impl Workspace {
             // The field opens with the text exactly where the name was (2 + 1 + 6 = the
             // label's 9): a white well with a thin edge, wrapped in a soft focus ring.
             // The ring is its own 3px band, not a box-shadow, so its corner is drawn at
-            // the well's radius + 3 — inner 圆角 + padding = outer 圆角, corners parallel.
+            // the well's radius + 3 — inner+ padding = outer, corners parallel.
             // Both layers overflow without taking layout space, and fade in together.
             Some(field) => {
                 let a = self.folder_drag.rename_in(&e.id);
@@ -816,7 +816,7 @@ impl Workspace {
                 .into_any_element(),
         };
         // A group heading stands out to the left of its rows (Codex's Projects): its name starts
-        // where 我的文档's does, left of every row's icon, with a small chevron right after it
+        // where's does, left of every row's icon, with a small chevron right after it
         // that only folds (the name opens the folder's page).
         if heading && crate::cloud::Cloud::is_fake(cx) { crate::cloud::Cloud::lend_fake(&self.store.top_folders(), cx) }
         let title = if heading && self.rename.as_ref().is_none_or(|r| r.id != e.id) {
@@ -849,13 +849,13 @@ impl Workspace {
                 .into_any_element()
         } else { title };
         let renaming = self.rename.as_ref().is_some_and(|r| r.id == e.id);
-        // 批量操作: 我的文档 rows get a checkbox and lose "…"; checked rows are tinted.
+        //:rows get a checkbox and lose "…"; checked rows are tinted.
         let batch = self.batch.as_ref().filter(|_| key == "doc" && self.in_batch_scope(&e.id));
         let checked = batch.is_some_and(|b| b.contains(&e.id));
         let blocked = batch.is_some_and(|b| !checked && b.len() >= BATCH_LIMIT);
-        // Touch: a long press lifts a 我的文档 row, as a press and a move does with the mouse.
+        // Touch: a long press lifts arow, as a press and a move does with the mouse.
         let hold = (key == "doc" && batch.is_none() && !renaming).then(|| self.sidebar_row_hold(&e.id, cx));
-        // Touch: pulled left, the row gives up its right end to 置顶 / 删除 (glyphs alone), its icon
+        // Touch: pulled left, the row gives up its right end to/(glyphs alone), its icon
         // and name staying where they are, as a list's row does (`phone.rs`).
         let swipe = (touch && hold.is_some()).then(|| self.drawer_row_swipe(&e.id, cx));
         let strip = (pulled > 0.).then(|| self.swipe_strip(e, pulled, cx));
@@ -872,7 +872,7 @@ impl Workspace {
             .children(crate::devtools::row_probe(display_title(&e.title)))
             .flex()
             .items_center()
-            // In 我的文档 the selection pill and the hover wash are drawn under the row (`sidebar_drag.rs`).
+            // Inthe selection pill and the hover wash are drawn under the row (`sidebar_drag.rs`).
             .when(checked || (selected && key != "doc"), |d| d.bg(Theme::sidebar_selected()))
             .when(!selected && !checked && !drop_target && key != "doc", |d| d.hover(|s| s.bg(Theme::sidebar_hover())))
             .pl(px(6. + INDENT * depth as f32))
@@ -930,7 +930,7 @@ impl Workspace {
                 })
             }))
             .child(title)
-            // edits from another device wait for a pick here (设置 › 同步 › 待确认的改动): the sync status's warning dot
+            // edits from another device wait for a pick here››: the sync status's warning dot
             // on the folders on the way too, and the top-level folder's heading, so one deep in a folded folder shows
             .children((crate::cloud::Cloud::any_conflict(cx) && if heading { crate::shared_store::top_of_row(&e.id).and_then(|k| self.store.top_path(k)).is_some_and(|d| crate::cloud::Cloud::conflict_under(&d, cx)) }
                     else if folder { self.store.folder_dir(Some(&e.id)).is_some_and(|d| crate::cloud::Cloud::conflict_under(&d, cx)) }
@@ -938,8 +938,8 @@ impl Workspace {
                 .then(|| div().id(SharedString::from(format!("conflict-dot-{}", e.id))).flex_none().mr(px(10. + give)).flex().items_center()
                     .tip(crate::settings::tr("有改动待确认", "Edits to review"), None)
                     .child(crate::design::StatusDot::new().color(crate::design::color::warning()))))
-            // A folder's "…" and "+" sit in the same columns as the header's 批量操作
-            // and 新建: "…" manages the folder, "+" makes things in it (文件夹 is the
+            // A folder's "…" and "+" sit in the same columns as the header's
+            // and: "…" manages the folder, "+" makes things in itis the
             // menu's last entry, so a separate new-folder button would be a third entry).
             .when(float, |d| {
                 let end = div().absolute().top_0().bottom_0().right_0().flex().items_center().children(cloud);
@@ -956,18 +956,18 @@ impl Workspace {
         let Some(m) = self.row_menu.clone() else { return vec![] };
         if let Some(key) = crate::shared_store::top_of_row(&m.id).map(str::to_string) { return self.top_row_menu(&key, m, cx); }
         if !m.batch && self.entries.iter().any(|e| e.id == m.id && e.meta.folder.is_some() && e.note.is_none()) { return self.folder_row_menu(m, cx); }
-        // A document with children (a folder with a 正文, #357): the document's menu, its
-        // file for what concerns the page, the folder for 移动到, 重命名 and 删除.
+        // A document with children (a folder with a, #357): the document's menu, its
+        // file for what concerns the page, the folder for,and.
         let doc = self.note_or(&m.id);
-        // iOS offers no 新建子文档: child pages are kept low-key, for Feishu's documents (#357)
+        // iOS offers no: child pages are kept low-key, for Feishu's documents (#357)
         let child = !m.batch && !cfg!(mobile) && self.takes_children(&m.id);
         let Some((pinned, kind, markdown, html)) = self.entries.iter().find(|e| e.id == doc).map(|e| (e.meta.pinned, e.meta.kind, e.meta.markdown, e.meta.html())) else { return vec![] };
-        // 转换为 Markdown / 转换为 Quiet 文档: documents only, not a 画板, a 数据表, a folder's 正文 or an HTML page.
+        //Markdown /Quiet: documents only, not a, a, a folder'sor an HTML page.
         let convertible = !m.batch && kind.is_doc() && !html && doc == m.id;
         let item = |id: &'static str, ic: &'static str, label: &'static str| MenuItem::new(id).icon(ic).label(crate::settings::label(label));
         let divider = MenuSeparator::new;
         if m.batch {
-            // Right-click in 批量操作: the batch menu minus 添加快捷方式到, 转移所有权.
+            // Right-click in: the batch menu minus,.
             let n = self.batch.as_ref().map_or(0, |b| b.len());
             let menu = Popover::new("batch-menu")
                 .menu()
@@ -989,7 +989,7 @@ impl Workspace {
                     .into_any_element(),
             ];
         }
-        // Hovering 下载 opens its submenu; hovering any other item closes it.
+        // Hoveringopens its submenu; hovering any other item closes it.
         let set_sub = |open: bool| {
             crate::design::sub_hover(cx.listener(move |w: &mut Workspace, hovered: &bool, _, cx| {
                 if let Some(m) = w.row_menu.as_mut().filter(|m| *hovered && m.sub != open) {
@@ -1005,8 +1005,8 @@ impl Workspace {
         let sub_doc = m.id.clone();
         let conv = doc.clone();
         let sub_bounds = self.row_sub_bounds.clone();
-        // The row menu leaves out the cloud entries 在新标签页打开, 分享,
-        // 复制链接, 添加快捷方式到, 转移所有权, 设置密级.
+        // The row menu leaves out the cloud entries,,
+        //,,,.
         let menu = Popover::new("row-menu")
             .menu()
             .w(px(ROW_MENU_W))
@@ -1049,7 +1049,7 @@ impl Workspace {
                     .on_click(cx.listener(move |w, _, window, cx| w.open_move(vec![mv.clone()], window, cx))),
             )
             .when(crate::local_folders::can_reveal(), |d| d.child(
-                // the file (or folder) picked out in Finder, as a 本机文件夹's row offers
+                // the file (or folder) picked out in Finder, as a's row offers
                 item("rm-reveal", "folder", crate::local_folders::show_in_files())
                     .on_hover(set_sub(false))
                     .on_click(cx.listener(move |w, _, _, cx| {
@@ -1058,7 +1058,7 @@ impl Workspace {
                         cx.notify();
                     })),
             ))
-            // 复制路径, 复制相对路径 (#549): the file an AI tool opens
+            //,(#549): the file an AI tool opens
             .children(crate::copy_path::items(&m.id, true, cx).into_iter().map(|i| i.on_hover(set_sub(false))))
             .child(
                 item("rm-pin", if pinned { "pin-off" } else { "pin" }, if pinned { crate::settings::text("从“置顶”移除") } else { crate::settings::text("添加到“置顶”") })
@@ -1105,7 +1105,7 @@ impl Workspace {
         // room below). From a right-click: at the pointer.
         let (origin, corner) = (m.pos, m.corner);
         // capped to the room there (`room`), scrolled under the shared scrollbar: the submenu levels
-        // with 下载 where it is now
+        // withwhere it is now
         let room = crate::design::room(origin, corner);
         let scrolled = window.use_keyed_state("row-menu-scroll", cx, |_, _| ScrollHandle::new()).read(cx).clone();
         let menu_top = match corner {

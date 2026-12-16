@@ -1,4 +1,4 @@
-//! The header's 编辑 / 阅读 mode switch, the 快捷键 drawer (⌘ + /) and the
+//! The header's/mode switch, thedrawer (⌘ + /) and the
 //! "?" help button at the bottom right of the page that opens it.
 
 use crate::app::Workspace;
@@ -22,11 +22,11 @@ pub fn bind_keys(cx: &mut App) {
 /// `MENU_RIGHT` from the window's).
 const DRAWER_W: f32 = 314.;
 
-/// 快捷键 rows: icon, description, keys; `None` separates groups.
+///rows: icon, description, keys; `None` separates groups.
 type Row = Option<(&'static str, &'static str, &'static str)>;
 
 const STANDARD: &[Row] = &[
-    // 复制, 剪切, 粘贴 and 全选 are the live rows above (with the user's keys), not repeated here.
+    //,,andare the live rows above (with the user's keys), not repeated here.
     Some(("keyboard", "阅读模式切回编辑", "E")), Some(("keyboard", "逐字扩选", "⇧← / ⇧→")), Some(("keyboard", "逐行扩选", "⇧↑ / ⇧↓")),
     Some(("keyboard", "选到行首 / 行尾", "⌘⇧← / ⌘⇧→")), Some(("keyboard", "选到文档开头 / 结尾", "⌘⇧↑ / ⌘⇧↓")),
 ];
@@ -51,7 +51,7 @@ const MARKDOWN: &[Row] = &[
     Some(("divider", "分隔线", "--- 或 ***")),
 ];
 
-/// Vim 编辑模式's keys (shown while it is on): (中文, English, keys); `None` separates groups.
+/// Vim's keys (shown while it is on):, English, keys); `None` separates groups.
 /// ⌃ reads as Ctrl off the Mac (`shortcuts::keys`).
 const VIM: &[Option<(&str, &str, &str)>] = &[
     Some(("回到普通模式", "Back to Normal mode", "Esc / ⌃[")),
@@ -111,8 +111,8 @@ fn row(title: impl Into<SharedString>, glyph: Option<&'static str>, keys: AnyEle
         .into_any_element()
 }
 
-/// A sequence (`# 空格`, `- 空格 或 * 空格`, `⌘C / ⌘X / ⌘V`): each way to type it a `Kbd`, the
-/// language's "or" (as the translated string has it) or the / between. The 键盘快捷键 rows
+/// A sequence (`#`, `-*`, `⌘C / ⌘X / ⌘V`): each way to type it a `Kbd`, the
+/// language's "or" (as the translated string has it) or the / between. Therows
 /// go without the keyboard glyph, as the ones above them.
 fn seq(keys: &'static str) -> AnyElement {
     const OR: &[&str] = &[" / ", " 或 ", " or ", " o ", " ou ", " または ", " 또는 ", " veya ", " أو "];
@@ -138,7 +138,7 @@ fn section(title: &'static str) -> Div {
 }
 
 impl Workspace {
-    /// The open document is in 阅读模式.
+    /// The open document is in.
     pub fn reading(&self) -> bool {
         self.current.as_ref().and_then(|id| self.entries.iter().find(|e| &e.id == id)).is_some_and(|e| e.meta.reading || e.meta.html())
     }
@@ -205,7 +205,7 @@ impl Workspace {
         Some(deferred(anchored().anchor(corner).position(pos).snap_to_window_with_margin(crate::design::menu::margin()).child(menu.fit(crate::design::room(pos, corner)))).with_priority(2).into_any_element())
     }
 
-    /// The 快捷键 drawer to the right of the page, below the top bar: shadcn's `Sheet` (side
+    /// Thedrawer to the right of the page, below the top bar: shadcn's `Sheet` (side
     /// right) — `background`, a `border` on its open side, the title in `font-semibold` beside a
     /// ghost ✕, then the keys in labelled groups split by a `Separator`.
     pub(crate) fn render_shortcuts(&self, cx: &mut Context<Self>) -> Option<AnyElement> {

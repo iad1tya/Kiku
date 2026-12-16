@@ -98,7 +98,7 @@ fn web_page(s: &str) -> Option<String> {
 /// back here and as HTML for Word, browsers and online documents (Feishu
 /// pastes the HTML): CF_HTML on Windows, a page elsewhere (`public.html`,
 /// `text/html`). A copy of pictures alone is the picture itself instead of
-/// HTML: chat inputs (豆包, WorkBuddy) paste images, not HTML, and Feishu's
+/// HTML: chat inputs, WorkBuddy) paste images, not HTML, and Feishu's
 /// chat input takes an HTML picture as nothing. Not with text: WeChat would
 /// send the picture and drop the text.
 pub fn copied(text: String, xml: String, blocks: &[fdl_core::model::Block]) -> gpui::ClipboardItem {

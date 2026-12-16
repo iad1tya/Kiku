@@ -3,16 +3,16 @@
 //! `dropdownMenu/*` @ 3a317b5: the hamburger (`.main-menu-trigger`, a ghost
 //! button on a one-item `design::Toolbar`) opens a menu in the app's look
 //! (`design::Popover`, `MenuItem`: icon, text, shortcut) 4 under it. The
-//! default items we support: 打开…, 另存为… and 导出图片… (`chrome::export`), 命令面板,
-//! 在画布上查找, 帮助 and 重置画布 (with its confirm dialog),
-//! 偏好设置 (`DefaultItems.Preferences`, a submenu), the theme
-//! (`ToggleTheme`: the app's 外观) and the canvas background
+//! default items we support:,and(`chrome::export`),,
+//!,and(with its confirm dialog),
+//!(`DefaultItems.Preferences`, a submenu), the theme
+//! (`ToggleTheme`: the app's and the canvas background
 //! (`ChangeCanvasBackground`), in `AppMainMenu`'s order.
-//! Differs: 另存为… is upstream's `Export` (whose dialog's one offline card
-//! is 保存到本地); no 保存 (⌘S: a board saves as it is edited), socials or
+//! Differs:is upstream's `Export` (whose dialog's one offline card
+//! is; no(⌘S: a board saves as it is edited), socials or
 //! language items (the app's header, above the board, has the way back and
 //! the document menu);
-//! 偏好设置 has no 小地图 (we have no minimap).
+//!has no(we have no minimap).
 //! A keyboard menu (`Popover::keyboard`): its rows by the arrows; the canvas
 //! background's swatches only by the pointer (Tab stays in a keyboard menu).
 
@@ -25,7 +25,7 @@ use crate::board::app_state::{BoxSelectionMode, InputDevice};
 use std::cell::Cell;
 
 thread_local! {
-    /// Where 偏好设置's row and the menu holding it were last painted (the
+    /// Where's row and the menu holding it were last painted (the
     /// submenu levels with the row), and the submenu (a press in it isn't
     /// outside the menu).
     static PREFS_ROW: Cell<Option<(Bounds<Pixels>, Bounds<Pixels>)>> = const { Cell::new(None) };
@@ -80,7 +80,7 @@ pub(crate) fn main_menu(me: &BoardView, window: &mut Window, cx: &mut Context<Bo
             .when(!me.app_state().view_mode_enabled, |d| d.child(dropdown_item("board-mm-open", Some("folder-open"), tr("打开…", "Open"), None, false).on_click(run(BoardAction::LoadScene)).on_hover(hover(Pop::MainMenu))))
             .child(dropdown_item("board-mm-save", Some("export"), tr("另存为…", "Save to..."), Some(shortcut("CtrlOrCmd+Shift+S")), false).on_click(run(BoardAction::SaveToDisk)).on_hover(hover(Pop::MainMenu)))
             .child(dropdown_item("board-mm-export", Some("excalidraw/image"), tr("导出图片…", "Export image..."), Some(shortcut("CtrlOrCmd+Shift+E")), false).on_click(run(BoardAction::ExportImage)).on_hover(hover(Pop::MainMenu)))
-            // `CommandPalette`, `SearchMenu` (before 帮助, as `AppMainMenu`)
+            // `CommandPalette`, `SearchMenu` (before, as `AppMainMenu`)
             .child(dropdown_item("board-mm-palette", None, tr("命令面板", "Command palette"), Some(shortcut("CtrlOrCmd+/")), false).inset().on_hover(hover(Pop::MainMenu))
                 .on_click(cx.listener(|me, _, window, cx| { set_pop(None, cx); super::palette::toggle(me, window, cx) })))
             .child(dropdown_item("board-mm-search", Some("search"), tr("在画布上查找", "Find on canvas"), Some(shortcut("CtrlOrCmd+F")), false).on_hover(hover(Pop::MainMenu))
@@ -95,7 +95,7 @@ pub(crate) fn main_menu(me: &BoardView, window: &mut Window, cx: &mut Context<Bo
                 .child(recorder(|b| { let m = MENU.with(|m| m.get()).unwrap_or(b); PREFS_ROW.with(|r| r.set(Some((b, m)))) }))
                 .opens({ let board = cx.entity().downgrade(); move |_, cx| { let _ = board.update(cx, |_, cx| set_pop(Some(Pop::Preferences), cx)); } })
                 .on_hover(hover(Pop::Preferences)))
-            // `ToggleTheme` (⇧⌥D): the app's 外观; the menu stays open (`preventDefault`)
+            // `ToggleTheme` (⇧⌥D): the app's; the menu stays open (`preventDefault`)
             .child(dropdown_item("board-mm-theme", Some(if dark { "excalidraw/sun" } else { "excalidraw/moon" }), if dark { tr("浅色模式", "Light mode") } else { tr("深色模式", "Dark mode") }, Some(shortcut("Shift+Alt+D")), false)
                 .on_hover(hover(Pop::MainMenu)).on_click(cx.listener(|me, _, window, cx| me.run(BoardAction::ToggleAppearance, window, cx))))
             // `ChangeCanvasBackground`: a label over the picker, in line with the rows' text
@@ -115,10 +115,10 @@ pub(crate) fn main_menu(me: &BoardView, window: &mut Window, cx: &mut Context<Bo
     col
 }
 
-/// `DefaultItems.Preferences`'s submenu in its order: 框选 and 输入设备
+/// `DefaultItems.Preferences`'s submenu in its order:and
 /// (`DropdownMenuItemContentRadio`: a label and its choices on one row),
 /// then the switches (`DropdownMenuItemCheckbox`, ticked while on; a click
-/// leaves the menu open: `preventDefault`). Differs: no 小地图.
+/// leaves the menu open: `preventDefault`). Differs: no.
 fn preferences(me: &BoardView, cx: &mut Context<BoardView>) -> impl IntoElement {
     let a = me.app_state();
     let run = |act: BoardAction| cx.listener(move |me: &mut BoardView, _: &ClickEvent, window, cx| me.run(act.clone(), window, cx));

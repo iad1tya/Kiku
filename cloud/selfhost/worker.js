@@ -4608,7 +4608,7 @@ var Account = class extends DurableObject3 {
    * `release`: what the person let go of (history cleared, a folder deleted for good) goes now,
    * not after the week's grace: objects once reached and reached no more are removed as soon as
    * they are found. A run under way already does it next, right after.
-   * `pending`: what no commit ever reached (未完成的上传: an upload cut short, a first upload that never finished)
+   * `pending`: what no commit ever reached: an upload cut short, a first upload that never finished)
    * goes too, once 10 minutes old, rather than after the week: a folder deleted, or the person asking to clear it.
    */
   async scheduleGc(user, delayMs = 0, dirty = false, release = false, pending = false) {
@@ -4624,7 +4624,7 @@ var Account = class extends DurableObject3 {
     await this.schedule();
   }
   /**
-   * The space said no to an upload: a collection soon (at most hourly), which lets go of 未完成的上传 if they are what
+   * The space said no to an upload: a collection soon (at most hourly), which lets go ofif they are what
    * fills it (jobs.ts, `stuck`) — so an account a cut-short upload filled frees itself as soon as anything tries again.
    */
   async refused(user) {
@@ -5484,7 +5484,7 @@ var Library = class extends DurableObject4 {
     return { head: retained[0] ?? null, retained, recent, seq: left[0]?.seq ?? 0, removed: drop2 };
   }
   /**
-   * 清除历史版本: every commit but the head leaves the log (`before`: only those that came before then, on the
+   *: every commit but the head leaves the log (`before`: only those that came before then, on the
    * server's clock), so only the files those left have are kept (the next collection removes the rest). The
    * seqs removed, and the first seq kept after them, for the history index.
    */
@@ -5517,7 +5517,7 @@ var Library = class extends DurableObject4 {
     await this.ready(lib);
     return history(this.sql, path);
   }
-  /** 云端空间's figures for this folder; for one deleted (`deleted`), no figures for clearing by age. */
+  /**'s figures for this folder; for one deleted (`deleted`), no figures for clearing by age. */
   async space(lib, user, deleted) {
     if (this.gone) return none();
     await this.ready(lib);
@@ -5525,14 +5525,14 @@ var Library = class extends DurableObject4 {
     const t = Date.now();
     return space2(this.sql, deleted ? [] : this.cuts([t - 7 * DAY5, t - 30 * DAY5, t - 90 * DAY5]));
   }
-  /** 云端空间's list of this folder's files, history or duplicates. */
+  /**'s list of this folder's files, history or duplicates. */
   async files(lib, user, q) {
     if (this.gone) return { total: 0, items: [] };
     await this.ready(lib);
     if (!this.owns(user)) return { total: 0, items: [] };
     return files(this.sql, q);
   }
-  /** 清除历史版本 by file: what the collection is to pass over (versions.clearFiles). */
+  /**by file: what the collection is to pass over (versions.clearFiles). */
   async clearFiles(lib, user, b) {
     if (this.gone || !this.owns(user)) return [];
     await this.ready(lib);

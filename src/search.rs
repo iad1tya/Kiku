@@ -1,4 +1,4 @@
-//! 搜索 dialog: a 540-wide white dialog with the input row, 最近浏览 / hit
+//!dialog: a 540-wide white dialog with the input row,/ hit
 //! rows and a gray footer. Each row's extra line is its tags, the folders it is
 //! in and, faint at the right, when it changed. The design's `Dialog` shell,
 //! quiet row fills, monochrome page glyphs.
@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::Arc;
 
-/// How many documents 最近浏览 lists.
+/// How many documentslists.
 const RECENT: usize = 20;
 /// Tags the search shows at most (the most used; while typing, the best matches).
 const TAGS_SHOWN: usize = 12;
@@ -58,18 +58,18 @@ fn find_folded(hay: &str, lower: &str, needle_lower: &str) -> Option<Range<usize
     }
 }
 
-/// The 搜索 toggles at the right of the input row.
+/// Thetoggles at the right of the input row.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct SearchOptions {
-    /// 区分大小写: the query is matched as typed, not lowercased.
+    ///: the query is matched as typed, not lowercased.
     pub case: bool,
-    /// 全词匹配: a match may not run on into the letters or digits around it.
+    ///: a match may not run on into the letters or digits around it.
     pub word: bool,
-    /// 只搜标题: bodies are not searched.
+    ///: bodies are not searched.
     pub title_only: bool,
 }
 
-/// A letter, digit or `_` that 全词匹配 won't cut through. CJK ideographs,
+/// A letter, digit or `_` thatwon't cut through. CJK ideographs,
 /// kana and Hangul are written without spaces, so each stands alone.
 fn wordy(c: char) -> bool {
     (c.is_alphanumeric() || c == '_') && !matches!(c as u32, 0x3040..=0x30ff | 0x3400..=0x4dbf | 0x4e00..=0x9fff | 0xac00..=0xd7a3 | 0xf900..=0xfaff | 0x20000..=0x2fa1f)
@@ -107,20 +107,20 @@ fn find_opt(hay: &str, lower: &str, q: &str, o: SearchOptions, mut from: usize) 
 
 /// The query's terms (#467): words set apart by spaces are each to be found,
 /// anywhere in the document; text written without them (CJK) is one term.
-/// A `key:value` word is not one of them: it narrows by 属性, not by text.
+/// A `key:value` word is not one of them: it narrows by, not by text.
 fn terms(q: &str) -> Vec<&str> {
     let mut ts: Vec<&str> = vec![];
     for t in q.split_whitespace() { if tag_term(t).is_none() && prop_filter(t).is_none() && !ts.contains(&t) { ts.push(t) } }
     ts
 }
 
-/// A term naming a tag (`tag:读书`, `#读书`): the tag. Such terms filter by the
+/// A term naming a tag (`tag:`, `#`): the tag. Such terms filter by the
 /// pages' tags (`Entry::tags`) instead of matching words.
 fn tag_term(t: &str) -> Option<&str> {
     t.strip_prefix("tag:").or_else(|| t.strip_prefix('#')).map(|g| g.trim_start_matches('#')).filter(|g| !g.is_empty())
 }
 
-/// `tags` has `t` (lowercase), or a tag nested under it (`读书/科幻` for `读书`).
+/// `tags` has `t` (lowercase), or a tag nested under it (`/` for ``).
 /// The tag being typed at the end of `raw` (the field's text): its last word after `#` or
 /// `tag:`, maybe empty. None once a space follows it.
 fn tag_prefix(raw: &str) -> Option<&str> {
@@ -158,14 +158,14 @@ fn complete_tag(raw: &str, t: &str) -> String {
     format!("{}tag:{t} ", &raw[..cut])
 }
 
-/// One chip of the 标签 line (#592): the tag it searches for, what it reads (the last part of a
+/// One chip of theline (#592): the tag it searches for, what it reads (the last part of a
 /// nested tag under the one being looked through), how many pages carry it or a tag under it, and
 /// whether tags are nested under it (it then leads on to them).
 #[derive(Clone, Debug, PartialEq)]
 struct TagChip { tag: String, label: String, n: usize, nested: bool }
 
-/// The tags one level under `parent` (`None`: the top level), as chips: `读书/科幻` and `读书/历史/宋`
-/// are `科幻` and `历史` under `读书`, each page counted once however many tags it has there; most
+/// The tags one level under `parent` (`None`: the top level), as chips: `/` and `//`
+/// are `` and `` under ``, each page counted once however many tags it has there; most
 /// pages first. A tag differing only in case is one, written as first seen.
 fn tag_level<'a>(tags: impl Iterator<Item = &'a [String]>, parent: Option<&str>) -> Vec<TagChip> {
     let parent = parent.map(str::to_lowercase);
@@ -191,7 +191,7 @@ fn tag_level<'a>(tags: impl Iterator<Item = &'a [String]>, parent: Option<&str>)
     v
 }
 
-/// The tag the search was narrowed to last (`… tag:读书 `, a space after it): the 标签 line shows
+/// The tag the search was narrowed to last (`… tag:`, a space after it): theline shows
 /// what is nested under it.
 fn last_tag(raw: &str) -> Option<&str> {
     if !raw.ends_with(char::is_whitespace) { return None }
@@ -215,14 +215,14 @@ fn has_tag(tags: &[String], t: &str) -> bool {
 }
 
 thread_local! {
-    /// The 属性 names the library's pages use, lowercased and sorted (`SearchCache::sync`).
+    /// Thenames the library's pages use, lowercased and sorted (`SearchCache::sync`).
     /// Those of the search last run (`SearchCache::rows`; the search runs on the main thread).
     static PROP_KEYS: std::cell::RefCell<std::rc::Rc<Vec<String>>> = std::cell::RefCell::new(Default::default());
 }
 
-/// `word` as a 属性 filter, if it is one: a name some page in the library uses
-/// as a 属性 (whatever its case), a `:`, and a value that is not a URL's
-/// `//rest` — `tags:work/a` and `状态:在读` are filters, while `https://a.b`,
+/// `word` as afilter, if it is one: a name some page in the library uses
+/// as a(whatever its case), a `:`, and a value that is not a URL's
+/// `//rest` — `tags:work/a` and `:` are filters, while `https://a.b`,
 /// `10:30` or `TODO:fix` (no page has a `10` or `todo` property) are text as they were.
 fn prop_filter(word: &str) -> Option<(&str, &str)> {
     let (key, value) = word.split_once(':')?;
@@ -230,13 +230,13 @@ fn prop_filter(word: &str) -> Option<(&str, &str)> {
     PROP_KEYS.with(|k| k.borrow().binary_search(&key.to_lowercase()).is_ok()).then_some((key, value))
 }
 
-/// The 属性 filters of `q`, each key and value lowercased once. A `tag:` word is
+/// Thefilters of `q`, each key and value lowercased once. A `tag:` word is
 /// [`tag_term`]'s, the tag filter, not a property named `tag`.
 fn prop_filters(q: &str) -> Vec<(String, String)> {
     q.split_whitespace().filter(|w| tag_term(w).is_none()).filter_map(prop_filter).map(|(key, value)| (key.to_lowercase(), value.to_lowercase())).collect()
 }
 
-/// A page's 属性 as [`props_match`] reads them: each key and the texts it
+/// A page'sas [`props_match`] reads them: each key and the texts it
 /// holds, lowercased. Parsed once, not on every keystroke (#332).
 fn fold_props(src: &str) -> Vec<(String, Vec<String>)> {
     fdl_core::props::parse(src)
@@ -245,7 +245,7 @@ fn fold_props(src: &str) -> Vec<(String, Vec<String>)> {
         .collect()
 }
 
-/// Whether a page's folded 属性 answer every filter: a key is found whatever
+/// Whether a page's foldedanswer every filter: a key is found whatever
 /// the case it was written in, and the value is part of the property's text or
 /// of one of a list's items.
 fn props_match(fields: &[(String, Vec<String>)], filters: &[(String, String)]) -> bool {
@@ -335,7 +335,7 @@ fn snippet_folded(body: &str, lower: &str, q: &str, o: SearchOptions) -> Option<
     Some((text, hits))
 }
 
-/// [`snippet_folded`]'s text without the hits; none under 只搜标题.
+/// [`snippet_folded`]'s text without the hits; none under.
 fn snippet_text(body: &str, lower: &str, q: &str, o: SearchOptions) -> Option<String> {
     if q.is_empty() || o.title_only {
         return None;
@@ -406,7 +406,7 @@ fn summary_lines(s: &str, style: &TextStyle, hits: &[Range<usize>], width: f32, 
 /// Whether `a` is `b` or reads the same (a new allocation of the same text).
 fn same(a: &Arc<str>, b: &Arc<str>) -> bool { Arc::ptr_eq(a, b) || a == b }
 
-/// [`same`] for the 属性 a page may not have.
+/// [`same`] for thea page may not have.
 fn same_props(a: &Option<Arc<str>>, b: &Option<Arc<str>>) -> bool {
     match (a, b) {
         (Some(a), Some(b)) => same(a, b),
@@ -417,21 +417,21 @@ fn same_props(a: &Option<Arc<str>>, b: &Option<Arc<str>>) -> bool {
 
 /// A library document's title and body, lowercased once (`None` when that
 /// changes nothing): lowercasing all of them on every keystroke, several
-/// times a frame, made typing in 搜索 lag on big libraries (#332).
+/// times a frame, made typing inlag on big libraries (#332).
 struct Folded {
     id: String,
     title: String,
     body: Arc<str>,
     title_l: Option<String>,
     body_l: Option<Box<str>>,
-    /// The title in 拼音, where it has Chinese (#563).
+    /// The title in, where it has Chinese (#563).
     spelling: Option<fdl_core::spell::Spelling>,
-    /// Its tags and 属性 aliases (an alias is found as the title is).
+    /// Its tags andaliases (an alias is found as the title is).
     tags: Vec<String>,
     aliases: Vec<String>,
-    /// Its 属性 as written, to tell when [`Self::props`] is out of date.
+    /// Itsas written, to tell when [`Self::props`] is out of date.
     props_src: Option<Arc<str>>,
-    /// Its 属性, folded: parsed once here rather than on every keystroke.
+    /// Its, folded: parsed once here rather than on every keystroke.
     props: Arc<[(String, Vec<String>)]>,
 }
 
@@ -471,9 +471,9 @@ pub(crate) struct SearchCache {
     hits: Option<Hits>,
     /// The toggles in effect.
     pub(crate) options: SearchOptions,
-    /// Advances of printable ASCII in the summary font (界面字体), for [`min_width`].
+    /// Advances of printable ASCII in the summary font, for [`min_width`].
     ascii: Option<(&'static str, [f32; 128])>,
-    /// The 属性 names its pages use, lowercased and sorted: handed to `PROP_KEYS` for its queries.
+    /// Thenames its pages use, lowercased and sorted: handed to `PROP_KEYS` for its queries.
     prop_keys: std::rc::Rc<Vec<String>>,
 }
 
@@ -488,7 +488,7 @@ struct Hits {
     items: Vec<(usize, Option<usize>)>,
     /// The entries left out as twins of others (`SharedStore::twins`).
     twins: Vec<bool>,
-    /// Each item's height in the 界面字体 it was measured in on first render.
+    /// Each item's height in theit was measured in on first render.
     heights: Option<(&'static str, Vec<f32>)>,
 }
 
@@ -514,13 +514,13 @@ impl SearchCache {
         self.generation += 1;
     }
 
-    /// The hits for `q` (not empty; lowercase unless 区分大小写) among `entries`, but `twins`.
+    /// The hits for `q` (not empty; lowercase unless among `entries`, but `twins`.
     fn rows(&mut self, entries: &[Entry], q: &str, twins: Vec<bool>) -> &mut Hits {
         self.sync(entries);
         PROP_KEYS.with(|k| *k.borrow_mut() = self.prop_keys.clone());
         let o = self.options;
         if !matches!(&self.hits, Some(h) if h.generation == self.generation && h.q == q && h.options == o && h.twins == twins) {
-            // `key:value` words narrow by 属性; `terms` leaves them out of the text.
+            // `key:value` words narrow by; `terms` leaves them out of the text.
             let filters = prop_filters(q);
             let plain = o == SearchOptions::default();
             let ts = terms(q);
@@ -529,14 +529,14 @@ impl SearchCache {
             let (mut rows, mut body) = (vec![], vec![]);
             let mut in_title = vec![false; ts.len()];
             for (i, d) in self.docs.iter().enumerate() {
-                // A folder with a 正文 is found as that document (#357), not twice.
+                // A folder with ais found as that document (#357), not twice.
                 if entries[i].note.is_some() || twins[i] { continue; }
-                // `tag:读书`: only pages with that tag; with nothing else asked, all of them.
+                // `tag:`: only pages with that tag; with nothing else asked, all of them.
                 if !tags.iter().all(|t| has_tag(&d.tags, t)) { continue; }
                 if !filters.is_empty() && !props_match(&d.props, &filters) { continue; }
                 if ts.is_empty() { rows.push(i); continue; }
                 // Every term, each in the title or the body (#467).
-                // A Chinese title by its 拼音 too, where case doesn't count, from two letters on (one would find most titles) (#563).
+                // A Chinese title by itstoo, where case doesn't count, from two letters on (one would find most titles) (#563).
                 for (k, t) in ts.iter().enumerate() { in_title[k] = hit(&d.title, d.title_l(), t) || !o.case && t.len() > 1 && d.spelling.as_ref().is_some_and(|s| s.finds(t))
                     || d.aliases.iter().any(|a| hit(a, &a.to_lowercase(), t)) }
                 if in_title.iter().all(|&b| b) {
@@ -585,7 +585,7 @@ fn body_hit(e: &Entry, q: &str, o: SearchOptions) -> bool {
     !q.is_empty() && !o.title_only && !has_all(&e.title, &if o.case { String::new() } else { e.title.to_lowercase() }, q, o)
 }
 
-/// The glyph of a file titled by its name: Markdown, a 画板; else a page.
+/// The glyph of a file titled by its name: Markdown, a; else a page.
 pub(crate) fn file_glyph(m: &crate::store::Meta) -> &'static str {
     match m.kind {
         crate::store::DocKind::Board => "board",
@@ -622,7 +622,7 @@ pub(crate) fn doc_icon_named(name: &str) -> Div {
         .child(icon(name, 18., Theme::icon()))
 }
 
-/// A text-glyph toggle of the input row, as 文档内查找's `.*`: a small ghost
+/// A text-glyph toggle of the input row, as's `.*`: a small ghost
 /// button, selected while on.
 fn option_toggle(id: &'static str, glyph: &'static str, underline: bool, on: bool, tip: &'static str) -> Button {
     Button::ghost(id).sized(ButtonSize::Xs).selected(on).w(px(24.)).font_weight(FontWeight::SEMIBOLD)
@@ -648,9 +648,9 @@ fn row_tags(tags: &[String]) -> (Vec<&str>, usize) {
     (all.into_iter().take(ROW_TAGS).map(String::as_str).collect(), rest)
 }
 
-/// A result's extra line: the document's tags, the folders it is in ("工作 › 招商", `entries::path_line`)
+/// A result's extra line: the document's tags, the folders it is in ("›", `entries::path_line`)
 /// and, faint at the right, when it was last changed (else opened). The path, not the times, is what tells two
-/// results apart (group report, 2026-12-12: 所有者 and two times took the line).
+/// results apart (group report, 2026-12-12:and two times took the line).
 pub(crate) fn extra_line(e: &Entry, path: String) -> Div {
     // a row with no modified time (a folder never written) says when it was opened, never 1970 (#624)
     let when = if e.meta.modified > 0 { Some(e.meta.modified) } else if e.meta.opened > 0 { Some(e.meta.opened) } else { None };
@@ -777,12 +777,12 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Title hits first, then body hits; with no query, 最近浏览.
+    /// Title hits first, then body hits; with no query,.
     pub fn search_results(&self, cx: &App) -> Vec<&Entry> {
         self.search_rows(&self.search_query(cx)).into_iter().map(|i| &self.entries[i]).collect()
     }
 
-    /// The query: trimmed, and lowercased unless 区分大小写.
+    /// The query: trimmed, and lowercased unless.
     fn search_query(&self, cx: &App) -> String {
         if self.search_cache.borrow().options.case { self.search.read(cx).text.trim().to_string() } else { self.query(cx) }
     }
@@ -805,7 +805,7 @@ impl Workspace {
         // A file in two nested top-level folders is one row: the active one's (workspaces.md 2.6).
         let twins = self.store.twins(&self.entries, &self.store.active_top().unwrap_or_default());
         if q.is_empty() {
-            // An attachment opened in its own window belongs to its page, not to 最近浏览.
+            // An attachment opened in its own window belongs to its page, not to.
             let mut recent: Vec<usize> = (0..self.entries.len()).filter(|&i| self.entries[i].note.is_none() && !self.entries[i].meta.attachment() && !twins[i]).collect();
             recent.sort_by_key(|&i| std::cmp::Reverse(self.entries[i].meta.opened.max(self.entries[i].meta.modified)));
             recent.truncate(RECENT);
@@ -926,7 +926,7 @@ impl Workspace {
     }
 
     /// The tags the search offers now, and the tag they are nested under (#592): with nothing
-    /// typed the top level (`读书`, not `读书/科幻`); with the search narrowed to a tag that has
+    /// typed the top level (``, not `/`); with the search narrowed to a tag that has
     /// tags nested under it, those; while a `#…` or `tag:…` is typed, those it completes to.
     fn search_tags(&self, cx: &App) -> Option<(Option<String>, Vec<TagChip>)> {
         let raw = self.search.read(cx).text.clone();
@@ -948,14 +948,14 @@ impl Workspace {
         (!list.is_empty()).then_some((under, list))
     }
 
-    /// A chip of the 标签 line: a tag nested under the one searched for takes its place, any
+    /// A chip of theline: a tag nested under the one searched for takes its place, any
     /// other is taken as `search_take_tag` takes it.
     fn search_pick_chip(&mut self, t: &str, window: &mut Window, cx: &mut Context<Self>) {
         let raw = self.search.read(cx).text.clone();
         if last_tag(&raw).is_some() && tag_prefix(&raw).is_none() { self.search_set(&swap_last_tag(&raw, t), window, cx) } else { self.search_take_tag(t, window, cx) }
     }
 
-    /// The path over the chips (`标签 › 读书 › 科幻`): a part goes back up to that tag, 标签 to none.
+    /// The path over the chips (`››`): a part goes back up to that tag,to none.
     fn search_tag_up(&mut self, t: &str, window: &mut Window, cx: &mut Context<Self>) {
         let raw = self.search.read(cx).text.clone();
         self.search_set(&swap_last_tag(&raw, t), window, cx);
@@ -986,10 +986,10 @@ impl Workspace {
         if let Some((_, list)) = self.search_tags(cx) && let Some(c) = list.first() { let t = c.tag.clone(); self.search_take_tag(&t, window, cx) }
     }
 
-    /// The 标签 line over the results: a chip per tag, how many pages beside it; a click
+    /// Theline over the results: a chip per tag, how many pages beside it; a click
     /// searches for it. One line, cut at the dialog's edge: the rows carry each page's own tags.
-    /// Nested tags (#592, `读书/科幻`) show a level at a time: a chip with tags under it leads on
-    /// (›), and the path over the chips (`标签 › 读书`) goes back up.
+    /// Nested tags (#592, `/`) show a level at a time: a chip with tags under it leads on
+    /// (›), and the path over the chips (`›`) goes back up.
     fn search_tag_section(&self, cx: &mut Context<Self>) -> Option<Div> {
         let (under, list) = self.search_tags(cx)?;
         let mut chips = div().flex_1().min_w_0().flex().items_center().gap(px(6.)).overflow_hidden();
@@ -1066,7 +1066,7 @@ impl Workspace {
                     },
                 )))
             })
-            // Aa / ab / T: 区分大小写, 全词匹配, 只搜标题 — styled as 文档内查找's `.*`.
+            // Aa / ab / T:,,styled as's `.*`.
             .child(div().flex_none().ml(px(8.)).flex().items_center().gap(px(2.))
                 .child(option_toggle("search-case", "Aa", false, o.case, crate::settings::tr("区分大小写", "Match case"))
                     .on_click(cx.listener(|w, _, window, cx| w.toggle_search_option(|o| o.case = !o.case, window, cx))))
@@ -1194,7 +1194,7 @@ impl Workspace {
 
 impl Workspace {
     /// A phone's search (`theme::compact`), as iOS searches: a page over the
-    /// whole window, the field at the top with 取消 beside it, and the results
+    /// whole window, the field at the top withbeside it, and the results
     /// below, each its title and one line (the hit in the text, or when it
     /// was modified). No keyboard hints, no selection: a row is tapped.
     fn render_search_page(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -1262,7 +1262,7 @@ mod tests {
         Entry { id: id.into(), meta: Default::default(), title: title.into(), icon: None, body: body.into(), props: None, reminders: vec![], links: vec![], note: None, top: String::new(), tags: vec![], aliases: vec![] }
     }
 
-    /// A page with 属性.
+    /// A page with.
     fn page(id: &str, title: &str, body: &str, props: &str) -> Entry {
         Entry { props: Some(props.into()), ..entry(id, title, body) }
     }
@@ -1313,8 +1313,8 @@ mod tests {
         assert_eq!(cache.rows(&entries, "apple", vec![false; entries.len()]).rows, [1, 4, 0, 2, 5]);
     }
 
-    /// `tag:读书` and `#读书` keep the pages with that tag (or one nested under
-    /// it); a page is found by its 属性 aliases as by its title.
+    /// `tag:` and `#` keep the pages with that tag (or one nested under
+    /// it); a page is found by itsaliases as by its title.
     #[test]
     fn tags_complete() {
         let counts = tag_counts([vec!["读书".to_string(), "科幻".into()], vec!["读书/笔记".into(), "Read".into()], vec!["读书".into(), "read".into()]].iter().map(|v| v.as_slice()));
@@ -1529,7 +1529,7 @@ mod tests {
         assert_eq!(hit_anchor(body, 46, "apple", d), Some(("apple".into(), "an apple, apple".into(), 3)));
     }
 
-    /// A `key:value` word narrows by 属性: it is not looked for in the text,
+    /// A `key:value` word narrows by: it is not looked for in the text,
     /// and what is left of the query still is.
     #[test]
     fn key_value_words_filter_by_property() {
@@ -1550,7 +1550,7 @@ mod tests {
         // Two filters must both hold; a value is part of the text.
         assert_eq!(rows(&mut cache, "状态:在读"), [0, 1]);
         assert_eq!(rows(&mut cache, "状态:在读 tags:life"), [1]);
-        // No 属性, no hit; a filter alone is enough of a query.
+        // No, no hit; a filter alone is enough of a query.
         assert_eq!(rows(&mut cache, "tags:life"), [1, 2]);
         assert_eq!(rows(&mut cache, "tags:nothing"), Vec::<usize>::new());
         // A key that is not a property narrows to nothing, without looking in the text.

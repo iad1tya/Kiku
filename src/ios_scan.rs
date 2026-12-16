@@ -1,4 +1,4 @@
-//! 扫码 on iOS (pairing a device for end-to-end encryption, cloud-e2ee.md §6.3): a full-screen camera
+//!on iOS (pairing a device for end-to-end encryption, cloud-e2ee.md §6.3): a full-screen camera
 //! (AVCaptureSession with a QR metadata output, its preview layer filling a view controller), a
 //! close button and one line saying what to point it at. A `quietmd://` code it reads goes to the
 //! app as a link does (UIApplication's openURL to our own scheme, back through the scene's URL

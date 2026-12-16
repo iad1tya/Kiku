@@ -3,9 +3,9 @@ pub use crate::theme::{ui_family, DOC_UI_FONT};
 pub use crate::themes::doc_len;
 /// The active theme's resolved style (themes.rs).
 pub fn style() -> &'static crate::themes::Style { crate::themes::active() }
-/// Body text at 外观 › 正文字号 (`themes::doc_len`), like every type metric below.
+/// Body text at›(`themes::doc_len`), like every type metric below.
 pub fn body_size() -> f32 { doc_len(style().num("page.size")) }
-/// 外观 › 行高 / 段间距 (#591) on top of the theme's (`themes::body_line_for`, `block_gap_for`).
+///›/(#591) on top of the theme's (`themes::body_line_for`, `block_gap_for`).
 pub fn body_line() -> f32 { crate::themes::body_line_for(body_size(), doc_len(style().num("page.line"))) }
 pub fn block_gap() -> f32 { crate::themes::block_gap_for(style().num("p.gap"), body_size()) }
 fn h(level: u8) -> u8 { level.clamp(1, 9) }
@@ -16,14 +16,14 @@ pub fn heading_metrics(level: u8) -> BlockMetrics {
 pub fn heading_weight(level: u8) -> gpui::FontWeight { gpui::FontWeight(style().num(&format!("h{}.weight", h(level)))) }
 pub fn heading_font(level: u8) -> &'static str { crate::themes::doc_font(&format!("h{}.font", h(level))) }
 pub fn heading_color(level: u8) -> Option<gpui::Hsla> { style().color(&format!("h{}.color", h(level))) }
-/// The page title; 外观 › 标题 小 brings it down to a first heading's size (#558).
+/// The page title;›brings it down to a first heading's size (#558).
 pub fn title() -> BlockMetrics {
     let s = style();
     let (mut size, mut line) = (s.num("title.size"), s.num("title.line"));
     if crate::settings::title_mode() == 1 { (size, line) = (size.min(s.num("h1.size")), line.min(s.num("h1.line"))); }
     BlockMetrics { size: doc_len(size), line_height: doc_len(line), mt: 0., mb: 0. }
 }
-/// Document text's family: 外观 › 文档字体 when the reader picked one, else the
+/// Document text's family:›when the reader picked one, else the
 /// theme's. UI fonts stay the system's.
 pub fn body_font() -> &'static str { crate::themes::doc_font("page.font") }
 /// The page title's family.

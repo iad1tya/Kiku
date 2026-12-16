@@ -3,9 +3,9 @@
 //!
 //! ```ignore
 //! Popover::new("row-menu").menu().min_w(px(180.))
-//!     .child(MenuItem::new("rename").icon("pen-line").label("重命名").on_click(…))
+//!     .child(MenuItem::new("rename").icon("pen-line").label("").on_click(…))
 //!     .child(MenuSeparator::new())
-//!     .child(MenuItem::new("delete").icon("bin").label("删除").destructive(true))
+//!     .child(MenuItem::new("delete").icon("bin").label("").destructive(true))
 //! ```
 //!
 //! A menu's rows sit `PAD` in from every side; code that places a submenu beside a row adds up
@@ -426,7 +426,7 @@ impl Element for MenuScope {
 // polygon. While the pointer moves inside it, heading towards the submenu's side, the rows it
 // crosses neither light nor take over: the submenu stays. Leaving the polygon, turning back, or
 // `GRACE_MS` after it last moved towards the submenu, the row it is on has its way (Radix counts
-// from leaving the row, which a slower hand on its way to a big submenu, the 表格 grid, outlasts). A click or a key ends it at once,
+// from leaving the row, which a slower hand on its way to a big submenu, thegrid, outlasts). A click or a key ends it at once,
 // so the keyboard never waits. The rows' handlers that open or shut a submenu go through
 // `sub_hover` / `sub_move`; the submenu marks where it is with `Popover::submenu` (or
 // `submenu_area`); `MenuItem`'s `submenu` and `open` mark its row.
@@ -799,7 +799,7 @@ mod tests {
 
     #[test]
     fn grace_area_on_the_left() {
-        // the 页宽 case: a row 600..800 at y 50..82, left by its top-left going up-left; the submenu at 396..596, 46..170
+        // thecase: a row 600..800 at y 50..82, left by its top-left going up-left; the submenu at 396..596, 46..170
         let sub = b(396., 46., 200., 124.);
         assert!(inside((610., 52.), sub, false, (598., 50.)));
         assert!(inside((610., 52.), sub, false, (600., 80.)), "down-left towards the submenu's bottom corner");

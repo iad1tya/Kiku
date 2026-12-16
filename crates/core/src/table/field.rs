@@ -93,8 +93,8 @@ pub fn format_date(ms: i64, fmt: DateFmt, time: bool) -> String {
     if time { format!("{day} {h:02}:{min:02}") } else { day }
 }
 
-/// A date as people type it: `2026-1-30`, `2026/01/30`, `2026年1月30日`,
-/// `1/30` and `1月30日` (this year), each with an optional `9:30` or
+/// A date as people type it: `2026-1-30`, `2026/01/30`, `2026130`,
+/// `1/30` and `130` (this year), each with an optional `9:30` or
 /// `T09:30:00` after it.
 pub fn parse_date(s: &str) -> Option<i64> {
     let s = s.trim();
@@ -162,7 +162,7 @@ pub fn format_number(n: f64, f: &Field) -> String {
 }
 
 /// The cell as the grid shows it and as copy / search / export read it.
-/// 关联 cells need the other table: `display_in`.
+///cells need the other table: `display_in`.
 pub fn display(_t: &Table, f: &Field, v: &Value) -> String { show(None, f, v) }
 
 pub fn display_in(base: &Base, f: &Field, v: &Value) -> String { show(Some(base), f, v) }
@@ -196,7 +196,7 @@ pub fn parse(f: &Field, text: &str) -> Value {
     let t = text.trim();
     if t.is_empty() { return Value::Empty; }
     match f.ty {
-        // a percentage column takes a bare number as a percentage, like 进度
+        // a percentage column takes a bare number as a percentage, like
         FieldType::Number if f.opts.style == NumberStyle::Percent && !t.ends_with('%') => parse_number(t).map(|n| Value::Number(n / 100.)).unwrap_or(Value::Empty),
         // the column's own symbol too (HK$, CHF), as its cells show it
         FieldType::Currency if !f.opts.currency.is_empty() && t.starts_with(f.opts.currency.as_str()) => parse_number(&t[f.opts.currency.len()..]).map(Value::Number).unwrap_or(Value::Empty),
@@ -246,7 +246,7 @@ pub fn parse_new(f: &mut Field, text: &str, ids: &mut IdGen) -> Value {
     parse(f, text)
 }
 
-/// A value of `old` as a value of `new` (改字段类型): by its text, except
+/// A value of `old` as a value of `new`: by its text, except
 /// where the text would lose it.
 pub fn convert(old: &Field, new: &mut Field, v: &Value, ids: &mut IdGen) -> Value {
     if v.is_empty() || new.ty.computed() { return Value::Empty; }
@@ -266,7 +266,7 @@ pub fn convert(old: &Field, new: &mut Field, v: &Value, ids: &mut IdGen) -> Valu
         (Value::Links(_), FieldType::Link) if old.opts.link_table == new.opts.link_table => v.clone(),
         (Value::Files(_), FieldType::Attachment) => v.clone(),
         (Value::Text(_), FieldType::Note) if old.ty == FieldType::Note => v.clone(),
-        // numbers go over unformatted, so `¥1,234.00` → 文本 → 数字 survives
+        // numbers go over unformatted, so `¥1,234.00` →→survives
         (Value::Number(n), _) if new.ty.textual() => Value::Text(format_number(*n, old)),
         (Value::Date(ms), _) if new.ty.textual() => Value::Text(format_date(*ms, old.opts.date, old.opts.time)),
         _ => {
@@ -276,26 +276,26 @@ pub fn convert(old: &Field, new: &mut Field, v: &Value, ids: &mut IdGen) -> Valu
     }
 }
 
-/// A 笔记 cell holds its note's path as the file has it: relative to the
+/// Acell holds its note's path as the file has it: relative to the
 /// folder the `.sqlite` is in, like a document's `<cite type="doc" href>`
 /// (`layout::relative`), so the table and its notes can be moved together.
 /// `table` and `note` are paths from the library's top.
 pub fn note_href(table: &str, note: &str) -> String { crate::store::relative(folder_of(table), note) }
 
-/// The note a 笔记 cell of the table at `table` points at, from the library's
+/// The note acell of the table at `table` points at, from the library's
 /// top. None: not a path, or one that leaves the library.
 pub fn note_rel(table: &str, href: &str) -> Option<String> { crate::store::resolve(folder_of(table), href) }
 
 fn folder_of(rel: &str) -> &str { rel.rsplit_once('/').map_or("", |(d, _)| d) }
 
-/// What a 笔记 cell shows where the note itself isn't at hand (formulas,
+/// What acell shows where the note itself isn't at hand (formulas,
 /// filters, export): its file's name. The app shows the note's own title.
 pub fn note_title(href: &str) -> &str {
     let name = href.rsplit(['/', '\\']).next().unwrap_or(href);
     name.rsplit_once('.').filter(|(s, _)| !s.is_empty()).map_or(name, |(s, _)| s)
 }
 
-/// How two cells of one field order (升序). Empties are the caller's to place.
+/// How two cells of one field order. Empties are the caller's to place.
 pub fn compare(f: &Field, a: &Value, b: &Value) -> Ordering {
     let rank = |v: &Value| match v {
         Value::Select(ids) => ids.first().and_then(|id| f.opts.options.iter().position(|o| o.id == *id)).map(|i| i as f64),
@@ -331,7 +331,7 @@ pub fn text_cmp(a: &str, b: &str) -> Ordering {
     }
 }
 
-/// A field of `ty` for a new column, with 飞书's defaults.
+/// A field of `ty` for a new column, with's defaults.
 pub fn default_opts(ty: FieldType) -> FieldOpts {
     let mut o = FieldOpts::default();
     match ty {
@@ -458,7 +458,7 @@ mod tests {
         assert_eq!(v, Value::Select(vec![r, b]));
         assert_eq!(display(&Table::default(), &s, &Value::Select(vec![b, r])), "蓝, 红");
         assert_eq!(parse(&s, "绿"), Value::Empty);
-        // 多选 → 单选 keeps the first; → 文本 its names; 文本 → 单选 makes options
+        //→keeps the first; →its names;→makes options
         let mut single = Field { ty: FieldType::SingleSelect, ..s.clone() };
         assert_eq!(convert(&s, &mut single, &Value::Select(vec![b, r]), &mut next), Value::Select(vec![b]));
         let mut text = f(FieldType::Text);

@@ -44,7 +44,7 @@ pub fn show_document(id: String, opener: Option<Opener>, cx: &mut App) {
     open_document(Some(id), opener, cx);
 }
 
-/// What a window opened from a main window (在新窗口中打开) takes from it: its size, and its
+/// What a window opened from a main window takes from it: its size, and its
 /// sidebar, open (how wide) or not. The new window's own sidebar is its own afterwards.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Opener { pub size: [f32; 2], pub sidebar: Option<f32> }
@@ -54,7 +54,7 @@ pub struct Opener { pub size: [f32; 2], pub sidebar: Option<f32> }
 pub enum Frame {
     /// The main window: its size and its spot (`window_size`, `window_origin`).
     Main,
-    /// 快速笔记 / 快捷新建: `quick_note_size`.
+    ////: `quick_note_size`.
     Quick,
     /// A document in a window of its own: sized after the main window it was opened from; its own
     /// size is written down too (#572).
@@ -66,12 +66,12 @@ impl crate::app::Workspace {
     pub(crate) fn opener(&self, window: &Window) -> Option<Opener> {
         if self.frame != Frame::Main { return None }
         let s = window.window_bounds().get_bounds().size;
-        // In 专注模式 or too narrow, the sidebar is only away for now: as it will be again.
+        // Inor too narrow, the sidebar is only away for now: as it will be again.
         let open = self.focus_mode.sidebar_before().unwrap_or(self.sidebar_open || self.sidebar_auto_hidden);
         Some(Opener { size: [f32::from(s.width), f32::from(s.height)], sidebar: open.then_some(self.sidebar_width) })
     }
 
-    /// A row menu's 在新窗口中打开 (a page's, a folder's, a top-level folder's): `id` in a window of
+    /// A row menu's(a page's, a folder's, a top-level folder's): `id` in a window of
     /// its own, sized and with the sidebar as this one (`opener`); a folder's shows its page.
     pub(crate) fn open_in_new_window(&mut self, id: String, window: &Window, cx: &mut Context<Self>) {
         self.row_menu = None;
@@ -184,7 +184,7 @@ mod hotkey {
         HELD.with(|h| *h.borrow_mut() = [false; 3]);
         for slot in [&KEY, &LAST_KEY, &TOGGLE_KEY] { slot.with(|k| { let mut k = k.borrow_mut(); if !k.0.is_null() { unsafe { UnregisterEventHotKey(k.0); } } *k = (ptr::null_mut(), String::new()); }); }
     }
-    /// Hotkey `id` (1 快速笔记, 2 打开上次的文档, 3 显示 / 隐藏 Quiet) on `combo`; an empty `combo` turns it off.
+    /// Hotkey `id` (1, 2, 3/Quiet) on `combo`; an empty `combo` turns it off.
     pub fn install(cx: &mut App, id: u32, code: u32, modifiers: u32, combo: &str) -> Result<(), i32> {
         let slot = match id { 2 => &LAST_KEY, 3 => &TOGGLE_KEY, _ => &KEY };
         if slot.with(|k| k.borrow().1 == combo) { return Ok(()); }
@@ -210,15 +210,15 @@ mod hotkey {
 
 pub fn install(cx: &mut App, hotkey: bool) -> bool {
     cx.on_action(|_: &QuickNew, cx| open(cx));
-    // Settings › 快捷键 shows a failure under its row; no alert on every launch.
+    // Settings ›shows a failure under its row; no alert on every launch.
     hotkey && register(cx)
 }
 
-/// Why each global hotkey (快速笔记, 打开上次的文档, 显示 / 隐藏 Quiet) isn't registered, if it failed.
+/// Why each global hotkey,,/Quiet) isn't registered, if it failed.
 static HOTKEY_ERROR: std::sync::Mutex<[Option<String>; 3]> = std::sync::Mutex::new([None, None, None]);
 pub fn hotkey_error(id: u32) -> Option<String> { HOTKEY_ERROR.lock().unwrap()[id as usize - 1].clone() }
 /// Register the global hotkeys from the shortcuts file, each on its own: a cleared one is let go.
-/// Whether 快速笔记's went through.
+/// Whether's went through.
 pub fn register(cx: &mut App) -> bool {
     // A phone or tablet has no system-wide shortcuts: nothing to register, nothing to report.
     if cfg!(mobile) { return false }
@@ -329,12 +329,12 @@ fn first_window_size(cx: &App) -> [f32; 2] {
 }
 
 pub fn set_hotkey(combo: &str, cx: &mut App) -> anyhow::Result<()> { set(1, combo, cx) }
-/// 打开上次使用的文档; empty: off.
+///; empty: off.
 pub fn set_last_hotkey(combo: &str, cx: &mut App) -> anyhow::Result<()> { set(2, combo, cx) }
-/// 显示 / 隐藏 Quiet (#408); empty: off.
+////Quiet (#408); empty: off.
 pub fn set_toggle_hotkey(combo: &str, cx: &mut App) -> anyhow::Result<()> { set(3, combo, cx) }
 
-/// 显示 / 隐藏 Quiet: in front, the app hides (macOS's ⌘H); hidden or behind another app, it comes
+////Quiet: in front, the app hides (macOS's ⌘H); hidden or behind another app, it comes
 /// forward, with a main window if every window was closed.
 #[cfg(target_os = "macos")]
 fn toggle_app(cx: &mut App) {

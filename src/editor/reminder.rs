@@ -1,7 +1,7 @@
-//! 日期提醒 (`<time>`): an inline chip with the due date in its status
+//!(`<time>`): an inline chip with the due date in its status
 //! colour (red once past due, orange within a week, blue later). Hovering
-//! shows the full date; a click opens the editor: a calendar, 设置时间 and
-//! 提醒 (how early). Due reminders post a system notification (see
+//! shows the full date; a click opens the editor: a calendar,and
+//!(how early). Due reminders post a system notification (see
 //! `reminders`, `Workspace::due_reminders`). Times are unix ms, days local.
 
 use super::core::Pos;
@@ -19,7 +19,7 @@ use crate::design::Pointer;
 pub const DAY: i64 = 86_400_000;
 const HOUR: i64 = 3_600_000;
 const MINUTE: i64 = 60_000;
-/// The 设置时间 list's step.
+/// Thelist's step.
 const SLOT: i64 = 30 * MINUTE;
 /// A whole-day reminder is due at 23:59:59 of its day.
 const DAY_END: i64 = DAY - 1000;
@@ -27,7 +27,7 @@ const WEEK: [&str; 7] = ["一", "二", "三", "四", "五", "六", "日"];
 /// The weekday on its own (`WEEK` is also the calendar's column heads, too short for "This …" elsewhere).
 const WEEKDAY: [&str; 7] = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 
-/// 提醒 choices of a timed reminder: notify − expire.
+///choices of a timed reminder: notify − expire.
 const TIMED: [(&str, i64); 9] = [
     ("事件发生时", 0),
     ("提前 5 分钟", -5 * MINUTE),
@@ -84,8 +84,8 @@ fn weeks(t: i64) -> i64 {
     (day_of(t) + 3).div_euclid(7)
 }
 
-/// The chip text (`getTimeString`): 今天 / 明天 / 昨天 / 本周X / 下周X,
-/// then M月D日, then Y年M月D日 in another year; " HH:MM" when timed.
+/// The chip text (`getTimeString`):///X /X,
+/// then MD, then YMDin another year; " HH:MM" when timed.
 pub fn time_string(expire: i64, timed: bool, now: i64) -> String {
     time_string_for(expire, timed, now, crate::settings::lang())
 }
@@ -108,7 +108,7 @@ fn time_string_for(expire: i64, timed: bool, now: i64, lang: Lang) -> String {
             translate("明天", lang).into()
         } else {
             let i = crate::time::weekday(ey, em, ed) as usize;
-            // Chinese reads 下周一; elsewhere the weekday's own name fills the template.
+            // Chinese reads; elsewhere the weekday's own name fills the template.
             let w = if lang == Lang::Zh { WEEK[i] } else { translate(WEEKDAY[i], lang) };
             if dw >= 1 { localized(lang, "下周{w}", || format!("下周{w}"), || format!("Next {w}")) } else { localized(lang, "本周{w}", || format!("本周{w}"), || format!("This {w}")) }
         }
@@ -133,7 +133,7 @@ pub enum Status {
 }
 
 /// The next moment after `now` when a chip of `rs` reads or looks different: a day starts
-/// (今天 becomes 昨天), one falls due (red), or comes within a week (orange).
+///becomes, one falls due (red), or comes within a week (orange).
 pub fn next_change(rs: &[InlineReminder], now: i64) -> Option<i64> {
     if rs.is_empty() { return None }
     let midnight = day_start(now) + DAY;
@@ -203,7 +203,7 @@ pub fn parse_time(s: &str) -> Option<i64> {
     Some(h * HOUR + m * MINUTE)
 }
 
-/// The 提醒 choices; `cur` is the reminder's notify − expire.
+/// Thechoices; `cur` is the reminder's notify − expire.
 pub fn jet_lags(whole_day: bool, cur: i64) -> Vec<(&'static str, i64)> {
     if !whole_day {
         return TIMED.iter().map(|&(label, lag)| (crate::settings::text(label), lag)).collect();
@@ -230,9 +230,9 @@ pub fn default_reminder(now: i64) -> InlineReminder {
     InlineReminder { expire, notify: expire, should_notify: true, whole_day: false }
 }
 
-/// 设置时间 / 提醒 toggled (`handleNotifyChange`): a reminder made timed
+////toggled (`handleNotifyChange`): a reminder made timed
 /// takes the current slot, one made whole-day ends its day, and the
-/// 提醒 choice resets to the first.
+///choice resets to the first.
 pub fn toggle(r: &InlineReminder, whole_day: bool, should_notify: bool, now: i64) -> InlineReminder {
     let jet = r.notify - r.expire;
     let day = day_start(r.expire);
@@ -247,7 +247,7 @@ pub fn toggle(r: &InlineReminder, whole_day: bool, should_notify: bool, now: i64
     InlineReminder { expire, notify: expire + jet, should_notify, whole_day }
 }
 
-/// Moves the reminder to local day `day`, keeping its time and 提醒.
+/// Moves the reminder to local day `day`, keeping its time and.
 pub fn on_day(r: &InlineReminder, day: i64) -> InlineReminder {
     let expire = day * DAY - off() + (r.expire - day_start(r.expire));
     InlineReminder { expire, notify: expire + (r.notify - r.expire), ..*r }
@@ -292,7 +292,7 @@ pub(super) struct Panel {
 
 pub(super) struct RmUi {
     panel: Option<Panel>,
-    /// 设置时间's search input.
+    ///'s search input.
     time: Entity<TextField>,
     /// The two selects (their lists hang under them).
     selects: [Rc<Cell<Option<Bounds<Pixels>>>>; 2],
@@ -511,7 +511,7 @@ impl Editor {
         Some(if up { at(self.rel(point(x, rect.top())), Anchor::BottomLeft, el) } else { at(self.rel(point(x, rect.bottom())), Anchor::TopLeft, el) })
     }
 
-    /// The editor (`intact` popover): calendar, 设置时间, 提醒.
+    /// The editor (`intact` popover): calendar,,.
     pub(super) fn reminder_popover(&self, block: crate::model::BlockId, offset: usize, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let p = self.rm.panel.as_ref().filter(|p| p.at == Pos::new(block, offset))?;
         let r = self.core.reminder_at(p.at)?;
@@ -530,7 +530,6 @@ impl Editor {
             }));
         let calendar = div().mt(px(8.)).flex().justify_center().child(cal);
 
-        // 设置时间 / 提醒
         let timed = !r.whole_day;
         let check_row = |key: &'static str, on: bool, label: &'static str| {
             div().id(key).h(px(22.)).mb(px(8.)).flex().items_center().cursor_control().child(Checkbox::new(on).mr(px(8.))).child(div().line_height(px(22.)).child(label))

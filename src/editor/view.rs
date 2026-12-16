@@ -31,40 +31,40 @@ pub enum EditorEvent {
     OpenPath(std::path::PathBuf),
     /// ⌘S: write to disk now instead of waiting for the autosave debounce.
     Save,
-    /// Toolbar 更多 → 文档库内搜索: the search dialog with this query.
+    /// Toolbar→: the search dialog with this query.
     Search(String),
-    /// 展开目录 / 收起目录, remembered per document.
+    ////, remembered per document.
     Catalogue(bool),
-    /// A 子页面列表 item or an @文档 link was clicked.
+    /// Aitem or an @link was clicked.
     OpenDoc(String),
     OpenRelative(String),
     /// An attachment Quiet edits itself (`local_files::opens_here`): in a window of its own.
     OpenFile(std::path::PathBuf),
-    /// A 反向引用 line: that document, scrolled to its nth block.
+    /// Aline: that document, scrolled to its nth block.
     OpenDocAt(String, usize),
     /// The reference list's close button.
     HideRefs,
-    /// Switch to 阅读模式 (true) / 编辑模式 (false), e.g. "E" while reading.
+    /// Switch to(true) /(false), e.g. "E" while reading.
     Mode(bool),
-    /// 选择要展示的文档信息 / 隐藏文档信息 changed the info row.
+    ////changed the info row.
     Info(crate::store::InfoRow),
-    /// A 创建副本 button was clicked.
+    /// Abutton was clicked.
     Duplicate,
-    /// A standalone 画板 was closed (退出 / Esc): go back to where it is.
+    /// A standalonewas closed/ Esc): go back to where it is.
     Leave,
-    /// Esc while 版本历史 is open: back to the live document, then close.
+    /// Esc whileis open: back to the live document, then close.
     HistoryEscape,
-    /// Esc in 专注模式 with nothing else to cancel: leave it.
+    /// Esc inwith nothing else to cancel: leave it.
     FocusEscape,
-    /// A 数据库 made, trashed or restored a note for a 笔记 cell: the library's lists are read again.
+    /// Amade, trashed or restored a note for acell: the library's lists are read again.
     LibraryChanged,
-    /// A note edited in a 数据库's record panel was saved: its row follows.
+    /// A note edited in a's record panel was saved: its row follows.
     NoteSaved(Box<crate::table::NoteSaved>),
     /// A pick on a cloud sync conflict bar: the record it settles and what to keep.
     CloudPick(std::path::PathBuf, crate::cloud::Keep),
 }
 
-/// A child page shown by 子页面列表 blocks.
+/// A child page shown byblocks.
 #[derive(Clone, Debug, PartialEq, Hash)]
 pub struct SubPage {
     pub id: String,
@@ -80,7 +80,7 @@ pub struct Slash {
     pub trigger: usize,
     pub start: usize,
     pub selected: usize,
-    /// → on 表格 or 分栏 opened its size picker (the "+" panel shows it on hover; here Enter
+    /// → onoropened its size picker (the "+" panel shows it on hover; here Enter
     /// inserts the default and → asks for a size).
     pub pick: bool,
 }
@@ -89,7 +89,7 @@ pub struct Slash {
 pub enum BlockSub {
     Indent,
     Color,
-    /// 在下方添加: the insert panel, with its highlighted item.
+    ///: the insert panel, with its highlighted item.
     Add(usize),
 }
 
@@ -135,28 +135,28 @@ pub enum Menu {
     /// Link panel; `range` is empty when inserting a new link, `only_link`
     /// asks for the URL of a selection.
     Link { block: BlockId, range: Range<usize>, only_link: bool },
-    /// Toolbar 更多.
+    /// Toolbar.
     TbMore,
     Lang { block: BlockId, selected: usize },
     CalloutColor { block: BlockId, section: usize },
     /// Emoji picker; `selected` is the highlighted search result.
     Emoji { target: super::emoji_picker::EmojiTarget, selected: usize },
-    /// Table toolbar: 单元格背景颜色.
+    /// Table toolbar:.
     CellBg,
     /// The LaTeX editor of the equation at `offset`.
     Equation { block: BlockId, offset: usize },
-    /// 编辑封面 and its 选择图片 panel (官方图库 / 本地上传).
+    ///and itspanel/.
     CoverEdit,
     CoverPick { upload: bool },
-    /// A click on the 文档信息 row: 选择要展示的文档信息, 隐藏文档信息.
+    /// A click on therow:,.
     Info,
-    /// 按钮设置 of the button at `offset`.
+    ///of the button at `offset`.
     Button { block: BlockId, offset: usize },
-    /// The 日期提醒 at `offset`.
+    /// Theat `offset`.
     Reminder { block: BlockId, offset: usize },
-    /// 属性: the menu of the property named `key`.
+    ///: the menu of the property named `key`.
     Prop { key: String },
-    /// A date 属性's calendar (shadcn's DatePicker), the month it shows.
+    /// A date's calendar (shadcn's DatePicker), the month it shows.
     PropDate { key: String, month: (i64, u32) },
 }
 
@@ -165,7 +165,7 @@ pub type BoundsMap = Rc<RefCell<HashMap<BlockId, Bounds<Pixels>>>>;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ScrollIntent { RevealCaret, PreserveViewport }
 
-/// Feishu's 框选: a drag that starts in the page's margin draws a box and selects the blocks it spans.
+/// Feishu's: a drag that starts in the page's margin draws a box and selects the blocks it spans.
 #[derive(Clone, Copy)]
 pub(super) struct Marquee {
     /// Where it was pressed, and the page's scroll then (the box's corner moves with the page).
@@ -184,7 +184,7 @@ pub struct Editor {
     pub cache: LayoutCache,
     /// Window bounds of every rendered block wrapper (last frame).
     pub block_bounds: BoundsMap,
-    /// 分栏 drawn side by side (set as each grid is laid out, before its columns): their
+    ///drawn side by side (set as each grid is laid out, before its columns): their
     /// columns after the first take the narrow handle.
     pub grids_across: std::cell::RefCell<std::collections::HashSet<BlockId>>,
     /// The page is virtualized: one list item per visible top-level block
@@ -258,35 +258,35 @@ pub struct Editor {
     pub menu_hovered: bool,
     /// Toolbar suppressed after typing / Esc until the selection changes.
     pub toolbar_hidden: bool,
-    /// The window is in 专注模式: Esc with nothing else to cancel leaves it (`EditorEvent::FocusEscape`).
+    /// The window is in: Esc with nothing else to cancel leaves it (`EditorEvent::FocusEscape`).
     pub focus_mode: bool,
     /// Typing hides the mouse pointer until it moves, as browsers do, so the
     /// I-beam left where the user clicked doesn't sit on top of the new text.
     pub pointer_hidden: bool,
     pub autoscroll: bool,
-    /// 平滑光标: the caret on its way (caret_glide.rs).
+    ///: the caret on its way (caret_glide.rs).
     pub(super) caret_glide: super::caret_glide::CaretGlide,
-    /// 打字机模式's glide toward the middle (丰富 motion): when the last step
+    ///'s glide toward the middlemotion): when the last step
     /// ran, where the page stood before it and for how many frames it hasn't
     /// moved (`apply_reveal`).
     pub(super) glide: Option<(web_time::Instant, Pixels, u8)>,
     /// The space below the last block this frame (`below_height`).
     pub(super) below_h: f32,
-    /// 放大 / 缩小's percentage and when it was shown (`zoom_badge_el`).
+    ////'s percentage and when it was shown (`zoom_badge_el`).
     pub(super) zoom_badge: Option<(u32, web_time::Instant)>,
-    /// A pinch towards the next 放大 / 缩小 step (`zoom_gesture`): a part of one step.
+    /// A pinch towards the next/step (`zoom_gesture`): a part of one step.
     pub(super) zoom_acc: f32,
-    /// 段落聚焦: the rows kept clear this frame, and the ones before with when
+    ///: the rows kept clear this frame, and the ones before with when
     /// that changed while the fade runs (`sync_lit`).
     pub(super) lit: Option<(usize, usize)>,
     pub(super) lit_fade: Option<((usize, usize), web_time::Instant)>,
-    /// 打字机模式: the caret's line was last brought to the middle (a wheel or a
+    ///: the caret's line was last brought to the middle (a wheel or a
     /// click puts it elsewhere); the page's size last frame; a resize asks for
     /// the line back without a glide.
     pub(super) tw_centred: bool,
     pub(super) tw_size: Option<Size<Pixels>>,
     pub(super) tw_snap: bool,
-    /// The colour panel's 自定义 picker open under its text row (false) or its background
+    /// The colour panel'spicker open under its text row (false) or its background
     /// row (true), for the handle menu's block if any (#606).
     pub(super) custom_pick: Option<(bool, Option<BlockId>)>,
     /// Its hex field.
@@ -304,19 +304,19 @@ pub struct Editor {
     /// The emoji search box was clicked or typed into (draws its focus ring).
     pub emoji_search_active: bool,
     pub(super) cover_ui: super::cover::CoverUi,
-    /// 属性 panel under the title (`props.rs`).
+    ///panel under the title (`props.rs`).
     pub(super) props_ui: super::props::PropsUi,
     pub find: Option<super::find::Find>,
     pub find_field: Entity<TextField>,
-    /// 评论: the column, the selected thread, the cards' inputs (`comments.rs`).
+    ///: the column, the selected thread, the cards' inputs (`comments.rs`).
     pub cm: super::comments::CommentUi,
     pub replace_field: Entity<TextField>,
-    /// 页宽设置 of this document.
-    /// The document's own 页宽; `None` follows 设置 › 外观 › 默认页宽.
+    ///of this document.
+    /// The document's own; `None` follows››.
     pub page_width: Option<PageWidth>,
     /// Side margins and catalogue state for this frame's pane width.
     pub(super) layout: super::catalogue::PageLayout,
-    /// 文档目录 pinned open (per document).
+    ///pinned open (per document).
     pub cat_pinned: bool,
     /// A phone's outline, opened from the top bar over the text (not saved).
     pub cat_float: bool,
@@ -351,7 +351,7 @@ pub struct Editor {
     /// The outline's scrollbar (the shared one).
     pub(super) cat_bar: Rc<crate::design::ScrollBar>,
     pub(super) scrollbar: Rc<super::scrollbar::Scrollbar>,
-    /// Column-gap hover: (grid, gap index, over the 新增分栏 circle).
+    /// Column-gap hover: (grid, gap index, over thecircle).
     pub(super) gap_hover: Option<(BlockId, usize, bool)>,
     pub(super) col_drag: Option<super::grid::ColDrag>,
     /// Blocks moved by their handle.
@@ -364,7 +364,7 @@ pub struct Editor {
     pub(super) drop_flash: Option<(Vec<BlockId>, web_time::Instant)>,
     /// The fold arrow turning after a click: block → start.
     pub(super) fold_anim: Option<(BlockId, web_time::Instant)>,
-    /// 放大 / 缩小 gliding to its size (`tick_zoom`).
+    ////gliding to its size (`tick_zoom`).
     pub(super) zoom_anim: Option<super::render::ZoomAnim>,
     /// Column widths easing to the document's after a column was added:
     /// grid → (widths before, start).
@@ -382,9 +382,9 @@ pub struct Editor {
     pub(super) cd: super::countdown::CdUi,
     pub(super) boards: super::board::BoardUi,
     pub(super) datatables: super::datatable::DataTablesUi,
-    /// A standalone 数据库 (`.sqlite`): its table fills the pane.
+    /// A standalone(`.sqlite`): its table fills the pane.
     pub table_file: bool,
-    /// An `.html` page (#438), at this path: read only, never saved, with 在浏览器中打开 under its title.
+    /// An `.html` page (#438), at this path: read only, never saved, withunder its title.
     pub html_file: Option<std::path::PathBuf>,
     pub(super) btn: super::button::BtnUi,
     pub(super) rm: super::reminder::RmUi,
@@ -395,40 +395,40 @@ pub struct Editor {
     pub(super) size_pick: (usize, usize),
     pub modified: u64,
     pub created: u64,
-    /// 阅读模式 (`reading.rs`), and the document as it was when it began.
+    ///(`reading.rs`), and the document as it was when it began.
     pub read_only: bool,
     /// A Markdown file: only what Markdown can hold is offered (no colors,
     /// alignment, callouts, columns, add-on blocks, icon or cover).
     pub markdown: bool,
-    /// A standalone 画板 (`.excalidraw`): its one board is open over the
+    /// A standalone(`.excalidraw`): its one board is open over the
     /// window, and leaving it leaves the file.
     pub board_file: bool,
     /// The library id of the document shown (set by `Workspace::try_open`; empty for a scratch editor).
     pub doc_id: String,
     pub(super) ro_doc: Option<crate::model::Document>,
-    /// 版本历史 preview: this snapshot is not the live document. Only the
-    /// hint text differs from 阅读模式.
+    ///preview: this snapshot is not the live document. Only the
+    /// hint text differs from.
     pub preview: bool,
-    /// The 版本历史 drawer is open: Esc closes it (the window's capture
+    /// Thedrawer is open: Esc closes it (the window's capture
     /// handler never sees Esc — the editor's key binding takes it first).
     pub history_drawer: bool,
-    /// Blocks this snapshot added or rewrote, tinted while 显示改动 is on.
+    /// Blocks this snapshot added or rewrote, tinted whileis on.
     pub diff_marks: Option<std::collections::HashMap<BlockId, fdl_core::changes::Change>>,
     /// Cloud sync's conflict bars over this document (`cloud::ui::conflict`), which show the other
     /// side, and where each sits as last placed (`cloud_place`).
     pub cloud_bars: Vec<crate::cloud::ui::conflict::Bar>,
     pub cloud_open: std::collections::HashSet<usize>,
     pub(super) cloud_place: CloudPlace,
-    /// The 文档信息 row under the title.
+    /// Therow under the title.
     pub info: crate::store::InfoRow,
     /// Where that row was drawn: its menu hangs off it.
     pub(super) info_bounds: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>,
-    /// 阅读位置: where to put the page once this document's rows are laid out
+    ///: where to put the page once this document's rows are laid out
     /// (item index, offset in item). Applied by the next render, then dropped.
     pub restore_top: Option<(usize, f32)>,
-    /// Vim 编辑模式 (设置 › 编辑): its mode, pending keys and register (src/editor/vim.rs).
+    /// Vim›: its mode, pending keys and register (src/editor/vim.rs).
     pub(super) vim: fdl_core::editor::vim::VimState,
-    /// 拼写和语法检查: what was found per paragraph, what waits to be checked (editor/proof.rs).
+    ///: what was found per paragraph, what waits to be checked (editor/proof.rs).
     pub(super) spell: super::proof::SpellState,
     /// Vim's which-key card is up: a pending key held past `vim::WHICH_KEY_DELAY` (the timer);
     /// and whether the window was active at the last frame (a window going to the back takes the card).
@@ -453,10 +453,10 @@ impl Editor {
         cx.notify();
     }
 
-    /// The first conflict bar brought into view (待确认的改动's 打开): over its blocks, or the title's.
+    /// The first conflict bar brought into view's: over its blocks, or the title's.
     pub fn reveal_first_cloud_bar(&mut self, cx: &mut Context<Self>) {
         let Some(b) = self.cloud_bars.first() else { return };
-        // not back to where it was left (阅读位置, on its first frame), as a find hit does
+        // not back to where it was left, on its first frame), as a find hit does
         self.restore_top = None;
         match crate::cloud::ui::conflict::locate(&self.core.doc, &b.place).filter(|_| crate::cloud::ui::conflict::found(&self.core.doc, &b.place)) {
             Some((id, _)) => self.scroll_to_block(id, cx),
@@ -779,7 +779,7 @@ impl Editor {
 
     // ---- bookkeeping
 
-    /// 阅读位置: the top row and how far into it the page sits. `None` at the
+    ///: the top row and how far into it the page sits. `None` at the
     /// very top, so a document that was never scrolled keeps no entry. One not drawn
     /// yet is still where it is to be put.
     pub fn scroll_top(&self) -> Option<(usize, f32)> {
@@ -789,7 +789,7 @@ impl Editor {
     }
 
     /// Where the caret is, to be written down (src/restore.rs): the anchor's and the head's
-    /// selectable stop and offset in it. `None` in a 画板 or a 数据表 file, which have none.
+    /// selectable stop and offset in it. `None` in aor afile, which have none.
     pub fn caret_place(&self) -> Option<[u32; 4]> {
         if self.board_file || self.table_file { return None }
         let units = self.core.units();
@@ -800,7 +800,7 @@ impl Editor {
 
     /// The caret back where `caret_place` found it, as the page opens; nothing when the page has
     /// changed so that it no longer fits (fewer stops, or the two ends now in different tables).
-    /// The page isn't scrolled to it: the 阅读位置 says where the page is.
+    /// The page isn't scrolled to it: thesays where the page is.
     pub fn put_caret(&mut self, at: [u32; 4]) {
         if self.board_file || self.table_file { return }
         let units = self.core.units();
@@ -940,7 +940,7 @@ impl Editor {
             self.caret_row_end = None;
             self.core.dirty = false;
             self.typing = true;
-            // an edit (typing over the words, 粘贴) closes the touch edit menu, as the system's text does
+            // an edit (typing over the words, closes the touch edit menu, as the system's text does
             self.touch.menu = false;
             self.hide_link_card(cx);
             cx.emit(EditorEvent::Changed);
@@ -956,7 +956,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// 打字机模式 was switched: the page pads its end for it, and turning it on
+    ///was switched: the page pads its end for it, and turning it on
     /// brings the caret's line to the middle at once.
     pub fn typewriter_changed(&mut self, cx: &mut Context<Self>) {
         self.glide = None;
@@ -974,9 +974,9 @@ impl Editor {
         }
     }
 
-    /// 重命名 from the sidebar: swap the title text as one undoable edit,
+    ///from the sidebar: swap the title text as one undoable edit,
     /// leaving the caret (clamped) and the scroll position alone.
-    /// The open document's child pages, for 子页面列表 blocks.
+    /// The open document's child pages, forblocks.
     pub fn set_sub_pages(&mut self, pages: Vec<SubPage>, cx: &mut Context<Self>) {
         if self.sub_pages != pages {
             self.sub_pages = pages;
@@ -1107,8 +1107,8 @@ impl Editor {
             .collect()
     }
 
-    /// The insert menus tiled (编辑 › 插入菜单样式 › 平铺): the "/" menu with nothing typed after
-    /// "/", or the "+" panel (the "+" left of a block, 在下方添加), when the pane had room for three
+    /// The insert menus tiled››: the "/" menu with nothing typed after
+    /// "/", or the "+" panel (the "+" left of a block,, when the pane had room for three
     /// columns last frame.
     pub fn slash_tiled(&self) -> bool {
         crate::settings::insert_tiles() && self.slash_cols.get() >= 3 && self.slash_grid()
@@ -1124,7 +1124,7 @@ impl Editor {
         }
     }
 
-    /// The tiles by group, as `SLASH_ITEMS` indices: what this document can hold, 文本 only where
+    /// The tiles by group, as `SLASH_ITEMS` indices: what this document can hold,only where
     /// the line isn't one already; empty groups dropped.
     pub fn tile_groups(&self) -> Vec<(&'static str, Vec<usize>)> {
         let with_text = self.slash_grid_text();
@@ -1154,7 +1154,7 @@ impl Editor {
         }
     }
 
-    /// Whether the grid offers 文本: not on an empty line, where the block
+    /// Whether the grid offers: not on an empty line, where the block
     /// already is one.
     pub fn slash_grid_text(&self) -> bool {
         match &self.slash {
@@ -1267,7 +1267,7 @@ impl Editor {
         // items in order, ↑ / ↓ move a whole row inside the grid (issue #4).
         let cells = if grid { results.iter().take_while(|i| menus::SLASH_ITEMS[**i].group == 0).count() } else { 0 };
         let (prev, next) = (if cur >= n { n.saturating_sub(1) } else { (cur + n - 1) % n.max(1) }, if cur >= n { 0 } else { (cur + 1) % n.max(1) });
-        // In the filtered list → on 表格 or 分栏 opens its size picker, ← shuts it.
+        // In the filtered list → onoropens its size picker, ← shuts it.
         let sized = results.get(cur).is_some_and(|i| matches!(menus::SLASH_ITEMS[*i].kind, menus::SlashKind::Table | menus::SlashKind::Grid));
         if let Some(s) = self.slash.as_mut().filter(|_| !grid && !add) {
             match key {
@@ -1352,7 +1352,7 @@ impl Editor {
         self.run_slash_with(kind, size, crate::model::ButtonAction::OpenLink, window, cx)
     }
 
-    /// 按钮's type submenu.
+    ///'s type submenu.
     pub(super) fn run_slash_button(&mut self, action: crate::model::ButtonAction, window: &mut Window, cx: &mut Context<Self>) {
         self.run_slash_with(SlashKind::Button, None, action, window, cx)
     }
@@ -1373,7 +1373,7 @@ impl Editor {
             self.core.sel = Selection { anchor: Pos::new(s.block, s.trigger), head: Pos::new(s.block, end) };
             self.core.delete_selection();
         }
-        // 在下方添加 runs the item on a fresh line under the block.
+        //runs the item on a fresh line under the block.
         if let Some(Menu::Block { block, sub: Some(BlockSub::Add(_)) }) = self.menu {
             self.core.clear_block_sel();
             let b = Block::text("");
@@ -1450,7 +1450,7 @@ impl Editor {
                 self.changed(window, cx);
                 return self.open_board(nid, window, cx);
             }
-            // an empty 数据库 in a file of its own, shown in the page
+            // an emptyin a file of its own, shown in the page
             SlashKind::DataTable => {
                 let Some(src) = new_table_file() else { return };
                 let nid = self.core.insert_block(Block::new(BlockKind::DataTable(crate::table::TableRef::new(src)), RichText::default()));
@@ -1552,7 +1552,7 @@ impl Editor {
 
     // ---- links, languages, colors
 
-    /// The toolbar's 转为公式 (#192): the selected text becomes an inline
+    /// The toolbar's(#192): the selected text becomes an inline
     /// equation and its editor opens; other selections get a hint.
     pub(super) fn selection_to_equation(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.core.clear_block_sel();
@@ -1579,7 +1579,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// Focus the LaTeX field once its equation is laid out: one just inserted (/ 公式, in a page
+    /// Focus the LaTeX field once its equation is laid out: one just inserted (/, in a page
     /// or a table cell) has no place yet, so its editor isn't drawn that frame and a focus given
     /// then is dropped, the keys typed next lost.
     fn focus_equation_field(&mut self, tries: u8, window: &mut Window, cx: &mut Context<Self>) {
@@ -1606,7 +1606,7 @@ impl Editor {
         match ev {
             TextFieldEvent::Submit => self.submit_link(window, cx),
             TextFieldEvent::Cancel => self.close_link_panel(window, cx),
-            // Basic mode: Tab / Shift+Tab move between 文本 and 链接.
+            // Basic mode: Tab / Shift+Tab move betweenand.
             TextFieldEvent::Tab | TextFieldEvent::ShiftTab => {
                 if let Some(Menu::Link { only_link: false, .. }) = self.menu {
                     let f = if text { &self.link_field } else { &self.link_text_field };
@@ -1664,7 +1664,7 @@ impl Editor {
         self.changed(window, cx);
     }
 
-    /// Handle menu 颜色 → 背景颜色: fills the selected blocks (or `block`).
+    /// Handle menu→: fills the selected blocks (or `block`).
     pub fn set_block_bg(&mut self, block: BlockId, bg: Option<ColorName>, window: &mut Window, cx: &mut Context<Self>) {
         let mut ids = self.core.block_sel_ids();
         if !ids.contains(&block) {
@@ -1808,8 +1808,6 @@ impl Editor {
         self.changed(window, cx);
     }
 
-    /// 两端对齐只作用于正文段落：与菜单里出现该入口的块型一致（标题、
-    /// 文档标题、表格单元格与引用容器跳过）。
     fn justify_allowed(&self, id: BlockId) -> bool {
         menus::justify_offered(&self.core, id)
     }
@@ -1926,7 +1924,7 @@ impl Editor {
             }
             return;
         }
-        // In a 表格, ↑/↓ out of a cell keep its column instead of the reading order.
+        // In a, ↑/↓ out of a cell keep its column instead of the reading order.
         let next = match self.core.cell_vertical(&us, i, down) {
             Some(k) => k.map(|k| &us[k]),
             None if down => us.get(i + 1),
@@ -2416,7 +2414,7 @@ impl Editor {
         self.changed(window, cx);
     }
 
-    /// 全文首行缩进 (文档 menu): every plain paragraph in one undo step.
+    ///menu): every plain paragraph in one undo step.
     pub fn indent_all_paragraphs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.read_only {
             return self.read_only_toast(cx);
@@ -2452,7 +2450,7 @@ impl Editor {
             return;
         }
         if !self.core.in_block_mode() && self.core.is_code(self.core.sel.head.block) {
-            // Remove a leading tab or up to a level of spaces (设置 › 编辑 › 代码缩进) of the current line.
+            // Remove a leading tab or up to a level of spaces›› of the current line.
             self.sync_typing();
             let w = if self.core.typing.code_indent == 2 { 2 } else { 4 };
             let h = self.core.sel.head;
@@ -2480,7 +2478,7 @@ impl Editor {
         if self.mention.is_some() || self.slash.is_some() || self.menu.is_some() {
             self.mention = None; self.slash = None; self.menu = None; self.menu_hovered = false;
         } else if self.touch.menu || self.touch.format {
-            // the touch edit menu (拷贝 / 粘贴 / 全选), the keyboard bar's 格式 panel
+            // the touch edit menu//, the keyboard bar'spanel
             self.touch.menu = false; self.touch.format = false;
         } else if self.find.is_some() {
             self.close_find(window, cx); return true
@@ -2503,7 +2501,7 @@ impl Editor {
         if !self.guard(window, cx) {
             return;
         }
-        // 版本历史: the key binding reaches the editor before the window's
+        //: the key binding reaches the editor before the window's
         // capture handler, so the drawer gets its own way out here.
         if self.preview || self.history_drawer {
             cx.emit(EditorEvent::HistoryEscape);
@@ -2520,7 +2518,7 @@ impl Editor {
         } else if self.find.is_some() {
             return self.close_find(window, cx);
         } else if self.focus_mode && self.core.cell_sel.is_none() && !self.core.in_block_mode() && (self.read_only || self.core.sel.is_collapsed()) {
-            // 专注模式: the first Esc leaves it instead of selecting the block
+            //: the first Esc leaves it instead of selecting the block
             return cx.emit(EditorEvent::FocusEscape);
         } else if self.read_only {
             // Nothing to select blocks for.
@@ -2534,7 +2532,7 @@ impl Editor {
             self.discard_marked();
             self.vim.enter_normal(&mut self.core);
         } else if let Some((table, r, c)) = self.core.cell_of(self.core.sel.head.block).filter(|_| self.core.sel.is_collapsed()) {
-            // In a table cell, as 飞书: Esc selects the cell itself (the cell outlined, its 填充柄 at the corner).
+            // In a table cell, as: Esc selects the cell itself (the cell outlined, itsat the corner).
             self.core.select_cells(super::table::CellSel { table, anchor: (r, c), head: (r, c), kind: super::table::CellSelKind::Range });
         } else {
             let h = self.core.sel.head.block;
@@ -2564,7 +2562,7 @@ impl Editor {
         true
     }
 
-    /// The image toolbar's 复制: that image alone, as ⌘C copies it when it
+    /// The image toolbar's: that image alone, as ⌘C copies it when it
     /// is block-selected. ⌘C itself is unchanged.
     pub(super) fn copy_image(&mut self, id: BlockId, cx: &mut Context<Self>) -> bool {
         let Some(b) = self.core.block(id).cloned() else { return false };
@@ -2579,7 +2577,7 @@ impl Editor {
         true
     }
 
-    /// 复制为 Markdown (#60): the selection, or the whole document when
+    ///Markdown (#60): the selection, or the whole document when
     /// nothing is selected, as Markdown text only.
     pub fn copy_markdown(&mut self, cx: &mut Context<Self>) {
         let cells = self.core.cell_sel.is_some();
@@ -2597,8 +2595,8 @@ impl Editor {
         }
     }
 
-    /// 整理本文空格 (#293): the spaces typing would add, over the whole
-    /// document at once; one 撤销 takes them all back.
+    ///(#293): the spaces typing would add, over the whole
+    /// document at once; onetakes them all back.
     fn on_space_cjk(&mut self, _: &k::SpaceCjk, window: &mut Window, cx: &mut Context<Self>) {
         if !self.guard(window, cx) || self.read_only { return; }
         let n = self.core.space_document();
@@ -2660,12 +2658,12 @@ impl Editor {
 
     /// ⌘V. Our own copies paste as DocxXML; other apps' HTML is converted;
     /// images win over their text fallback; plain text is read as Markdown.
-    /// 设置 › 编辑 › 粘贴其他应用的内容 › 只保留文字: other apps' text pastes as ⌘⇧V's.
+    ///›››: other apps' text pastes as ⌘⇧V's.
     fn on_paste(&mut self, _: &k::Paste, window: &mut Window, cx: &mut Context<Self>) {
         self.paste_with(false, crate::settings::prefs().paste_plain, window, cx);
     }
 
-    /// ⌘⇧V 粘贴为纯文本: the characters as they are, no Markdown parsing.
+    /// ⌘⇧V: the characters as they are, no Markdown parsing.
     fn on_paste_plain(&mut self, _: &k::PastePlain, window: &mut Window, cx: &mut Context<Self>) {
         self.paste_with(true, false, window, cx);
     }
@@ -2712,13 +2710,13 @@ impl Editor {
         }
         let head = self.core.sel.head.block;
         let rich_target = head != TITLE && !self.core.is_code(head);
-        // Into a Markdown file only what it can keep (no 高亮块, 分栏, attachments, 提醒 ...).
+        // Into a Markdown file only what it can keep (no,, attachments,...).
         let md = self.markdown;
         let keep = |b: Vec<Block>| if md { crate::markdown::keepable(b) } else { b };
         let internal = meta.and_then(|xml| docxml::parse(&xml).ok()).map(|d| keep(d.blocks)).filter(|b| !b.is_empty());
         let plain = plain || (text_only && internal.is_none() && image.is_none() && file_refs.is_none_or(|f| f.is_empty()));
         // Board JSON (elements copied from a board, ours or excalidraw.com's, or a whole
-        // `.excalidraw`): a 画板 block holding them, its pictures put into `.assets`.
+        // `.excalidraw`): ablock holding them, its pictures put into `.assets`.
         // A Markdown file can't keep a board: it takes the text.
         if !plain && !md && rich_target && internal.is_none() && let Some(mut bd) = text.as_deref().and_then(crate::whiteboard::Board::from_clipboard) {
             crate::board::tools::image::store_inline_files(&mut bd.files, None);
@@ -2750,7 +2748,7 @@ impl Editor {
             _ => false,
         };
         if plain {
-            // ⌘⇧V: 原样粘贴. Markdown markers stay literal here — `# title`
+            // ⌘⇧V:. Markdown markers stay literal here — `# title`
             // pastes as text, not as a heading. Anything that should become
             // structure goes through ⌘V, which is the parsing path.
             if let Some(s) = text.filter(|s| !s.is_empty()) {
@@ -2759,7 +2757,7 @@ impl Editor {
         } else if let Some(b) = internal {
             self.core.paste_blocks(b);
         } else if let Some(svg) = text.as_deref().filter(|t| rich_target && super::image::is_svg_text(t)) {
-            // SVG code (ChatGPT's 复制 on an SVG block): the picture it draws (#648); ⌘⇧V keeps the code.
+            // SVG code (ChatGPT'son an SVG block): the picture it draws (#648); ⌘⇧V keeps the code.
             match super::image::image_block_from(svg.trim().as_bytes(), "svg") {
                 Ok(mut b) => { self.size_new_image(&mut b); self.core.paste_blocks(vec![b, Block::text("")]) }
                 Err(msg) => self.toast(msg, cx),
@@ -2929,7 +2927,7 @@ impl Editor {
         if self.guard(window, cx) { self.apply_color_preset(i, window, cx); }
     }
 
-    /// 我的配色's nth (⌃⌥1…8): both its colours, a half it leaves out cleared.
+    ///'s nth (⌃⌥1…8): both its colours, a half it leaves out cleared.
     pub fn apply_color_preset(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Some(c) = crate::settings::prefs().color_presets.get(i).cloned() else { return };
         self.apply_color(Some(c.text.map(ColorName)), Some(c.bg.map(ColorName)), window, cx);
@@ -3091,7 +3089,7 @@ impl Editor {
             .on_action(guard(cx, |e, _: &k::VimCtrlU, w, cx| e.vim_ctrl('u', w, cx)))
             .on_action(guard(cx, |e, _: &k::VimCtrlO, w, cx| e.vim_ctrl('o', w, cx)))
             .on_action(guard(cx, |e, _: &k::VimCtrlI, w, cx| {
-                // off the Mac 斜体 is Ctrl+I too: in Visual, where there is nowhere to jump, it is that
+                // off the Macis Ctrl+I too: in Visual, where there is nowhere to jump, it is that
                 if !cfg!(target_os = "macos") && e.vim_in_visual() { e.on_italic(&k::Italic, w, cx) } else { e.vim_ctrl('i', w, cx) }
             }))
             .on_action(guard(cx, Self::on_backspace))
@@ -3326,21 +3324,21 @@ impl Editor {
         self.gap_press = None;
         self.tables.danger = false;
         let Some((pos, at_row_end)) = self.pos_at(ev.position) else { return cx.notify() };
-        // A table cell: 行 / 列 operations act on the slot under the pointer,
+        // A table cell:/operations act on the slot under the pointer,
         // so the cell selection is left as it is (a multi-cell selection the
-        // click sits inside stays, for 合并单元格).
+        // click sits inside stays, for.
         if let Some((block, row, col)) = self.core.cell_of(pos.block) {
             self.menu = Some(Menu::Ctx { pos: self.rel(ev.position), kind: CtxKind::Cell { block, row, col }, sub: None });
             return cx.notify();
         }
         // Nothing to put a caret in (image, file, divider, ...): the block menu
-        // already has 剪切 / 复制 / 删除 and 在下方添加 for those.
+        // already has//andfor those.
         // The title is text too, though no block.
         if pos.block != TITLE && !self.core.block(pos.block).is_some_and(|b| b.kind.has_text()) {
             return self.open_block_menu(pos.block, false, window, cx);
         }
         let in_sel = self.core.selection_holds(pos);
-        // commented words: the menu offers 删除评论 (飞书)
+        // commented words: the menu offers
         self.cm.ctx_thread = self.comment_at(pos);
         // A word with a wavy line: selected, its corrections on top of the menu.
         if !in_sel && self.spell_right_click(pos, self.rel(ev.position), window, cx) { return }
@@ -3385,7 +3383,7 @@ impl Editor {
                 // A divider ...: nothing to select or put a caret in.
                 if pos.block != TITLE && !self.core.block(pos.block).is_some_and(|b| b.kind.has_text()) { return; }
                 // A word with a wavy line: selected, its corrections over the menu, as a right click
-                // does (拼写和语法's 长按 on a phone).
+                // does'son a phone).
                 if !self.read_only && self.spell_right_click(pos, self.rel(ev.position), window, cx) {
                     crate::phone::haptic(crate::phone::Haptic::Medium);
                     window.focus(&self.focus, cx);
@@ -3394,7 +3392,7 @@ impl Editor {
                     cx.stop_propagation();
                     return;
                 }
-                // On the caret, or on an empty line: the caret's menu (粘贴 / 选择 / 全选).
+                // On the caret, or on an empty line: the caret's menu//.
                 if text.is_empty() || self.core.sel == Selection::caret(pos) {
                     window.focus(&self.focus, cx);
                     if text.is_empty() { self.core.clear_block_sel(); self.set_caret(pos, false); }
@@ -3507,7 +3505,7 @@ impl Editor {
     }
 
     /// A marquee's drag: past a few points the box draws, and the blocks from the one it started
-    /// by to the one under the pointer are selected (Feishu), for 删除, 拖动, 复制 as a handle's are.
+    /// by to the one under the pointer are selected (Feishu), for,,as a handle's are.
     fn marquee_to(&mut self, p: Point<Pixels>, cx: &mut Context<Self>) {
         let Some(m) = &mut self.marquee else { return };
         m.at = p;
@@ -3612,7 +3610,7 @@ impl Editor {
             }
         }
         let p = ev.position;
-        // Typing hides the handle until the pointer reaches another block (飞书's:
+        // Typing hides the handle until the pointer reaches another block's:
         // a nudge over the line being typed in leaves it hidden).
         if self.typing && self.hover_target(p) != self.hover {
             self.typing = false;
@@ -3648,8 +3646,8 @@ impl Editor {
         }
     }
 
-    /// The pointer is off every block's reach (the margins, the 评论 pane, out
-    /// of the page): the handle goes, as 飞书's does, unless the pointer is
+    /// The pointer is off every block's reach (the margins, thepane, out
+    /// of the page): the handle goes, as's does, unless the pointer is
     /// crossing the gap to the next line or is on the handle itself.
     pub(super) fn hover_left(&mut self, p: Point<Pixels>, cx: &mut Context<Self>) {
         let Some(id) = self.hover else { return };
@@ -3666,14 +3664,14 @@ impl Editor {
     }
 
     /// The block whose handle `p` would show: the smallest handle target
-    /// under it, or in the 62px left of one (its handle's reach, in a 分栏 column after the first).
+    /// under it, or in the 62px left of one (its handle's reach, in acolumn after the first).
     pub(super) fn hover_target(&self, p: Point<Pixels>) -> Option<BlockId> {
         let bb = self.block_bounds.borrow();
         let mut best: Option<(f32, BlockId)> = None;
         for id in &self.handle_targets {
             let Some(b) = bb.get(id) else { continue };
             let ext = Bounds::from_corners(point(b.left() - px(62.), b.top()), b.bottom_right());
-            // A narrow handle (分栏) reaches no further than its column gap.
+            // A narrow handle reaches no further than its column gap.
             if ext.contains(&p) && !(self.narrow_handle(*id) && p.x < b.left() + px(self.handle_dx(*id, false) - 2.)) {
                 let area = f32::from(b.size.width) * f32::from(b.size.height);
                 if best.is_none_or(|(a, _)| area < a) {
@@ -3721,7 +3719,7 @@ impl Editor {
     }
 
     pub fn block_menu_action(&mut self, block: BlockId, act: BlockAct, window: &mut Window, cx: &mut Context<Self>) {
-        // The switches (标题行 / 标题列, 显示行号) flip in place; the menu stays open.
+        // The switches/, flip in place; the menu stays open.
         if !matches!(act, BlockAct::HeaderRow | BlockAct::HeaderCol | BlockAct::LineNumbers) {
             self.menu = None;
         }
@@ -3744,7 +3742,7 @@ impl Editor {
                 self.core.delete_selected_blocks();
             }
             BlockAct::LineNumbers => {
-                // One undo step, like 自动换行 in the block's toolbar.
+                // One undo step, likein the block's toolbar.
                 self.core.checkpoint(core::EditKind::Other);
                 if let Some(BlockKind::Code { lines, .. }) = self.core.block_mut(block).map(|b| &mut b.kind) { *lines = !*lines; }
                 return self.changed_preserving_viewport(window, cx);
@@ -3778,7 +3776,7 @@ impl Editor {
                     BlockKind::Callout { .. } => self.new_callout_kind(),
                     k => k,
                 };
-                // A callout's grid acts on its content; 高亮块 itself unwraps it.
+                // A callout's grid acts on its content;itself unwraps it.
                 let children: Option<Vec<BlockId>> = self
                     .core
                     .block(block)
@@ -3841,7 +3839,7 @@ impl Editor {
             return self.type_text(rest, window, cx);
         }
         self.sync_typing();
-        // 自动配对括号和引号: a closing one steps over the one already there, an opening one wraps a selection.
+        //: a closing one steps over the one already there, an opening one wraps a selection.
         if self.core.pair_before(&s) {
             self.vim.note_inserted_text(&s);
             self.core.markdown_inline_shortcut();
@@ -3861,7 +3859,7 @@ impl Editor {
             self.core.markdown_divider();
         }
         self.core.markdown_inline_shortcut();
-        // " /": the keyboard bar's 插入 after a word (touch.rs `insert_slash`)
+        // " /": the keyboard bar'safter a word (touch.rs `insert_slash`)
         if s == "/" || s == "、" || s == " /" {
             self.maybe_open_slash(s.trim_start().len());
         } else if let Some(c) = s.chars().last().filter(|c| matches!(c, '@' | '＠')) {
@@ -3872,7 +3870,7 @@ impl Editor {
         self.changed(window, cx);
     }
 
-    /// 设置 › 编辑's typing options, for the `Core` to type with.
+    ///›'s typing options, for the `Core` to type with.
     pub(super) fn sync_typing(&mut self) {
         let p = crate::settings::prefs();
         self.core.backspace_to_title = p.backspace_to_title;
@@ -3930,24 +3928,24 @@ pub enum Mark {
 pub enum BlockAct {
     Cut,
     Copy,
-    /// An attachment's 下载 (the web's handle menu).
+    /// An attachment's(the web's handle menu).
     Download,
     Delete,
-    /// 评论 on the block.
+    ///on the block.
     Comment,
     Indent,
     Outdent,
     Align(Align),
     Turn(BlockKind),
-    /// A code block's 格式化 JSON / 压缩 JSON: the whole block.
+    /// A code block'sJSON /JSON: the whole block.
     Json(JsonFormat),
-    /// A code block's 显示行号 switch.
+    /// A code block'sswitch.
     LineNumbers,
-    /// Tables: 设置为标题行 / 标题列, 均分列宽.
+    /// Tables:/,.
     HeaderRow,
     HeaderCol,
     DistributeCols,
-    /// A table's 添加标题 / 编辑标题: its caption line opens with the caret in it.
+    /// A table's/: its caption line opens with the caret in it.
     Caption,
 }
 
@@ -4089,7 +4087,7 @@ impl EntityInputHandler for Editor {
     }
 }
 
-/// An editor action handler that stands aside while 倒计时设置 holds the
+/// An editor action handler that stands aside whileholds the
 /// keyboard (the dialog sits inside the editor's key context).
 fn guard<A: Action, F: Fn(&mut Editor, &A, &mut Window, &mut Context<Editor>) + 'static>(
     cx: &mut Context<Editor>,
@@ -4106,7 +4104,7 @@ fn guard<A: Action, F: Fn(&mut Editor, &A, &mut Window, &mut Context<Editor>) + 
 
 impl Editor { pub(crate) fn refresh_theme(&mut self) { self.items_key = None; self.menu = None; } }
 
-/// A blank `.sqlite` in the library's assets for a new 数据库 block; its path relative to the library
+/// A blank `.sqlite` in the library's assets for a newblock; its path relative to the library
 /// (None in the web build, unless an agent's panel, whose server makes it).
 fn new_table_file() -> Option<String> {
     if !crate::table::sqlite::available() { return None }

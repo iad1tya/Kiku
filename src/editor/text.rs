@@ -44,7 +44,7 @@ pub struct TextLayout {
     /// Equations: byte offset and window bounds of the view (the clickable,
     /// highlighted box).
     pub eqs: Vec<(usize, Bounds<Pixels>)>,
-    /// 按钮: byte offset and window bounds of the button box.
+    ///: byte offset and window bounds of the button box.
     pub buttons: Vec<(usize, Bounds<Pixels>)>,
 }
 
@@ -326,7 +326,7 @@ pub struct TextSpec {
     /// typed in, so a row grown for a formula would jump on leaving it).
     pub caption_math: bool,
     /// Unwrapped lines too long for the box are cut short of its right edge with an ellipsis
-    /// (a table column whose 自动换行 is off).
+    /// (a table column whoseis off).
     pub ellipsis: bool,
 }
 
@@ -385,19 +385,19 @@ pub struct RichTextElement {
     pub show_caret: bool,
     /// Vim outside Insert: the caret covers the character under it.
     pub block_caret: bool,
-    /// Vim 整行可视 (`V`): selected rows fill the block's width.
+    /// Vim(`V`): selected rows fill the block's width.
     pub line_select: bool,
     pub highlight: Option<Box<dyn Fn(&str) -> Vec<crate::highlight::Span>>>,
-    /// 查找和替换 hits as (range, is_current), tinted over the glyphs.
+    ///hits as (range, is_current), tinted over the glyphs.
     pub found: Vec<(Range<usize>, bool)>,
-    /// 拼写和语法检查: (range, grammar) underlined with a wavy line, red for a
+    ///: (range, grammar) underlined with a wavy line, red for a
     /// misspelling, green for grammar (editor/proof.rs).
     pub spelling: Vec<(Range<usize>, bool)>,
-    /// 评论 on these runs as (range, the selected thread's): a faint marker under the glyphs.
+    ///on these runs as (range, the selected thread's): a faint marker under the glyphs.
     pub comments: Vec<(Range<usize>, bool)>,
     /// Equation numbers shown before this block (`katexEqnNo`).
     pub eq_counter: u32,
-    /// The button whose 按钮设置 panel is open (`.editing`), shown with
+    /// The button whosepanel is open (`.editing`), shown with
     /// the panel's unsaved values.
     pub button_edit: Option<(usize, crate::model::InlineButton)>,
     /// Single-line fields keep their horizontal scroll here, so a long URL
@@ -409,7 +409,7 @@ pub struct RichTextElement {
     /// Drawn only (the outline's copy of a heading): inline objects neither
     /// hover nor press, nor light up with the block's own when it is pressed.
     pub inert: bool,
-    /// 平滑光标: how the page's caret gets to its place.
+    ///: how the page's caret gets to its place.
     pub glide: Option<super::caret_glide::CaretGlide>,
 }
 
@@ -453,18 +453,18 @@ pub struct EqGeom {
 enum EqBody {
     /// Baseline origins of the formula and its `\tag`.
     Math { math: Rc<math::Math>, at: [f32; 2], tag_at: Option<[f32; 2]> },
-    /// 添加 LaTeX 公式 / 无效公式 (with the warning icon's top-left).
+    ///LaTeX/(with the warning icon's top-left).
     Text { line: ShapedLine, at: [f32; 2], icon: Option<[f32; 2]> },
-    /// 按钮: `view` is the button box; the label is painted in a `bh` tall
+    ///: `view` is the button box; the label is painted in a `bh` tall
     /// line box `pad` from its left edge. `wrap_h`: the wrapper's height
     /// (selected background).
     Button { line: ShapedLine, font: Font, color: String, disabled: bool, editing: bool, bh: f32, wrap_h: f32, pad: f32 },
-    /// 文本视图 attachment: the type icon box (x, y, size) and the name
+    ///attachment: the type icon box (x, y, size) and the name
     /// painted from `text_x` in the row's line box.
     File { line: ShapedLine, font: Font, kind: crate::editor::file::Kind, icon: [f32; 3], text_x: f32 },
-    /// An @文档 link: page icon (or the page's emoji) and title.
+    /// An @link: page icon (or the page's emoji) and title.
     Doc { line: ShapedLine, font: Font, emoji: Option<ShapedLine>, deleted: bool, icon: [f32; 3], text_x: f32 },
-    /// 日期提醒: the clock icon box (x, y, size), filled when it notifies,
+    ///: the clock icon box (x, y, size), filled when it notifies,
     /// and the date text from `text_x`.
     Reminder { line: ShapedLine, icon: [f32; 3], icon_color: Hsla, filled: bool, text_x: f32 },
     /// A footnote reference: its id, smaller, painted from (x, top) in a `h` tall line box.
@@ -481,7 +481,7 @@ enum ObjSrc {
 }
 
 thread_local! {
-    /// Live titles and icons of the library's documents, for @文档 links
+    /// Live titles and icons of the library's documents, for @links
     /// (set by the editor from the workspace).
     pub static DOC_TITLES: std::cell::RefCell<std::collections::HashMap<String, (String, Option<String>)>> = Default::default();
 }
@@ -841,7 +841,7 @@ fn is_quote(ch: char) -> bool {
 
 /// #419: the curly quotes that belong to Chinese text, by byte offset: those
 /// right next to a Han character or Chinese punctuation, and the other one of
-/// their pair (`用“Quiet.md”打开`: both). They take the Chinese face, the rest
+/// their pair (`“Quiet.md”`: both). They take the Chinese face, the rest
 /// stay Latin. A quote with no pair (an apostrophe) goes by its own neighbours.
 fn cjk_quotes(text: &str) -> Vec<usize> {
     let chars: Vec<(usize, char)> = text.char_indices().collect();
@@ -872,7 +872,7 @@ pub fn build_runs(
 ) -> Vec<TextRun> {
     let mut runs = vec![];
     let chinese_quotes = if text.text.chars().any(is_quote) { cjk_quotes(&text.text) } else { vec![] };
-    // `#标签` in the link colour (a click searches for it); in page text, not code or a field
+    // `#` in the link colour (a click searches for it); in page text, not code or a field
     let tags: Vec<Range<usize>> = if spec.mono || !spec.doc_font { vec![] } else { fdl_core::props::tag_spans(&text.text).into_iter().map(|(r, _)| r).collect() };
     for (range, m) in text.spans() {
         // Split by the marked (IME) range and syntax highlight boundaries.
@@ -1275,10 +1275,10 @@ impl Element for RichTextElement {
             Align::Center => TextAlign::Center,
             Align::Right => TextAlign::Right,
         };
-        // 评论 (comments-feishu.md 4, measured on 飞书 2026-12-10): a 2pt line 2pt under the glyphs'
+        //(comments-feishu.md 4, measured on2026-12-10): a 2pt line 2pt under the glyphs'
         // box (its `border-bottom` under `padding-bottom: 2px`), pale at rest; the thread picked or its
         // card under the pointer, the line full and the box and gap washed. Threads on the same words
-        // draw one line there, as 飞书's one span carrying both ids.
+        // draw one line there, as's one span carrying both ids.
         let content = px(self.spec.size * 1.3125).min(lh);
         let top = (lh - content) / 2.;
         let line_y = (top + content + px(2.)).min(lh - px(1.));
@@ -1645,7 +1645,7 @@ impl RichTextElement {
         let id = self.id;
         let hits: Vec<(Hitbox, usize, bool)> =
             placed.iter().map(|e| (e.hitbox.clone(), e.geom.ix, e.hitbox.is_hovered(window))).collect();
-        // Links (an @文档, a footnote) point; controls (a 按钮 not disabled, a file or reminder chip) take the control
+        // Links (an @, a footnote) point; controls (anot disabled, a file or reminder chip) take the control
         // cursor; a formula keeps the arrow over the text's I-beam (#538).
         for e in placed {
             let cursor = match &e.geom.body {
@@ -1683,7 +1683,7 @@ impl RichTextElement {
     /// middle stroke of most CJK glyphs, and drops glyphs after a font
     /// fallback switch. Draw it like the browser does instead: through the
     /// middle of the glyph box (done to-dos: 1.6px at 56%, per `.todo-line-through`).
-    /// 拼写和语法检查's wavy lines, just under the baseline of each row the
+    ///'s wavy lines, just under the baseline of each row the
     /// range covers.
     fn paint_spelling(&self, layout: &TextLayout, window: &mut Window) {
         if self.spelling.is_empty() { return }
@@ -1702,7 +1702,7 @@ impl RichTextElement {
 
     fn paint_strikes(&self, layout: &TextLayout, window: &mut Window) {
         let font_h = self.spec.size * 1.3;
-        // 飞书's line-through reads at a glance: about a tenth of the size (1.5 at 15), the done to-do's a touch heavier
+        //'s line-through reads at a glance: about a tenth of the size (1.5 at 15), the done to-do's a touch heavier
         let (thickness, at) = if self.spec.strike_all { (1.6f32.max(self.spec.size / 9.), 0.56) } else { ((self.spec.size / 10.).max(1.2), 0.5) };
         for (range, m) in self.text.spans() {
             if !(m.strike || self.spec.strike_all) || m.inline.is_some() {
@@ -2126,33 +2126,25 @@ mod justify_tests {
         layout.runs.iter().flat_map(|r| r.glyphs.iter().map(|g| f32::from(g.position.x))).collect()
     }
 
-    /// 中英文混排：汉字间隙与空格平分剩余宽度；末行不参与。
     #[test]
     fn spaces_and_cjk_gaps_share_the_extra_width() {
         let text = "中文 ab テスト";
         let glyphs = glyphs_of(text);
-        // 9 个字形，行宽 90；目标 108 → 余量 18，5 个间隙各 3.6。
+        // 990；108 →18，53.6。
         let gaps = justify_gaps(text, &glyphs, 0, glyphs.len(), px(90.), px(108.));
         assert_eq!(gaps, vec![(3, px(3.6)), (7, px(3.6)), (10, px(3.6)), (13, px(3.6)), (16, px(3.6))]);
-        // 英文只在空格处伸展。
         let text = "hello world";
         let glyphs = glyphs_of(text);
         let gaps = justify_gaps(text, &glyphs, 0, glyphs.len(), px(110.), px(130.));
         assert_eq!(gaps, vec![(6, px(20.))]);
-        // 没有间隙（单个长词）时整行不动。
         assert!(justify_gaps("abcdef", &glyphs_of("abcdef"), 0, 6, px(60.), px(90.)).is_empty());
-        // 宽度不足时不伸展。
         assert!(justify_gaps(text, &glyphs, 0, glyphs.len(), px(110.), px(100.)).is_empty());
-        // 行末空格悬挂在右边缘外，不计入行宽：可见文字仍顶住右边。
         let text = "ab cd ";
         let glyphs = glyphs_of(text);
         assert_eq!(justify_gaps(text, &glyphs, 0, 6, px(60.), px(80.)), vec![(3, px(30.))]);
-        // 空段。
         assert!(justify_gaps("", &[], 0, 0, px(0.), px(80.)).is_empty());
     }
 
-    /// 两行段落：第一行补齐到行宽，最后一行（含硬换行结束的行）保持原样，
-    /// 但其字形随上一行整体平移，绝对坐标保持单调。
     #[test]
     fn only_rows_before_the_last_stretch() {
         let text = "ab cd ef";
@@ -2160,28 +2152,24 @@ mod justify_tests {
         let wraps = [WrapBoundary { run_ix: 0, glyph_ix: 6 }];
         let original = xs(&layout);
         justify_rows(text, &mut layout, &wraps, px(100.));
-        // 行末空格悬挂：可见行宽 50 → 余量 50，全部给 "c" 前的空格。
+        //50 →50，"c"
         assert_eq!(xs(&layout), vec![0., 10., 20., 80., 90., 100., 110., 120.]);
         assert_eq!(f32::from(layout.width), 130.);
-        // 末行内部间距不变。
         assert_eq!(xs(&layout)[7] - xs(&layout)[6], original[7] - original[6]);
-        // 单行段落就是最后一行：没有换行边界时完全不拉伸。
         let mut single = line("两端的 段落", &[0., 10., 20., 30., 40., 50.]);
         let before = xs(&single);
         justify_rows("两端的 段落", &mut single, &[], px(400.));
         assert_eq!(xs(&single), before);
         assert_eq!(f32::from(single.width), *before.last().unwrap() + 10.);
-        // 空布局不崩。
         let mut empty = line("", &[]);
         justify_rows("", &mut empty, &[WrapBoundary { run_ix: 0, glyph_ix: 0 }], px(80.));
         assert!(empty.runs[0].glyphs.is_empty());
     }
 
-    /// 行内公式是原子：只随间隙平移，自身宽度不变。
     #[test]
     fn inline_objects_are_never_stretched() {
         let text = "中 \u{fffc} 文";
-        // 公式字形在 20，下一字形在 60：对象占 40px。
+        //20，60：40px。
         let mut layout = line(text, &[0., 10., 20., 60., 70.]);
         let wraps = [WrapBoundary { run_ix: 0, glyph_ix: 4 }];
         let glyphs: Vec<(usize, gpui::Pixels)> = layout.runs[0].glyphs.iter().map(|g| (g.index, g.position.x)).collect();

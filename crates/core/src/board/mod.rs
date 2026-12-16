@@ -1,4 +1,4 @@
-//! 画板: a whiteboard ported from Excalidraw (MIT,
+//!: a whiteboard ported from Excalidraw (MIT,
 //! github.com/excalidraw/excalidraw @ 3a317b55f508815d10a4c12acca99df30f026521).
 //! Model, geometry, editing algorithms and history live here, free of GPUI;
 //! tools, rendering and chrome live in the app's `board` module. Each file

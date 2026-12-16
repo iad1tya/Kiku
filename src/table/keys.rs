@@ -1,4 +1,4 @@
-//! Keys on the grid (as in 飞书 and any spreadsheet), copy / paste as
+//! Keys on the grid (as inand any spreadsheet), copy / paste as
 //! tab-separated text (so cells go to and from Excel), and CSV in and out.
 
 use super::*;
@@ -10,9 +10,9 @@ pub(crate) fn key_down(v: &mut TableView, ev: &KeyDownEvent, window: &mut Window
     let m = &ev.keystroke.modifiers;
     let key = ev.keystroke.key.as_str();
     let cmd = crate::shortcuts::secondary(m);
-    // typing in a note in 记录详情: the keys are the note's
+    // typing in a note in: the keys are the note's
     if notes::typing(v, window, cx) { return; }
-    // A confirmation (删除记录 / 删除字段) or a popup is in front: the grid behind it takes no keys
+    // A confirmation/ or a popup is in front: the grid behind it takes no keys
     // (Radix's modal content and DropdownMenu keep the keyboard); Esc shuts it, ⌘ keys pass.
     if (v.notes.ask.is_some() || v.pages_ask.is_some()) && !cmd {
         if key == "escape" { v.notes.ask = None; v.pages_ask = None; cx.notify(); }

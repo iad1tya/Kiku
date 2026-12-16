@@ -103,7 +103,7 @@ pub fn select(data: &Path, base: Option<&str>) -> Result<()> {
     crate::store::write_atomic(&p, &serde_json::to_vec_pretty(&c).expect("encodes")).map_err(|e| local(&p, e))
 }
 
-/// 设置 › 同步's 云同步 switch turned off on this device while signed in (12-14): no folder syncs, nothing
+///›'sswitch turned off on this device while signed in (12-14): no folder syncs, nothing
 /// is asked of the service, the session and the links stay, so turning it on goes on where it stopped.
 /// One file for the device, whichever server: there while off. Signed out, the switch is off anyway.
 pub fn switch_file(data: &Path) -> PathBuf { data.join("cloud").join("sync-off") }
@@ -168,7 +168,7 @@ impl Connection {
     }
 
     /// A server's address pasted alone (`https://quiet-sync.x.workers.dev`, a domain, `…/pair` with
-    /// its `#…` lost), with no key: what to do next is said, not 「这不是链接」. None for anything with
+    /// its `#…` lost), with no key: what to do next is said, not 「. None for anything with
     /// a key ([`Connection::parse`]), with spaces, Quiet's own service, or no dot in its name.
     pub fn address_only(s: &str) -> Option<String> {
         let s = s.trim();
@@ -278,7 +278,7 @@ pub struct Link {
     /// A first upload or download the person paused.
     #[serde(default)]
     pub paused: bool,
-    /// Put together by 合并 from a folder made apart from the library ([`merge_into`]): on its first sync a file
+    /// Put together byfrom a folder made apart from the library ([`merge_into`]): on its first sync a file
     /// both had, differently, is kept twice (`Options::both_kept`), not settled by the later write.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub apart: bool,
@@ -605,7 +605,7 @@ impl Home {
     /// Whether a copy of the escrow key is in the system's end-to-end encrypted sync (no reminder needed then).
     pub fn escrowed(&self) -> bool { escrow().is_some_and(|e| e.get(&self.base, &self.account_id()).is_some()) }
 
-    /// A new recovery code for 导出恢复码 (`XXXX-XXXX-…`), shown once (the one before stops working).
+    /// A new recovery code for(`XXXX-XXXX-…`), shown once (the one before stops working).
     pub fn new_recovery_code(&self, api: &Api) -> Result<String> {
         let u = self.unlocked(api)?.ok_or_else(|| Error::Locked(LOCKED.into()))?;
         let mut u = u.lock().unwrap();
@@ -745,7 +745,7 @@ impl Home {
     /// Makes sure this device has the account's keys, with nothing asked of the person (§6.1, §6.2):
     /// unlocked from what it keeps; else the recovery key from the system's end-to-end encrypted
     /// sync (a new iPhone on the same Apple ID); else, the account having none yet, set up here. What's
-    /// left ([`Keys::NeedsDevice`]) is an existing device's 允许 or a scan ([`super::e2ee::account::request`]).
+    /// left ([`Keys::NeedsDevice`]) is an existing device'sor a scan ([`super::e2ee::account::request`]).
     pub fn ensure_keys(&self, api: &Api, device: &Device) -> Result<Keys> {
         use super::e2ee::account as acc;
         if self.e2ee_mode(api) == "off" { return Ok(Keys::Off) }
@@ -772,7 +772,7 @@ impl Home {
         // Never set up over an escrow copy: the account has keys, whatever the service's log says (finding 10).
         if escrowed.is_none() && super::e2ee::account::KeyService::key_log(api, 0).map_err(err)?.is_empty() {
             match acc::setup(api, DeviceKeys::generate(&device.id), &device.name) {
-                // The recovery key that signed the genesis is dropped: 导出恢复码 makes a new one.
+                // The recovery key that signed the genesis is dropped:makes a new one.
                 Ok((u, _)) => { self.keep_unlocked(u); self.ensure_escrow(api); return Ok(Keys::Ready) }
                 // Another device set the account up at the same moment: it lets this one in.
                 Err(e) if !super::e2ee::account::KeyService::key_log(api, 0).map_err(err)?.is_empty() => { let _ = e; }
@@ -782,7 +782,7 @@ impl Home {
         Ok(Keys::NeedsDevice)
     }
 
-    /// New devices asking to be let in, for 允许 (§6.3).
+    /// New devices asking to be let in, for(§6.3).
     pub fn join_requests(&self, api: &Api) -> Vec<String> {
         if self.device_keys().is_none() { return vec![] }
         super::e2ee::account::pending(api).unwrap_or_default()
@@ -990,11 +990,11 @@ impl Api {
     /// Libraries removed in the last 30 days, newest first.
     pub fn deleted(&self) -> Result<Vec<api::DeletedLibrary>> { self.call::<api::DeletedLibraries>("GET", "/v1/libraries?deleted=1", None).map(|l| l.libraries) }
     pub fn undelete(&self, id: &str) -> Result<Library> { self.call("POST", &format!("/v1/libraries/{id}/undelete"), None) }
-    /// Where the account's space goes, by folder (管理空间).
+    /// Where the account's space goes, by folder.
     pub fn space(&self) -> Result<api::Space> { self.call("GET", "/v1/me/space", None) }
-    /// 清除历史版本: only the folder's current files stay; the space is freed within minutes.
+    ///: only the folder's current files stay; the space is freed within minutes.
     pub fn clear_history(&self, id: &str) -> Result<api::Space> { self.clear(id, &api::ClearHistory::default()) }
-    /// 清除历史版本 by time or by file ([`api::ClearHistory`]); the space as it is then.
+    ///by time or by file ([`api::ClearHistory`]); the space as it is then.
     /// A service before these (no `types` in its space) would read any of them as clearing it all: refused here.
     pub fn clear(&self, id: &str, what: &api::ClearHistory) -> Result<api::Space> {
         if !what.all() && !self.space()?.libraries.iter().any(|l| l.id == id && l.types.known) {
@@ -1002,11 +1002,11 @@ impl Api {
         }
         self.call("POST", &format!("/v1/libraries/{id}/history/clear"), (!what.all()).then(|| serde_json::to_value(what).expect("encodes")))
     }
-    /// 云端空间's list of one folder: `list` of `kind` (None: all), sorted, `limit` from `offset`.
+    ///'s list of one folder: `list` of `kind` (None: all), sorted, `limit` from `offset`.
     pub fn space_files(&self, id: &str, list: api::SpaceList, kind: Option<api::SpaceType>, sort: api::SpaceSort, offset: u64, limit: u64) -> Result<api::SpaceFiles> {
         self.call("GET", &format!("/v1/libraries/{id}/space/files?view={}&type={}&sort={}&offset={offset}&limit={limit}", list.key(), kind.map_or("all", |k| k.key()), sort.key()), None)
     }
-    /// 永久删除 a folder removed from the cloud, not waiting for its 30 days.
+    ///a folder removed from the cloud, not waiting for its 30 days.
     pub fn purge(&self, id: &str) -> Result<api::Space> { self.call("POST", &format!("/v1/libraries/{id}/purge"), None) }
     /// Starts an export of every folder (with every older version when `history`); one at a time.
     pub fn start_export(&self, history: bool) -> Result<api::Export> { self.call("POST", "/v1/me/export", Some(serde_json::to_value(api::NewExport { history }).expect("encodes"))) }
@@ -1429,7 +1429,7 @@ pub fn encrypt_folder(run: &Run, link: &Link, name: &str, progress: &dyn Fn(u64,
 }
 
 /// This device's reversed records whose blocks are back in the file (`conflict::settled`: the
-/// device that kept its own over them picked 都保留 since) go: else the folder kept saying a
+/// device that kept its own over them pickedsince) go: else the folder kept saying a
 /// change of its waited to be looked at, the other way round from what happened.
 fn settle_reversed(run: &Run, link: &Link, folder: &dyn Folder) {
     for (f, c) in conflict::all(&run.home.data, &link.key) {
@@ -1483,7 +1483,7 @@ fn sync_inner(run: &Run, link: &Link, folder: &dyn Folder, assume: bool, paused:
     let mut o = Options::new(&copy, &message);
     o.record_conflict = Some(&record);
     o.other = Some(&other);
-    // 合并 two folders: a file each had apart, differently, both kept — this device's beside the cloud's, by its name.
+    //two folders: a file each had apart, differently, both kept — this device's beside the cloud's, by its name.
     let kept = |p: &str| {
         let who = if run.device.name.trim().is_empty() { "this device".to_string() } else { run.device.name.trim().replace(['/', '\\', ':'], " ") };
         match p.rsplit_once('.') { Some((s, e)) if !s.is_empty() && !s.ends_with('/') && !e.contains('/') => format!("{s} ({who}).{e}"), _ => format!("{p} ({who})") }
@@ -1696,7 +1696,7 @@ pub fn retry_at(e: &Error, failures: u32) -> Option<u64> {
 
 /// Links folder `key` at `path` with `join` (an existing library, chosen by
 /// the person; prefixed `+`, what both have put together at once, not asked again; `Some("")`, a new library,
-/// chosen too: 和云端那个分开), else the library it synced with before sync was turned off
+/// chosen too:, else the library it synced with before sync was turned off
 /// for it (if that is still in the cloud: put together with what the folder
 /// has now), else one the folder is recognized as ([`recognize`]: put together), else a new library named
 /// `name` (`name (2)` when the cloud has one of that name). Nobody is asked (docs/design/cloud-sync.md).
@@ -1740,7 +1740,7 @@ pub fn recognize(api: &Api, path: &Path, name: &str, free: &[&Library]) -> Optio
 
 /// Which of `free` (cloud folders none synced with here) each of `folders` (key, where, name; folders here
 /// not syncing) is, each cloud folder to one folder at most — the same folder whether or not it syncs yet, so
-/// 设置 › 同步 shows it once, and 同步 joins it:
+///›shows it once, andjoins it:
 /// - one of the same name, the folder having nothing of its own yet (Quiet's `.quiet/` aside);
 /// - one whose marker (`.quiet/format.json`) has the folder's id: synced with it before, on this computer or
 ///   another, whatever either is called now (each cloud folder's tree read once, [`LOOK_AT`] at most, the
@@ -1800,10 +1800,10 @@ pub fn fresh_name(name: &str, libraries: &[Library]) -> String {
     (2..).map(|n| format!("{name} ({n})")).find(|c| !libraries.iter().any(|l| &l.name == c)).unwrap_or_else(|| name.into())
 }
 
-/// 合并: folder `key` at `path` syncs with `library` from now on, what both hold put together (a file both have,
+///: folder `key` at `path` syncs with `library` from now on, what both hold put together (a file both have,
 /// differently, keeps this one's and gets the cloud's as a conflict copy); syncing with another library before,
 /// it lets go of that one (left in the cloud as it is). A snapshot of the folder is taken first ([`snapshot`]):
-/// where it went, for 撤销.
+/// where it went, for.
 pub fn merge_into(home: &Home, api: &Api, key: &str, path: &Path, name: &str, library: &str) -> Result<(Link, PathBuf)> {
     let shot = snapshot(home, path).map_err(|e| Error::Local(format!("couldn't keep a copy of {} first: {e}", path.display())))?;
     if home.load().link(key).is_some_and(|l| l.library != library) { turn_off(home, key)?; }
@@ -1838,7 +1838,7 @@ pub fn snapshot(home: &Home, path: &Path) -> std::io::Result<PathBuf> {
     Ok(to)
 }
 
-/// 撤销合并: folder `key` stops syncing and is put back as the snapshot has it (`shot`, from [`merge_into`]); what it
+///: folder `key` stops syncing and is put back as the snapshot has it (`shot`, from [`merge_into`]); what it
 /// is now goes to `aside` first (the Trash, the app's `removed/`: the caller's), so nothing is lost either way. The
 /// cloud folder keeps what the merge put in it (its history has it as it was before).
 pub fn undo_merge(home: &Home, key: &str, path: &Path, shot: &Path, aside: impl FnOnce(&Path) -> std::io::Result<()>) -> Result<()> {

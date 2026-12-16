@@ -174,7 +174,7 @@ pub fn under_white(fill: Hsla, min: f32) -> Hsla {
 /// `html[data-theme="dark"]`, read from a Feishu doc's stylesheet (12-09) — one vivid colour per hue
 /// at the light row's and the strong row's opacity, laid over the page (#1a1a1a there, #1c1c1c here),
 /// with the page's ink kept on top. (hue, light row, strong row), each (r, g, b, opacity). Grey has a
-/// fainter third step, `neutral-light`, which the Feishu look's 浅灰 uses (`dark_mark("gray-faint")`).
+/// fainter third step, `neutral-light`, which the Feishu look'suses (`dark_mark("gray-faint")`).
 const DARK_MARKS: [(&str, (u8, u8, u8, f32), (u8, u8, u8, f32)); 8] = [
     ("gray", (80, 80, 80, 0.5), (95, 95, 95, 0.6)),
     ("gray-faint", (67, 67, 67, 0.4), (67, 67, 67, 0.4)),
@@ -223,7 +223,7 @@ pub fn mark(c: Hsla) -> Hsla {
 
 /// Text drawn on highlight `bg` (`color` already adapted). In the dark the page's ink reads on every
 /// `DARK_MARKS` tint as it is; a coloured run is lifted to read on the page and then on the tint
-/// itself, so red on 红 doesn't sink into it (`lift`, `lift_on`).
+/// itself, so red ondoesn't sink into it (`lift`, `lift_on`).
 pub fn on_mark(c: Hsla, bg: Hsla) -> Hsla {
     if !dark() { return c }
     lift_on(lift(c, 4.5), bg, 4.5)
@@ -375,7 +375,7 @@ pub mod craft {
     pub const CHROME: u32 = 0xe6e7e8;
 }
 
-/// The platform's sans: the interface's family unless 外观 › 界面字体 says
+/// The platform's sans: the interface's family unless›says
 /// otherwise, and the document's when its theme names no family. On Linux
 /// fontconfig's sans-serif (`gpui_linux::system_ui_font_family`, #452).
 #[cfg(not(target_family = "wasm"))]
@@ -462,7 +462,7 @@ impl Theme {
     pub fn danger_bar() -> Hsla { c(craft::R350) }
     pub fn danger_cell() -> Hsla { c(craft::R50) }
     pub fn danger() -> Hsla { c(craft::R500) }
-    /// 拼写检查's wavy line under a misspelled word: red, as macOS and Word draw it.
+    ///'s wavy line under a misspelled word: red, as macOS and Word draw it.
     pub fn spelling() -> Hsla { c(craft::R400) }
     /// The one under a grammar issue: green, as macOS draws it.
     pub fn grammar() -> Hsla { c(craft::old::G500) }
@@ -471,7 +471,7 @@ impl Theme {
     /// A light gray tint separates the sidebar from the white page while keeping wallpaper colors quiet.
     /// The document pane paints its own opaque white surface.
     pub fn window() -> Hsla {
-        // 外观 › 窗口背景: an opaque window keeps a moving desktop from showing
+        //›: an opaque window keeps a moving desktop from showing
         // through the sidebar (which some people find distracting).
         if crate::settings::prefs().opaque_window || fullscreen() { return ca(craft::WINDOW, 1.) }
         // Liquid Glass stays bright over a light desktop even in the dark appearance (a washed grey
@@ -514,9 +514,9 @@ impl Theme {
     /// Inline code chip: #F8F8F8 in a #E2E3E3 rim (measured).
     pub fn code_chip() -> Hsla { c(0xf8f8f8) }
 
-    /// 评论's marker (comments.md 5): the selection's blue (B500), fainter than a selection under
+    ///'s marker (comments.md 5): the selection's blue (B500), fainter than a selection under
     /// commented text so the two stay apart, deeper under the selected thread's, solid in the line
-    /// beneath and the picked card's bar (blue chosen over 飞书's yellow, 12-08).
+    /// beneath and the picked card's bar (blue chosen over's yellow, 12-08).
     pub fn comment_bg() -> Hsla { ca(craft::B500, if dark() { 0.16 } else { 0.12 }) }
     pub fn comment_bg_active() -> Hsla { ca(craft::B500, if dark() { 0.26 } else { 0.2 }) }
     pub fn comment_line() -> Hsla { ca(craft::B500, if dark() { 0.8 } else { 0.9 }) }
@@ -542,7 +542,7 @@ impl Theme {
     pub fn code_text() -> Hsla { c(0x4c4d50) }
 }
 
-/// 外观 › 界面字号: the sidebar and the settings page scale together.
+///›: the sidebar and the settings page scale together.
 /// Module level on purpose — callers reach it as `theme::ui_font()`.
 pub fn ui_font() -> f32 {
     // Touch: the HIG's 17pt body, whatever the desktop size is set to.
@@ -553,7 +553,7 @@ pub fn ui_font() -> f32 {
 /// The same scale for secondary rows (descriptions, counts).
 pub fn ui_font_small() -> f32 { ui_font() - 1. }
 
-/// 外观 › 界面字体: the family the sidebar, menus and settings are drawn in.
+///›: the family the sidebar, menus and settings are drawn in.
 /// `None` is the platform's own sans. (The note has its own setting; a theme
 /// that names a family keeps it there.)
 static UI_FAMILY: std::sync::RwLock<Option<&'static str>> = std::sync::RwLock::new(None);
@@ -564,7 +564,7 @@ pub fn ui_family() -> &'static str { UI_FAMILY.read().unwrap().unwrap_or(SYSTEM_
 
 /// Labels drawn as part of a document rather than around it — list numbers,
 /// mentions, captions, a table's cells, a board: the platform's sans, which
-/// neither 界面字体 nor 文档字体 changes (the latter is for prose).
+/// neithernorchanges (the latter is for prose).
 pub const DOC_UI_FONT: &str = SYSTEM_FONT;
 
 #[allow(unused_imports)]

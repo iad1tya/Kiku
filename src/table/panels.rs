@@ -1,16 +1,16 @@
-//! The toolbar's panels, after 飞书's: 字段配置, 筛选, 分组, 排序, 行高, 填色.
+//! The toolbar's panels, after's:,,,,,.
 //! Each is a popup under its button; a change takes effect at once (one
-//! `edit_view`, one undo step), there is no 确定.
+//! `edit_view`, one undo step), there is no.
 //!
 //! The pickers inside a panel (field, operator, option, date) are the view's
 //! `Dropdown`. A condition's typed value is a `TextField` kept in the `Panel`,
 //! one per condition in their order: `sync_inputs` after every change to the
 //! conditions keeps the two lists in step.
 //!
-//! Where this parts from 飞书: 字段配置 shows a switch for 显示 / 隐藏 (the icon
-//! set has one eye) and has 全部显示 / 全部隐藏; 分组 and 排序 levels are not
-//! dragged (remove and add again); 填色's colours are the ten tag colours, in
-//! a row under the rule; a 复选框 condition's value is a list of two.
+//! Where this parts from:shows a switch for/(the icon
+//! set has one eye) and has/;andlevels are not
+//! dragged (remove and add again);'s colours are the ten tag colours, in
+//! a row under the rule; acondition's value is a list of two.
 
 use super::style::*;
 use super::*;
@@ -21,17 +21,17 @@ pub(crate) enum Kind { Fields, Filter, Group, Sort, RowHeight, Color }
 
 pub(crate) struct Panel {
     pub kind: Kind,
-    /// 字段配置's search box.
+    ///'s search box.
     search: Option<(Entity<TextField>, Subscription)>,
-    /// 筛选 / 填色: a value box per condition (per rule), in their order.
+    ////: a value box per condition (per rule), in their order.
     inputs: Vec<(Entity<TextField>, Subscription)>,
-    /// 填色: the rule whose colours are laid out under it.
+    ///: the rule whose colours are laid out under it.
     palette: Option<usize>,
-    /// 字段配置, a row being dragged: it and the place among the others it would land at.
+    ///, a row being dragged: it and the place among the others it would land at.
     drop_at: Option<(FieldId, usize)>,
 }
 
-/// A 字段配置 row being carried to another place: GPUI's drag payload, drawn as the row lifted.
+/// Arow being carried to another place: GPUI's drag payload, drawn as the row lifted.
 #[derive(Clone)]
 struct FieldDrag { id: FieldId, name: String, glyph: &'static str }
 
@@ -59,15 +59,15 @@ pub(crate) fn open(v: &mut TableView, kind: Kind, pos: Point<Pixels>, window: &m
     });
     v.open_popup(pos, Popup::Panel(Panel { kind, search, inputs: vec![], palette: None, drop_at: None }), cx);
     sync_inputs(v, window, cx);
-    // 填色 with no rule opens on one, ready to fill in (left empty, it goes again as the panel closes)
+    //with no rule opens on one, ready to fill in (left empty, it goes again as the panel closes)
     if kind == Kind::Color && peek(v, cx, |_, view| view.opts.colors.is_empty()).unwrap_or(false) { add_color_rule(v, window, cx); }
 }
 
-/// A 填色 rule more: the first field, nothing yet, the next colour no rule has; its value box focused.
+/// Arule more: the first field, nothing yet, the next colour no rule has; its value box focused.
 fn add_color_rule(v: &mut TableView, window: &mut Window, cx: &mut Context<TableView>) {
     let Some(c) = new_cond(v, cx) else { return };
     v.edit_view(cx, |view| {
-        // 飞书 starts on yellow; then whichever colour no rule has yet
+        //starts on yellow; then whichever colour no rule has yet
         let color = (0..10u8).map(|k| (k + 2) % 10).find(|s| !view.opts.colors.iter().any(|r| r.color == *s)).unwrap_or(2);
         view.opts.colors.push(ColorRule { filter: Filter { all: true, conds: vec![c] }, color });
     });
@@ -75,7 +75,7 @@ fn add_color_rule(v: &mut TableView, window: &mut Window, cx: &mut Context<Table
     if let Some(input) = panel_mut(v).and_then(|p| p.inputs.last()).map(|(e, _)| e.clone()) { window.focus(&input.focus_handle(cx), cx); }
 }
 
-/// The 填色 panel closing: its rules that say nothing go (one opened on and left empty, as 飞书 drops it).
+/// Thepanel closing: its rules that say nothing go (one opened on and left empty, asdrops it).
 pub(crate) fn closing(v: &mut TableView, cx: &mut Context<TableView>) {
     if !matches!(v.popup.as_ref(), Some((_, Popup::Panel(p))) if p.kind == Kind::Color) { return }
     let today = field::today();
@@ -107,7 +107,7 @@ fn peek<R>(v: &TableView, cx: &App, f: impl FnOnce(&Table, &View) -> R) -> Optio
 
 fn panel_mut(v: &mut TableView) -> Option<&mut Panel> { match v.popup.as_mut() { Some((_, Popup::Panel(p))) => Some(p), _ => None } }
 
-/// Condition `i` of the panel: 筛选's own, or 填色's rule `i` (a rule holds one).
+/// Condition `i` of the panel:'s own, or's rule `i` (a rule holds one).
 fn cond(view: &View, kind: Kind, i: usize) -> Option<&Cond> {
     if kind == Kind::Color { view.opts.colors.get(i)?.filter.conds.first() } else { view.opts.filter.conds.get(i) }
 }
@@ -121,7 +121,7 @@ fn set_cond(v: &mut TableView, kind: Kind, i: usize, window: &mut Window, cx: &m
     sync_inputs(v, window, cx);
 }
 
-/// A new condition: the first field, 等于, nothing (which filters nothing yet).
+/// A new condition: the first field,, nothing (which filters nothing yet).
 fn new_cond(v: &TableView, cx: &App) -> Option<Cond> {
     peek(v, cx, |t, _| t.fields.first().map(|f| Cond { field: f.id, op: query::ops_for(f.ty)[0], value: String::new(), date: DateRef::Exact })).flatten()
 }
@@ -132,7 +132,7 @@ fn set_cond_field(v: &mut TableView, kind: Kind, i: usize, fid: FieldId, window:
     set_cond(v, kind, i, window, cx, |c| {
         if c.field == fid { return; }
         let ops = query::ops_for(ty);
-        // 复选框 always says something: 未勾选 until ticked, as 飞书's does
+        //always says something:until ticked, as's does
         *c = Cond { field: fid, op: if ops.contains(&c.op) { c.op } else { ops[0] }, value: if ty == FieldType::Checkbox { "false".into() } else { String::new() }, date: DateRef::Exact };
     });
 }
@@ -184,7 +184,7 @@ fn input_event(v: &mut TableView, input: &Entity<TextField>, ev: &TextFieldEvent
         TextFieldEvent::Changed => {
             let Some((kind, i)) = panel_mut(v).and_then(|p| Some((p.kind, p.inputs.iter().position(|(e, _)| e == input)?))) else { return };
             let mut text = input.read(cx).text.clone();
-            // 过去 / 未来 N 天内 with its box emptied waits for a number: it isn't the 7 days an empty value means
+            ///Nwith its box emptied waits for a number: it isn't the 7 days an empty value means
             if text.trim().is_empty() && peek(v, cx, |_, view| cond(view, kind, i).is_some_and(|c| c.days().is_some())) == Some(true) { text = Cond::NO_DAYS.into(); }
             if peek(v, cx, |_, view| cond(view, kind, i).is_some_and(|c| c.value != text)) == Some(true) {
                 v.edit_view(cx, |view| if let Some(c) = cond_mut(view, kind, i) { c.value = text; });
@@ -197,8 +197,8 @@ fn input_event(v: &mut TableView, input: &Entity<TextField>, ev: &TextFieldEvent
 fn sorts(view: &View, kind: Kind) -> &Vec<SortBy> { if kind == Kind::Group { &view.opts.groups } else { &view.opts.sorts } }
 fn sorts_mut(view: &mut View, kind: Kind) -> &mut Vec<SortBy> { if kind == Kind::Group { &mut view.opts.groups } else { &mut view.opts.sorts } }
 
-/// A 字段配置 row dropped on another: it takes that row's place (the title stays first).
-/// 字段配置: `src` to place `to` among the other fields (the title column staying first).
+/// Arow dropped on another: it takes that row's place (the title stays first).
+///: `src` to place `to` among the other fields (the title column staying first).
 fn move_field(v: &mut TableView, src: FieldId, to: usize, cx: &mut Context<TableView>) {
     let Some(mut ids) = peek(v, cx, |t, view| t.ordered_fields(view).iter().skip(1).map(|f| f.id).collect::<Vec<_>>()) else { return };
     let Some(a) = ids.iter().position(|f| *f == src) else { return };
@@ -208,7 +208,7 @@ fn move_field(v: &mut TableView, src: FieldId, to: usize, cx: &mut Context<Table
     v.edit_view(cx, |view| view.opts.order = ids);
 }
 
-/// A 字段配置 row's width: the panel's, less the rows' inset (its drag and its gap the same).
+/// Arow's width: the panel's, less the rows' inset (its drag and its gap the same).
 const FIELD_ROW_W: f32 = 272.;
 
 // ---- pickers ----
@@ -221,7 +221,7 @@ fn pick_field(v: &mut TableView, from: Bounds<Pixels>, cur: Option<FieldId>, ski
     v.open_dropdown(from, 212., items, move |v, k, window, cx| if let Some((id, ..)) = list.get(k) { pick(v, *id, window, cx) }, cx);
 }
 
-/// A select condition's options. 单选 等于 / 不等于 takes one and closes; the rest tick several and stay open.
+/// A select condition's options./takes one and closes; the rest tick several and stay open.
 fn pick_options(v: &mut TableView, kind: Kind, i: usize, from: Bounds<Pixels>, cx: &mut Context<TableView>) {
     let Some((opts, chosen, single)) = peek(v, cx, |t, view| {
         let c = cond(view, kind, i)?;
@@ -259,10 +259,10 @@ fn field_body(f: Option<&Field>) -> Div {
 
 fn x_btn(id: impl Into<ElementId>) -> crate::design::Button { close_btn(id) }
 
-/// A text button (`+ 添加条件`, 全部折叠).
+/// A text button (`+`,.
 fn text_btn(id: impl Into<ElementId>, glyph: &str, text: &str) -> crate::design::Button { ghost_btn(id, glyph, label(text)) }
 
-/// 飞书 spells the comparisons out.
+///spells the comparisons out.
 fn op_label(op: FilterOp) -> String {
     label(match op { FilterOp::Gt => "大于", FilterOp::Ge => "大于或等于", FilterOp::Lt => "小于", FilterOp::Le => "小于或等于", op => op.label() })
 }
@@ -272,7 +272,7 @@ fn ref_label(d: DateRef, days: bool) -> &'static str {
     match d { DateRef::Past7 if days => "过去 N 天内", DateRef::Next7 if days => "未来 N 天内", d => d.label() }
 }
 
-/// 分组 / 排序's two directions, worded by what the field holds.
+////'s two directions, worded by what the field holds.
 fn order_words(ty: Option<FieldType>) -> (&'static str, &'static str) {
     match ty {
         Some(t) if t.select() => ("选项顺序", "选项倒序"),
@@ -282,7 +282,7 @@ fn order_words(ty: Option<FieldType>) -> (&'static str, &'static str) {
     }
 }
 
-/// A condition's controls: field, operator, value by the field's type. 筛选's lines and 填色's rules are both this.
+/// A condition's controls: field, operator, value by the field's type.'s lines and's rules are both this.
 fn cond_controls(t: &Table, kind: Kind, i: usize, c: &Cond, panel: &Panel, field_w: f32, cx: &Context<TableView>) -> Div {
     let f = t.field(c.field);
     let row = div().flex_1().min_w_0().flex().items_center().gap(px(8.))
@@ -305,7 +305,7 @@ fn cond_controls(t: &Table, kind: Kind, i: usize, c: &Cond, panel: &Panel, field
         v.open_dropdown(at.get(), 140., items, move |v, k, window, cx| if let Some(op) = ops.get(k).copied() {
             set_cond(v, kind, i, window, cx, |c| {
                 c.op = op;
-                // 早于 / 晚于 take a day, not a span
+                ///take a day, not a span
                 if matches!(op, FilterOp::Before | FilterOp::After) && !DateRef::ALL[..4].contains(&c.date) { c.date = DateRef::Exact; c.value.clear(); }
             });
         }, cx);
@@ -328,7 +328,7 @@ fn cond_controls(t: &Table, kind: Kind, i: usize, c: &Cond, panel: &Panel, field
             let items = refs.iter().map(|r| DropItem::new(label(ref_label(r.0, r.1))).on(*r == cur)).collect();
             v.open_dropdown(at.get(), 160., items, move |v, k, window, cx| if let Some((date, days)) = refs.get(k).copied() {
                 set_cond(v, kind, i, window, cx, |c| {
-                    // a number of days carries over between the two, a day stays for 具体日期 to come back to
+                    // a number of days carries over between the two, a day stays forto come back to
                     c.value = match (days, cur.1) { (true, false) => "14".into(), (false, true) => String::new(), _ => value.clone() };
                     c.date = date;
                 });
@@ -339,7 +339,7 @@ fn cond_controls(t: &Table, kind: Kind, i: usize, c: &Cond, panel: &Panel, field
     typed(row)
 }
 
-// ---- 字段配置 ----
+// --------
 
 fn field_list(t: &Table, view: &View, panel: &Panel, room: f32, cx: &Context<TableView>) -> AnyElement {
     let query = panel.search.as_ref().map(|(e, _)| e.read(cx).query().trim().to_lowercase()).unwrap_or_default();
@@ -409,7 +409,7 @@ fn field_list(t: &Table, view: &View, panel: &Panel, room: f32, cx: &Context<Tab
         .into_any_element()
 }
 
-// ---- 筛选 ----
+// --------
 
 /// A condition panel with nothing in it yet: only its title and an add button, so narrow.
 const EMPTY_W: f32 = 280.;
@@ -419,7 +419,7 @@ fn filter_panel(t: &Table, view: &View, panel: &Panel, room: f32, cx: &Context<T
     let mut p = shell("tb-panel-filter", if f.conds.is_empty() { EMPTY_W } else { 560. }, room, cx).p(px(crate::design::geo().popover_pad)).gap(px(crate::design::geo().panel_gap)).child(title("设置筛选条件"));
     if f.conds.len() >= 2 {
         let all = f.all;
-        // One sentence with the 所有/任一 box where its placeholder falls.
+        // One sentence with the/box where its placeholder falls.
         let sentence = crate::localized_format!("符合以下{}条件", "Match {} of the following conditions", '\u{1}');
         let (before, after) = sentence.split_once('\u{1}').unwrap_or((sentence.as_str(), ""));
         let (before, after) = (before.trim().to_string(), after.trim().to_string());
@@ -445,9 +445,9 @@ fn filter_panel(t: &Table, view: &View, panel: &Panel, room: f32, cx: &Context<T
     })))).into_any_element()
 }
 
-// ---- 分组 / 排序 ----
+// ----/----
 
-/// 分组 nests this deep.
+///nests this deep.
 const GROUP_LEVELS: usize = 3;
 
 fn order_panel(t: &Table, view: &View, kind: Kind, room: f32, cx: &Context<TableView>) -> AnyElement {
@@ -474,7 +474,7 @@ fn order_panel(t: &Table, view: &View, kind: Kind, room: f32, cx: &Context<Table
                 if kind == Kind::Group { view.opts.folded.clear(); }
             })))));
     }
-    // 飞书's last line is an empty picker: choosing a field adds the next level
+    //'s last line is an empty picker: choosing a field adds the next level
     if t.fields.iter().any(|f| !list.iter().any(|s| s.field == f.id)) && (!group || list.len() < GROUP_LEVELS) {
         p = p.child(div().flex().child({ let (mk, at) = TableView::mark(); pick_box("tb-po-add", div().text_color(Theme::text_placeholder()).child(label("选择条件"))).child(mk).flex_none().w(px(140.)).on_click(cx.listener(move |v, _: &ClickEvent, _, cx| {
             let used = peek(v, cx, |_, view| sorts(view, kind).iter().map(|s| s.field).collect::<Vec<_>>()).unwrap_or_default();
@@ -496,7 +496,7 @@ fn order_panel(t: &Table, view: &View, kind: Kind, room: f32, cx: &Context<Table
     p.into_any_element()
 }
 
-// ---- 行高 ----
+// --------
 
 fn height_panel(view: &View, room: f32, cx: &Context<TableView>) -> AnyElement {
     let cur = view.opts.row_height;
@@ -509,7 +509,7 @@ fn height_panel(view: &View, room: f32, cx: &Context<TableView>) -> AnyElement {
     p.into_any_element()
 }
 
-// ---- 填色 ----
+// --------
 
 fn color_panel(t: &Table, view: &View, panel: &Panel, room: f32, cx: &Context<TableView>) -> AnyElement {
     let mut p = shell("tb-panel-color", 560., room, cx).p(px(crate::design::geo().popover_pad)).gap(px(crate::design::geo().panel_gap)).child(title("设置填色条件"));

@@ -25,7 +25,7 @@ pub struct Commit {
     pub id: String,
     /// Milliseconds since 1970.
     pub time_ms: u64,
-    /// Who wrote it (你, Claude Code …), or empty: the device then.
+    /// Who wrote it, Claude Code …), or empty: the device then.
     pub author: String,
     pub device: String,
     pub device_name: String,

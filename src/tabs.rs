@@ -1,7 +1,7 @@
 //! Tabs and split panes inside one window (docs/design/tabs-and-splits.md).
 //!
 //! A tab is a whole page's state: the document or page it shows, its editor, its save state, its
-//! history drawer, its folder page and its 后退 / 前进. The tab in front keeps that state in the
+//! history drawer, its folder page and its/. The tab in front keeps that state in the
 //! `Workspace`'s own fields, so everything that works on `self.current` / `self.editor` /
 //! `self.view` works on it; every other tab keeps its state in a `TabState`, and bringing a tab
 //! forward swaps the two (`swap`). A field added to `Workspace` that belongs to the page shown
@@ -113,7 +113,7 @@ impl TabState {
     }
     /// What it shows, as `open_target` takes it back.
     fn target(&self) -> Option<String> { target_of(self.view, &self.current, &self.folder_current).or_else(|| self.pending.clone()) }
-    /// What `save_tabs` writes for it: 设置 is never a startup page, so what stood behind it is kept.
+    /// What `save_tabs` writes for it:is never a startup page, so what stood behind it is kept.
     fn saved_target(&self) -> Option<String> { saved_target_of(self.view, self.settings_from, &self.current, &self.folder_current).or_else(|| non_settings(self.pending.clone())) }
 }
 
@@ -142,7 +142,7 @@ pub enum Axis { Row, Column }
 pub struct Tab { pub id: u64, pub pinned: bool, /// None: the tab in front, its state in the `Workspace`.
     pub state: Option<Box<TabState>> }
 
-/// Last-frame bounds of the header buttons menus hang from ("…", 编辑 / 阅读): the pane in front's
+/// Last-frame bounds of the header buttons menus hang from ("…",/: the pane in front's
 /// are the `Workspace`'s own, each other pane measures into its own.
 #[derive(Default)]
 pub struct Anchors { more: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>, mode: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>> }
@@ -422,7 +422,7 @@ impl Workspace {
     /// What the tab in front shows, as `open_target` takes it back.
     pub(crate) fn target_now(&self) -> Option<String> { target_of(self.view, &self.current, &self.folder_current) }
 
-    /// Show a target in the tab in front: a page's id, 回收站 or 设置; nothing for one gone.
+    /// Show a target in the tab in front: a page's id,or; nothing for one gone.
     pub(crate) fn open_target(&mut self, target: &str, window: &mut Window, cx: &mut Context<Self>) {
         match target {
             TRASH => self.show_view(View::Trash, cx),
@@ -462,8 +462,8 @@ impl Workspace {
         }
     }
 
-    /// ⌘-click, a middle click, 在新标签页中打开: a new tab after the one in front, brought forward or
-    /// not; a page a tab already shows brings that tab forward instead (Chrome's 切换到这个标签页).
+    /// ⌘-click, a middle click,: a new tab after the one in front, brought forward or
+    /// not; a page a tab already shows brings that tab forward instead (Chrome's.
     pub(crate) fn open_in_new_tab(&mut self, id: &str, front: bool, window: &mut Window, cx: &mut Context<Self>) {
         if !self.tabs_on() { self.open(id, window, cx); return }
         if let Some(t) = self.tab_showing(id) { self.activate_tab(t, window, cx); return }
@@ -594,7 +594,7 @@ impl Workspace {
         if let Some(id) = id && self.document_peers(&id, window, cx).is_empty() && self.current.as_deref() != Some(id.as_str()) { self.store.forget_loaded(&id); }
     }
 
-    /// 关闭其他标签页 / 关闭右侧标签页: pinned ones stay.
+    ////: pinned ones stay.
     pub(crate) fn close_tabs_but(&mut self, keep: u64, right_only: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some((pi, ti)) = self.tabs.find(keep) else { return };
         if !self.activate_tab(keep, window, cx) { return }
@@ -633,7 +633,7 @@ impl Workspace {
         self.activate_tab(t, window, cx);
     }
 
-    /// 固定 / 取消固定: a pinned tab goes to the end of the pinned ones, an unpinned one right after them.
+    ////: a pinned tab goes to the end of the pinned ones, an unpinned one right after them.
     pub(crate) fn toggle_tab_pin(&mut self, tab: u64, cx: &mut Context<Self>) {
         let Some((pi, ti)) = self.tabs.find(tab) else { return };
         let pane = &mut self.tabs.panes[pi];
@@ -689,7 +689,7 @@ impl Workspace {
         o.tabs[o.active].id
     }
 
-    /// 向右分屏 / 向下分屏, and a tab let go at a pane's edge: `tab` (a copy of the page in front
+    ////, and a tab let go at a pane's edge: `tab` (a copy of the page in front
     /// when `None`) in a new pane at that side of `pane`.
     pub(crate) fn split_pane(&mut self, pane: u64, zone: Zone, tab: Option<u64>, window: &mut Window, cx: &mut Context<Self>) {
         if !self.tabs_on() { return }
@@ -718,7 +718,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 在右侧打开: `id` in a pane to the right of the one in front.
+    ///: `id` in a pane to the right of the one in front.
     pub(crate) fn open_to_side(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         if !self.tabs_on() { self.open(id, window, cx); return }
         let tab = self.new_tab(Some(id.to_string()), false, window, cx);
@@ -736,7 +736,7 @@ impl Workspace {
     }
 
     /// Each frame: another page in the same tab is written down too (#692) — only the tabs' own changes were,
-    /// so a Quiet ended without 退出 came back on the page the tab had first shown.
+    /// so a Quiet ended withoutcame back on the page the tab had first shown.
     pub(crate) fn note_shown(&mut self, cx: &mut Context<Self>) {
         if self.tabs.window_closed || self.starting() { return }
         let now = self.saved_target_now();
@@ -1084,14 +1084,14 @@ impl Workspace {
         Some(deferred(anchored().anchor(Anchor::TopLeft).position(pos).snap_to_window_with_margin(crate::design::menu::margin()).child(menu.fit(crate::design::room(pos, Anchor::TopLeft)))).with_priority(2).into_any_element())
     }
 
-    /// 向右分屏 / 向下分屏 from a tab's menu: a copy of its page beside it (the tab itself when its
+    ////from a tab's menu: a copy of its page beside it (the tab itself when its
     /// pane has others to keep).
     fn split_tab(&mut self, tab: u64, pane: u64, zone: Zone, window: &mut Window, cx: &mut Context<Self>) {
         if !self.activate_tab(tab, window, cx) { return }
         self.split_pane(pane, zone, None, window, cx);
     }
 
-    /// A tab to a window of its own (在新窗口中打开, or let go outside every window), or into
+    /// A tab to a window of its own, or let go outside every window), or into
     /// `into`'s window: saved here first, then opened there, and closed here.
     pub(crate) fn tab_to_window(&mut self, tab: u64, into: Option<(AnyWindowHandle, u64, Zone)>, window: &mut Window, cx: &mut Context<Self>) {
         let Some((pi, ti)) = self.tabs.find(tab) else { return };
@@ -1361,7 +1361,7 @@ impl Workspace {
     }
 
     /// Before the page in front is drawn: whether the strip and the panes show (`tiled`: not a
-    /// phone, not 专注模式), and the panes behind it, drawn now with their own state swapped in.
+    /// phone, not, and the panes behind it, drawn now with their own state swapped in.
     pub(crate) fn begin_panes(&mut self, tiled: bool, window: &mut Window, cx: &mut Context<Self>) -> Vec<(u64, AnyElement)> {
         self.tabs.compact.set(!tiled);
         let total = f32::from(window.viewport_size().width) - self.sidebar_room(window);
@@ -1546,7 +1546,7 @@ impl<T: crate::ui::TipExt> TipWhen for T {
 mod tests {
     use super::{Anchors, Axis, Layout, Pane, SETTINGS, SavedNode, SavedTab, TRASH, Tab, View, non_settings, saved_target_of, target_of};
 
-    /// #692: pages opened one after another in the same tab are each written down, 设置 left for one too.
+    /// #692: pages opened one after another in the same tab are each written down,left for one too.
     #[test]
     fn another_page_in_the_same_tab_is_a_change() {
         let mut l = Layout::default();
@@ -1559,8 +1559,8 @@ mod tests {
         assert!(l.moved(None), "the default page");
     }
 
-    /// #692: quitting or closing from 设置 writes the page behind it instead of `view:settings`,
-    /// and going into 设置 and back over the same page does not trigger a tab save.
+    /// #692: quitting or closing fromwrites the page behind it instead of `view:settings`,
+    /// and going intoand back over the same page does not trigger a tab save.
     #[test]
     fn settings_keeps_the_page_behind_it_for_startup() {
         let (doc, folder) = (Some("doc-b".to_string()), Some("folder-1".to_string()));

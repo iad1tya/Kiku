@@ -1,6 +1,6 @@
 //! Cell editors that open as a popup under the cell: the option list of
-//! 单选 / 多选 / 人员 (search, create, recolour, rename, delete), the month
-//! calendar of 日期, the record list of 关联, and 附件's file list. Text-like
+//!//(search, create, recolour, rename, delete), the month
+//! calendar of, the record list of, and's file list. Text-like
 //! cells are edited in place (`grid::begin_edit`).
 
 use super::style::*;
@@ -79,7 +79,7 @@ pub(crate) fn edit_option(v: &mut TableView, fid: FieldId, cx: &mut Context<Tabl
     let tid = v.table;
     let Some(mut field) = v.state.read(cx).doc.base.table(tid).and_then(|t| t.field(fid)).cloned() else { return };
     f(&mut field.opts.options);
-    // a 文件夹表's option renamed or taken away rewrites the pages that have it: asked first
+    // a's option renamed or taken away rewrites the pages that have it: asked first
     v.edit_pages(crate::settings::tr("修改选项", "Change option"), false, cx, move |d| { d.change_field(tid, field.clone()); });
 }
 
@@ -98,7 +98,7 @@ pub(crate) fn ensure_option(v: &mut TableView, fid: FieldId, name: &str, cx: &mu
     })
 }
 
-/// A click on an option: 单选 takes it and closes (again: clears it); 多选 / 人员 toggle it and stay open.
+/// A click on an option:takes it and closes (again: clears it);/toggle it and stay open.
 pub(crate) fn pick_option(v: &mut TableView, rec: RecId, fid: FieldId, opt: OptId, window: &mut Window, cx: &mut Context<TableView>) {
     let tid = v.table;
     let single = v.edit(cx, |d| {
@@ -118,7 +118,7 @@ fn close_on_out<E: InteractiveElement>(d: E, cx: &Context<TableView>) -> E {
     d.occlude().on_mouse_down_out(cx.listener(|v, _, window, cx| if v.dropdown.is_none() { v.close_popup(window, cx) }))
 }
 
-/// 单选 / 多选 / 人员's option list, or (after an option's ⋯) that option's name, colours and 删除.
+/////'s option list, or (after an option's ⋯) that option's name, colours and.
 pub(crate) fn select_popup(v: &TableView, t: &Table, rec: RecId, fid: FieldId, editing: Option<OptId>, cx: &Context<TableView>) -> AnyElement {
     let (Some(f), Some(r)) = (t.field(fid), t.record(rec)) else { return div().into_any_element() };
     let chosen: Vec<OptId> = match r.get(fid) { Value::Select(ids) => ids.clone(), _ => vec![] };
@@ -184,7 +184,7 @@ pub(crate) fn select_popup(v: &TableView, t: &Table, rec: RecId, fid: FieldId, e
         .into_any_element()
 }
 
-/// 日期's month calendar (`design::Calendar`, weeks start on Monday), 今天 and 清除 under it.
+///'s month calendar (`design::Calendar`, weeks start on Monday),andunder it.
 pub(crate) fn date_popup(_v: &TableView, t: &Table, rec: RecId, fid: FieldId, year: i64, month: u32, cx: &Context<TableView>) -> AnyElement {
     let cur = t.record(rec).and_then(|r| match r.get(fid) { Value::Date(d) => Some(*d), _ => None });
     let cur_day = cur.map(|d| { let (y, m, d, ..) = field::date_parts(d); (y, m, d) });
@@ -210,7 +210,7 @@ pub(crate) fn date_popup(_v: &TableView, t: &Table, rec: RecId, fid: FieldId, ye
         .into_any_element()
 }
 
-/// 关联's record list: the other table's records by title, ticked when linked.
+///'s record list: the other table's records by title, ticked when linked.
 pub(crate) fn links_popup(v: &TableView, base: &Base, t: &Table, rec: RecId, fid: FieldId, cx: &Context<TableView>) -> AnyElement {
     let (Some(f), Some(r)) = (t.field(fid), t.record(rec)) else { return div().into_any_element() };
     let Some(other) = f.opts.link_table.and_then(|id| base.table(id)) else { return div().into_any_element() };
@@ -256,11 +256,11 @@ fn attachment_in(dir: &std::path::Path, rel: &str) -> Option<std::path::PathBuf>
     if rel.is_empty() || !std::path::Path::new(rel).components().all(|c| matches!(c, std::path::Component::Normal(_))) { return None; }
     let abs = dir.join(rel).fs_canonicalize().ok()?;
     // The path as written, with this system's separators, not the canonical one: on Windows that
-    // is `\\?\C:\…`, which the shell can't open (#596: Explorer showed 此电脑 instead).
+    // is `\\?\C:\…`, which the shell can't open (#596: Explorer showedinstead).
     abs.starts_with(dir.fs_canonicalize().ok()?).then(|| dir.join(rel.replace('/', std::path::MAIN_SEPARATOR_STR)))
 }
 
-/// 附件's list: each file (click opens it), remove, and 添加附件.
+///'s list: each file (click opens it), remove, and.
 pub(crate) fn files_popup(_v: &TableView, t: &Table, rec: RecId, fid: FieldId, cx: &Context<TableView>) -> AnyElement {
     let Some(r) = t.record(rec) else { return div().into_any_element() };
     let files: Vec<Attachment> = match r.get(fid) { Value::Files(f) => f.clone(), _ => vec![] };

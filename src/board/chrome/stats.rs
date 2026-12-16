@@ -1,9 +1,9 @@
-//! The stats panel (画布与形状属性, ⌥/), after Excalidraw
+//! The stats panel, ⌥/), after Excalidraw
 //! `components/Stats/index.tsx`, `Collapsible.tsx`, `DragInput.tsx` and
 //! `Stats.scss` @ 3a317b5: top right, 204 wide, under the tool bar's line;
 //! a title with its close button, then two sections that open and close
-//! (概况: the scene's shapes and size, the grid step while the grid shows;
-//! 形状属性: the selection's position, size, angle and font size, each a
+//!: the scene's shapes and size, the grid step while the grid shows;
+//!: the selection's position, size, angle and font size, each a
 //! field whose label drags the value: Shift by steps). The numbers and the
 //! edits are core's (`fdl_core::board::stats`). Looks: a `panel` with the
 //! app's fields (`design::Field`, small) and text sizes. Differs: the angle
@@ -204,7 +204,6 @@ pub(crate) fn render(me: &BoardView, window: &mut Window, cx: &mut Context<Board
     let title = div().flex().items_center().justify_between().mb(px(12.))
         .child(div().text_size(px(g.text + 2.)).font_weight(FontWeight::SEMIBOLD).child(tr("属性", "Properties")))
         .child(Button::ghost("board-stats-close").sized(ButtonSize::Xs).icon("x").on_click(cx.listener(|me, _, window, cx| me.run(BoardAction::ToggleStats, window, cx))));
-    // 概况
     let general_open = a.stats.panels & STATS_GENERAL != 0;
     let mut body = div().flex().flex_col().text_size(px(g.text_xs)).child(title).child(section("board-stats-general", tr("概况", "General"), general_open, STATS_GENERAL, cx));
     if general_open {
@@ -216,7 +215,6 @@ pub(crate) fn render(me: &BoardView, window: &mut Window, cx: &mut Context<Board
         }
         body = body.child(rows);
     }
-    // 形状属性
     let elements: Vec<&Element> = sel.clone();
     let together = Selection::new(elements).frame_with_children;
     let mut used = vec![StatsProperty::GridStep];

@@ -2,7 +2,7 @@
 //! (`crate::font_downloads`; #618: a first board that announced a download
 //! felt like a chore): meanwhile the board draws CJK with the system fonts
 //! and redraws once the font is here. Only a failed download says so, once
-//! per run, at the foot of the board (with 重试); later attempts, after the
+//! per run, at the foot of the board (with; later attempts, after the
 //! backoff, stay silent. Styled as the chrome's bars (`design::Toolbar`), out
 //! of the way of the zoom and help controls.
 
@@ -14,7 +14,7 @@ use gpui::*;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-/// A failure was shown this run (until 重试).
+/// A failure was shown this run (until.
 static FAILURE_SHOWN: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, Copy, PartialEq)]

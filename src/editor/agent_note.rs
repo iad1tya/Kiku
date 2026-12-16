@@ -1,4 +1,4 @@
-//! 问 Codex / 问 Claude, the selection toolbar's last button in an agent's panel (`crate::agent_panel`;
+//!Codex /Claude, the selection toolbar's last button in an agent's panel (`crate::agent_panel`;
 //! the desktop's toolbar has none). It quotes the selection into the agent's conversation: in
 //! Codex's composer as a draft the user sends, in Claude as a titled quote attached to what the
 //! model sees. Nothing is stored in the document.
@@ -25,7 +25,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// 问 Codex from a 数据表 block (`block`) or a table file: the selection, quoted with where it is.
+    ///Codex from ablock (`block`) or a table file: the selection, quoted with where it is.
     pub(super) fn ask_table(&mut self, block: crate::model::BlockId, p: panel::TablePick, cx: &mut Context<Self>) {
         let at = if self.table_file { None } else { fdl_core::block_ref::pin_of(&self.core.doc, block) };
         let me = cx.entity();
@@ -35,7 +35,7 @@ impl Editor {
         });
     }
 
-    /// 问 Codex from the open 画板 (block `block`, or a board file): the selected elements, quoted with
+    ///Codex from the open(block `block`, or a board file): the selected elements, quoted with
     /// where they are. The window's toast says how it went (the document's isn't drawn over the board).
     pub(super) fn ask_board(&mut self, block: crate::model::BlockId, items: Vec<panel::BoardItem>, window: &mut Window, cx: &mut Context<Self>) {
         let at = if self.board_file { None } else { fdl_core::block_ref::pin_of(&self.core.doc, block) };

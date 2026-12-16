@@ -17,7 +17,7 @@ Each is marked with a `quiet.md:` comment.
 | `src/backend.rs`, `src/ffi.rs`, `GpuiActivity.kt` | Light and dark from the system, live (`appearance`) | Upstream always reported light |
 | `src/backend.rs`, `GpuiActivity.kt` | `set_system_bars_light`, `haptic`, `font_scale` | Status bar icons follow the app's theme; haptics; the system's text size |
 | `src/ffi.rs` | A committed `"\n"` from the input method is the Enter key | Gboard and most input methods send return as text: a paragraph splits instead of taking a newline (iOS does the same, vendor patch 0040) |
-| `GpuiActivity.kt` | `showKeyboard` that `showSoftInput` refuses goes through the insets controller (Android 11+) | Before the input method has bound to the view it ignores `showSoftInput`: 新建文档 from a Home Screen shortcut came up without the keyboard |
+| `GpuiActivity.kt` | `showKeyboard` that `showSoftInput` refuses goes through the insets controller (Android 11+) | Before the input method has bound to the view it ignores `showSoftInput`:from a Home Screen shortcut came up without the keyboard |
 | `GpuiActivity.kt` | Never `TYPE_TEXT_FLAG_NO_SUGGESTIONS` | Several Chinese, Japanese and Korean input methods take it as a field without composition and type raw letters; GPUI's default configuration has suggestions off, which would ask it of every field |
 | `GpuiActivity.kt` | The system splash stays until the first frame (2 s at most) | No white flash between the splash and the app |
 | `src/backend.rs`, `GpuiActivity.kt` | Back the app doesn't take sends it to the background (`toBackground`) instead of finishing the Activity | Android 12+'s behaviour; the app and its state are kept |
@@ -26,5 +26,5 @@ Each is marked with a `quiet.md:` comment.
 | `src/backend.rs`, `src/ffi.rs`, `GpuiActivity.kt` | An `ACTION_VIEW` intent's link (at launch, or `onNewIntent` while running) goes to `on_open_urls` (`openUrl`), held until GPUI has started | Upstream ignored `on_open_urls`; the app opens `quietmd://` links (a scanned QR code) |
 | `src/backend.rs`, `GpuiActivity.kt` | The input configuration's `numeric` (vendor patch 0065) asks for `TYPE_CLASS_NUMBER` | A sign-in code field gets the number keyboard |
 | `GpuiActivity.kt` | Window insets, their animation, the bars' icon colour and the keyboard through `androidx.core` (`WindowCompat`, `ViewCompat`, `WindowInsetsCompat`, `WindowInsetsControllerCompat`) | Upstream called the API 30 platform methods straight from `onCreate`: on Android 10 (the app's minSdk 29) they don't exist (#663) |
-| `GpuiActivity.kt` | GPUI that can't start (no GPU it can draw with) leaves a sentence, 此设备不支持 / This device isn't supported, instead of throwing in the surface callback | The window stayed white |
+| `GpuiActivity.kt` | GPUI that can't start (no GPU it can draw with) leaves a sentence,/ This device isn't supported, instead of throwing in the surface callback | The window stayed white |
 | `src/lib.rs` | logcat tag `GPUI`; unused import removed | Clippy |

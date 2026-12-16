@@ -4,7 +4,7 @@
 //! the top left of its bounds; clicked, it selects those elements and unlocks
 //! them (`actions::action_unlock_popup`). Looks: a one-button
 //! `design::Toolbar` with a ghost `Button` and the open lock (Nucleo's, as
-//! board-parity.md asks; the tool lock's), tooltip 解除锁定, where upstream draws an island around its
+//! board-parity.md asks; the tool lock's), tooltip, where upstream draws an island around its
 //! filled lock. It moves with the view, inside the board.
 
 use super::*;

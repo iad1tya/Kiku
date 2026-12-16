@@ -239,7 +239,7 @@ pub fn text(op: &str, v: &Value) -> String {
     o
 }
 
-/// A table read's 统计, a line per field.
+/// A table read's, a line per field.
 fn stats(v: &Value) -> String {
     let mut o = String::new();
     if v.get("stats").is_none() { return o; }

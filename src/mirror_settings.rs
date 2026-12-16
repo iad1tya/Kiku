@@ -1,8 +1,8 @@
-//! Settings › Sync › a synced folder's 镜像到 Git 仓库 (docs/design/history-and-sync.md §6.2, as
+//! Settings › Sync › a synced folder'sGit(docs/design/history-and-sync.md §6.2, as
 //! `quiet sync mirror`): its ⋯ opens a form under the folder's row (the repository's https address,
 //! the branch, an access token kept in the keychain); saved, it pushes, and from then on a line under
-//! the row says where to and when it last pushed, with 立即推送. A sync that moved the folder pushes it
-//! again, at most once a minute; a push that failed waits for the next change or 重试. One way only:
+//! the row says where to and when it last pushed, with. A sync that moved the folder pushes it
+//! again, at most once a minute; a push that failed waits for the next change or. One way only:
 //! nothing comes back from the repository. Desktop only (`cloud::desktop` keeps the mirrors).
 
 use crate::app::Workspace;
@@ -108,7 +108,7 @@ fn push(key: &str, force: bool, cx: &mut App) {
     }).detach();
 }
 
-/// A mirror's line under its folder's row, drawn from this alone (the 组件库 panel shows each state).
+/// A mirror's line under its folder's row, drawn from this alone (thepanel shows each state).
 pub struct Line {
     /// `github.com/a/b · main`
     pub place: String,
@@ -120,7 +120,7 @@ pub struct Line {
     pub too_big: usize,
 }
 
-/// 立即推送 / 重试 (false) or 覆盖远端分支 (true).
+////(false) or(true).
 pub type OnPush = std::rc::Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
 pub fn line(key: &str, l: &Line, on: OnPush) -> AnyElement {
@@ -145,7 +145,7 @@ pub fn line(key: &str, l: &Line, on: OnPush) -> AnyElement {
         .into_any_element()
 }
 
-/// A failure as the line says it (the 组件库 panel's samples).
+/// A failure as the line says it (thepanel's samples).
 pub fn sample_failure(diverged: bool) -> (String, bool) {
     let e: anyhow::Error = if diverged { Diverged { remote: "0".repeat(40) }.into() } else { Refused::Login(401).into() };
     let f = failure(&e);
@@ -153,7 +153,7 @@ pub fn sample_failure(diverged: bool) -> (String, bool) {
 }
 
 impl Workspace {
-    /// The folder's ⋯ › 镜像到 Git 仓库…: the form under its row, filled with the mirror it has.
+    /// The folder's ⋯ ›Git: the form under its row, filled with the mirror it has.
     pub(crate) fn open_mirror_form(&mut self, key: &str, cx: &mut Context<Self>) {
         let old = Cloud::mirror_place(cx).and_then(|p| p.get(key).map(|m| { let t = p.token(&m.url).is_some(); (m, t) }));
         let has_token = old.as_ref().is_some_and(|o| o.1);
@@ -179,7 +179,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 保存并推送: the address made `https://…/name.git`, the token into the keychain, then a push. A
+    ///: the address made `https://…/name.git`, the token into the keychain, then a push. A
     /// new address or branch starts the local copy over (as `quiet sync mirror URL`).
     fn save_mirror(&mut self, key: &str, cx: &mut Context<Self>) {
         let Some(place) = Cloud::mirror_place(cx) else { return };
@@ -208,7 +208,7 @@ impl Workspace {
         }
     }
 
-    /// 停止镜像: the settings, the local copy and the token go; the repository is left as it is.
+    ///: the settings, the local copy and the token go; the repository is left as it is.
     fn stop_mirror(&mut self, key: &str, cx: &mut Context<Self>) {
         if let Some(p) = Cloud::mirror_place(cx) && let Err(e) = p.remove(key) { self.show_toast_kind(crate::ui::ToastKind::Error, &e.to_string(), cx) }
         let st = cx.default_global::<Mirrors>();
@@ -242,7 +242,7 @@ impl Workspace {
         let g = geo();
         let Some(f) = cx.global::<Mirrors>().form.as_ref() else { return div().into_any_element() };
         let (key, url, branch, token, existing, error) = (f.key.clone(), f.url.clone(), f.branch.clone(), f.token.clone(), f.existing, f.error.clone());
-        // as 网络代理's field: drawn without a window, so no focus ring
+        // as's field: drawn without a window, so no focus ring
         let input = |id: &str, e: &Entity<TextField>| Field::new(SharedString::from(format!("mirror-{id}"))).sized(FieldSize::Sm).child(div().flex_1().min_w_0().child(e.clone()));
         let label = |s: &str| div().text_size(px(g.text_xs)).line_height(px(g.text_xs * 1.5)).text_color(color::muted_foreground()).child(s.to_string());
         let (k1, k2) = (key.clone(), key.clone());

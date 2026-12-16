@@ -1,4 +1,4 @@
-//! 画板 from the CLI: a board file, or a board block in a document. Read as
+//!from the CLI: a board file, or a board block in a document. Read as
 //! a list of elements; written with Excalidraw element skeletons (what
 //! `convertToExcalidrawElements` takes: `{type: "rectangle", x, y, label:
 //! {text}}`, arrows with `start` / `end`), appended or replacing the scene,
@@ -183,7 +183,7 @@ impl Session {
         fdl_core::board::app_state::AppState { selected_element_ids: g.selected_element_ids, selected_group_ids: g.selected_group_ids, ..Default::default() }
     }
 
-    /// The 画板's selection menu: 复制, 置于顶层/底层, 上移/下移一层, 组合/取消组合, 对齐, 分布, 翻转, 锁定.
+    /// The's selection menu:,/,/,/,,,,.
     pub(crate) fn board_act(&mut self, a: &Value) -> R<Value> {
         use fdl_core::board::actions::*;
         let i = self.doc_arg(a)?;

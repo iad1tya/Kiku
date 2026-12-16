@@ -54,7 +54,7 @@ pub fn spinner(t: f32, color: Hsla) -> Div {
 
 
 
-/// A list row's corners under the pointer (a folder's page, 回收站).
+/// A list row's corners under the pointer (a folder's page,.
 pub const ROW_RADIUS: f32 = 6.;
 
 
@@ -195,7 +195,7 @@ impl Render for Tooltip {
 
 /// Tooltip anchored on the element rather than the mouse.
 pub trait TipExt: Sized {
-    /// Window chrome: below, shortcut in full-width parens ("展开面板（⌘ + ⌥ + B）").
+    /// Window chrome: below, shortcut in full-width parens ("⌘ + ⌥ + B）").
     fn tip(self, text: &str, keys: Option<&str>) -> Self {
         let text = crate::settings::label(text);
         let label = match keys {
@@ -210,7 +210,7 @@ pub trait TipExt: Sized {
         self.tip_label(label, TipSide::Below)
     }
     /// Document controls: above, in the editor's shortcut format
-    /// ("粗体 (⌘ + B)"), optionally with a "Markdown: …" second line.
+    /// ("(⌘ + B)"), optionally with a "Markdown: …" second line.
     fn tip_above(self, text: &str, keys: Option<&str>) -> Self {
         self.tip_label(doc_tip(text, keys, None), TipSide::Above)
     }
@@ -324,7 +324,7 @@ fn resize_zones(s: Size<Pixels>, held: Tiling) -> Vec<(ResizeEdge, Bounds<Pixels
     v
 }
 
-/// "名称 (键 + 键)" plus an optional "Markdown: …" line.
+/// "+" plus an optional "Markdown: …" line.
 pub fn doc_tip(text: &str, keys: Option<&str>, md: Option<&str>) -> String {
     let text = crate::settings::text(text);
     let mut s = match keys {
@@ -394,7 +394,7 @@ fn tip_with(el: Stateful<Div>, side: TipSide, label: impl Fn(&mut Window) -> Opt
     }
 }
 
-/// Human-friendly modification time ("今天 14:03", "昨天", "10月3日").
+/// Human-friendly modification time ("14:03", "", "103").
 pub fn format_time(secs: u64) -> String {
     let now = crate::time::now();
     let (y, mo, d, h, mi) = civil(secs);
@@ -411,13 +411,13 @@ pub fn format_time(secs: u64) -> String {
     }
 }
 
-/// Full date ("2025年12月2日"), as in 文档信息.
+/// Full date ("2025122"), as in.
 pub fn format_date(secs: u64) -> String {
     let (y, mo, d, _, _) = civil(secs);
     crate::localized_format!("{y}年{mo}月{d}日", "{y}-{mo:02}-{d:02}")
 }
 
-/// Relative time for 文档信息 ("几秒前", "3 分钟前", "2 小时前", then the date).
+/// Relative time for("", "3", "2", then the date).
 pub fn format_relative(secs: u64) -> String {
     let ago = crate::time::now().saturating_sub(secs);
     match ago {
@@ -428,8 +428,8 @@ pub fn format_relative(secs: u64) -> String {
     }
 }
 
-/// Search result times (`space.date_format.*`): "刚刚", "N 分钟前",
-/// "今天 / 昨天 / 前天 HH:mm", "M月D日 HH:mm", across years "YYYY年M月D日".
+/// Search result times (`space.date_format.*`): "", "N",
+/// "//HH:mm", "MDHH:mm", across years "YYYYMD".
 pub fn format_visit(secs: u64) -> String {
     let now = crate::time::now();
     let ago = now.saturating_sub(secs);
@@ -525,7 +525,7 @@ impl UiText {
     /// same text being edited.
     pub fn strut(mut self) -> Self { self.strut = true; self }
 
-    /// `ranges` in `color` (搜索's hits; each term's, #467).
+    /// `ranges` in `color`'s hits; each term's, #467).
     pub fn hits(mut self, ranges: Vec<std::ops::Range<usize>>, color: Hsla) -> Self {
         self.hit = (!ranges.is_empty()).then_some((ranges, color));
         self
@@ -897,8 +897,8 @@ pub fn header_icon(id: &'static str, name: &'static str) -> crate::design::Butto
     crate::design::Button::ghost(id).icon(name).h(px(crate::app::HEADER_ACTIONS_H)).min_w(px(crate::app::HEADER_ACTIONS_H)).no_drag()
 }
 
-/// 展开侧栏 in a page's header, with the sidebar hidden. Without traffic lights it takes the place
-/// of the sidebar's 收起侧栏 (`sidebar_header`) at its size, so the icon stays put as the sidebar opens
+///in a page's header, with the sidebar hidden. Without traffic lights it takes the place
+/// of the sidebar's(`sidebar_header`) at its size, so the icon stays put as the sidebar opens
 /// and closes; by the traffic lights, the plain button.
 pub fn sidebar_opener(id: &'static str) -> crate::design::Button {
     if theme::traffic_lights() { crate::design::Button::ghost(id).icon("sidebar").no_drag() } else { header_icon(id, "sidebar") }

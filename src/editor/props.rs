@@ -1,7 +1,7 @@
-//! 属性: the page's front matter as a panel under the title
+//!: the page's front matter as a panel under the title
 //! (docs/design/front-matter.md). Rows of name and value, drawn as the data
-//! table's 记录详情 draws a record's fields; a name's menu changes its type,
-//! renames or removes it; 源码 edits the YAML itself. Every change is one
+//! table'sdraws a record's fields; a name's menu changes its type,
+//! renames or removes it;edits the YAML itself. Every change is one
 //! `Core::set_props` (one undo step); the text it writes comes from
 //! `fdl_core::props`, which rewrites only the lines of the property changed.
 
@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 /// A row's height (the design system's small field).
 fn row_h() -> f32 { geo().field_sm_h }
-/// The name column (icon, name), as wide as 记录详情's.
+/// The name column (icon, name), as wide as's.
 const KEY_W: f32 = 148.;
 
 /// What is being typed into the panel.
@@ -38,7 +38,7 @@ pub enum PropEdit {
 
 #[derive(Default)]
 pub struct PropsUi {
-    /// 属性 folded away (this page, while it's open).
+    ///folded away (this page, while it's open).
     pub folded: bool,
     pub edit: Option<(PropEdit, Entity<TextField>, Subscription)>,
     /// Where each name was drawn (last frame), for its menu.
@@ -67,14 +67,14 @@ impl Editor {
         self.changed_preserving_viewport(window, cx);
     }
 
-    /// 移除属性 (the header's entry): the page's properties all go, its front matter with them; ⌘Z
+    ///(the header's entry): the page's properties all go, its front matter with them; ⌘Z
     /// brings them back.
     pub(super) fn remove_props(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.props_ui.edit = None;
         self.write_props(String::new(), window, cx);
     }
 
-    /// 添加属性 (the header's entry, the panel's last row): a name to type.
+    ///(the header's entry, the panel's last row): a name to type.
     pub(super) fn add_prop(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.props_ui.folded = false;
         self.start_prop_edit(PropEdit::NewKey, "", window, cx);
@@ -197,7 +197,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// A day picked in the calendar (None: 清除): the value, a date-time keeping its time.
+    /// A day picked in the calendar (None:: the value, a date-time keeping its time.
     fn pick_date(&mut self, key: &str, day: Option<crate::design::calendar::Day>, window: &mut Window, cx: &mut Context<Self>) {
         self.props_ui.edit = None;
         self.menu = None;
@@ -216,7 +216,7 @@ impl Editor {
         self.refocus_page(window, cx);
     }
 
-    /// shadcn's DatePicker under a date's value: the calendar, 今天 and 清除.
+    /// shadcn's DatePicker under a date's value: the calendar,and.
     pub(super) fn prop_date_menu(&self, key: &str, month: (i64, u32), cx: &mut Context<Self>) -> Option<AnyElement> {
         let b = self.props_ui.val_bounds.borrow().get(key).copied()?;
         // the day typed so far, else the value's
@@ -247,7 +247,7 @@ impl Editor {
 
     /// The panel under the title (None: nothing to show).
     pub(super) fn props_el(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        // 外观 › 文档属性 off: no panel (the front matter stays in the file as it is)
+        //›off: no panel (the front matter stays in the file as it is)
         if !crate::settings::doc_props() || !self.has_props_panel() { return None }
         let src = self.props_src();
         let ro = self.read_only;
@@ -258,7 +258,7 @@ impl Editor {
         let text_sm = crate::table::style::text_sm();
         let hov = |id: ElementId| div().id(id).h(px(row_h())).px(px(8.)).flex().items_center().rounded(px(geo().field_sm_r)).cursor_default()
             .when(!ro, |d| d.hover(|s| s.bg(color::accent())));
-        // 属性 ▾ ……… 源码
+        //▾ ………
         let head = div().group("props-head").h(px(row_h())).flex().items_center().gap(px(2.))
             .child(hov("props-fold".into()).ml(px(-8.)).gap(px(4.)).text_size(px(text_sm)).text_color(muted)
                 .child(icon("chevron-down", 14., muted).with_transformation(Transformation::rotate(percentage(if folded { -0.25 } else { 0. }))))
@@ -348,7 +348,7 @@ impl Editor {
                             if i < items.len() { items.remove(i); }
                             e.write_props(props::set(&src, &k, &Value::List(items)), window, cx);
                         }))
-                        // a tag (not being edited): the pages with it, in 搜索
+                        // a tag (not being edited): the pages with it, in
                         .when(!adding && matches!(key, "tags" | "tag"), |c| { let t = it.clone(); c.cursor_pointer().on_mouse_down(MouseButton::Left, cx.listener(move |_, _, _, cx| {
                             cx.stop_propagation();
                             cx.emit(super::view::EditorEvent::Search(format!("tag:{}", t.trim_start_matches('#'))));
@@ -364,7 +364,7 @@ impl Editor {
                     .into_any_element()
             }
             None => {
-                // YAML the panel doesn't edit: shown as it is, edited in 源码.
+                // YAML the panel doesn't edit: shown as it is, edited in.
                 cell(format!("prop-val-{key}")).child(div().overflow_hidden().whitespace_nowrap().text_ellipsis().font_family(crate::editor_theme::mono_font()).text_size(px(13.)).text_color(color::muted_foreground()).child(v.display()))
                     .when(!ro, |d| d.hover(|s| s.bg(color::accent())).on_click(cx.listener(|e, _, window, cx| { let s = e.props_src(); e.start_prop_edit(PropEdit::Source, &s, window, cx) })))
                     .into_any_element()
@@ -386,7 +386,7 @@ impl Editor {
         }
     }
 
-    /// A name's menu: its type, 重命名, 删除 (Radix's DropdownMenu, hung from the name).
+    /// A name's menu: its type,,(Radix's DropdownMenu, hung from the name).
     pub(super) fn prop_menu(&self, key: &str, cx: &mut Context<Self>) -> Option<AnyElement> {
         let b = self.props_ui.key_bounds.borrow().get(key).copied()?;
         let src = self.props_src();

@@ -9,11 +9,11 @@ fn path() -> std::path::PathBuf { crate::store::Store::settings_dir().join("shor
 /// The system-wide quick note hotkey unless the user picked another.
 pub const GLOBAL_DEFAULT: &str = "alt-space";
 pub fn global_key() -> String { saved("global").unwrap_or_else(|| GLOBAL_DEFAULT.into()) }
-/// 打开上次使用的文档 from anywhere: its id in the shortcuts file, and its default. Empty: off.
+///from anywhere: its id in the shortcuts file, and its default. Empty: off.
 pub const LAST_ID: &str = "global-last";
 pub const LAST_DEFAULT: &str = "cmd-alt-space";
 pub fn last_key() -> String { saved(LAST_ID).unwrap_or_else(|| LAST_DEFAULT.into()) }
-/// 显示 / 隐藏 Quiet from anywhere (#408): its id in the shortcuts file; no key until one is set.
+////Quiet from anywhere (#408): its id in the shortcuts file; no key until one is set.
 pub const TOGGLE_ID: &str = "global-toggle";
 pub const TOGGLE_DEFAULT: &str = "";
 pub fn toggle_key() -> String { saved(TOGGLE_ID).unwrap_or_else(|| TOGGLE_DEFAULT.into()) }
@@ -42,14 +42,14 @@ pub fn secondary(m: &gpui::Modifiers) -> bool { if mac() { m.platform } else { m
 pub fn init(cx: &mut App) {
     // First launch runs this twice (its pages, then `main::start`): by then the
     // bound keys are PC-mapped and customized, and mapping ctrl-a again would
-    // drop 全选 as Cocoa's line start. Keep the built-in keys read the first time.
+    // dropas Cocoa's line start. Keep the built-in keys read the first time.
     #[cfg(not(target_os = "macos"))]
     let again = cx.has_global::<Shortcuts>();
     let base = match cx.try_global::<Shortcuts>() { Some(s) => s.base.clone(), None => cx.key_bindings().borrow().bindings().cloned().collect::<Vec<_>>() };
     #[cfg(not(target_os = "macos"))]
     let base = if mac() || again { base } else { base.into_iter().filter_map(pc_binding).collect() };
     let mut custom = fdl_core::vfs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-    // Older builds' 快速新建笔记 switch, left off: its key cleared instead, once.
+    // Older builds'switch, left off: its key cleared instead, once.
     let mut p = crate::settings::prefs();
     if migrate_quick_switch(&mut custom, p.quick_hotkey) && write(&custom).is_ok() { p.quick_hotkey = true; let _ = crate::settings::save(&p); }
     let custom = yield_to_custom(&base, custom);
@@ -59,8 +59,8 @@ pub fn init(cx: &mut App) {
 
 /// The user's keys are kept by action name, so a new default never replaces
 /// them; but a default that now lands on one of them (⌘⌥B taken for
-/// 展开 / 收起侧栏 after the user gave it to another action) goes unset, as
-/// 设置 does when it records a taken key. Only in memory: shortcuts.json is
+////after the user gave it to another action) goes unset, as
+///does when it records a taken key. Only in memory: shortcuts.json is
 /// left as the user wrote it.
 fn yield_to_custom(base: &[KeyBinding], mut custom: BTreeMap<String, String>) -> BTreeMap<String, String> {
     let taken: Vec<(String, Vec<Keystroke>)> = custom.iter().filter(|(_, k)| !k.is_empty()).filter_map(|(id, k)| Some((id.clone(), sequence(k).ok()?))).collect();
@@ -75,26 +75,26 @@ fn yield_to_custom(base: &[KeyBinding], mut custom: BTreeMap<String, String>) ->
 
 #[cfg(any(test, not(target_os = "macos")))]
 fn pc_binding(binding: KeyBinding) -> Option<KeyBinding> {
-    // Vim's Ctrl keys (and its Ctrl+[ Esc) are Vim's on every platform; 我的配色's are the editor's, moved below.
+    // Vim's Ctrl keys (and its Ctrl+[ Esc) are Vim's on every platform;'s are the editor's, moved below.
     if !binding.action().name().contains("::ApplyColorPreset") && binding.predicate().is_some_and(|p| p.to_string().contains("EditorVim")) && !binding.keystrokes().iter().any(|k| k.modifiers().platform) { return Some(binding) }
     let keys = binding.keystrokes().iter().map(|k| unparse(k).replace("win-", "cmd-").replace("super-", "cmd-")).collect::<Vec<_>>().join(" ");
     // Cocoa's control-key navigation conflicts with PC editing shortcuts.
     if matches!(keys.as_str(), "ctrl-a" | "ctrl-b" | "ctrl-d" | "ctrl-e" | "ctrl-f" | "ctrl-h" | "ctrl-n" | "ctrl-p" | "ctrl-backspace") { return None; }
     // Ctrl+Backspace deletes a word on PC platforms; do not override it with macOS line deletion.
     if keys == "cmd-backspace" { return None; }
-    // Ctrl+Shift+C is 行内代码 there, so 复制为 Markdown takes M. Not Ctrl+Alt:
+    // Ctrl+Shift+C isthere, soMarkdown takes M. Not Ctrl+Alt:
     // Windows reads Ctrl+Alt as AltGr, which types a letter on many layouts (#290).
-    // 后退 / 前进 also take Alt+← / Alt+→ there, as in browsers and Explorer, and 上层文件夹 Alt+↑:
+    ///also take Alt+← / Alt+→ there, as in browsers and Explorer, andAlt+↑:
     // kept as written (Alt with an arrow is otherwise Ctrl, the word moves).
     if binding.action().name().contains("nav_history::") && matches!(keys.as_str(), "alt-left" | "alt-right" | "alt-up") { return load(&keys, &binding); }
     // The board's keys are Excalidraw's, whose Windows keys are its Mac ones with Ctrl for ⌘:
     // Ctrl+arrows add flowchart nodes, Ctrl+Shift+arrows align, Alt+arrows walk the nodes. The
     // editor's caret mapping below (⌘← as Home, ⌥← as Ctrl+←) left them dead on Windows.
     if binding.action().name().starts_with("board::") { return load(&keys.replace("cmd-", "ctrl-"), &binding); }
-    // 我的配色's ⌃⌥ with a number: Alt+Shift there (Ctrl+Alt is AltGr, Ctrl+Shift+7 / 8 are lists).
+    //'s ⌃⌥ with a number: Alt+Shift there (Ctrl+Alt is AltGr, Ctrl+Shift+7 / 8 are lists).
     if binding.action().name().contains("::ApplyColorPreset") && keys.starts_with("ctrl-alt-") { return load(&keys.replacen("ctrl-alt-", "alt-shift-", 1), &binding); }
     let keys = if binding.action().name().ends_with("::InlineCode") { "ctrl-shift-c".to_string() } else if binding.action().name().ends_with("::CopyMarkdown") { "ctrl-shift-m".to_string() }
-        // 复制路径 / 复制相对路径: Shift+Alt+C / R, VS Code's Windows Copy Path, not Ctrl+Alt (AltGr)
+        // Shift+Alt+C / R, VS Code's Windows Copy Path, not Ctrl+Alt (AltGr)
         else if binding.action().name().ends_with("::CopyPath") { "shift-alt-c".to_string() } else if binding.action().name().ends_with("::CopyRelativePath") { "shift-alt-r".to_string() } else { keys.split(' ').map(|key| match key {
         "cmd-left" => "home".into(), "cmd-right" => "end".into(),
         "cmd-shift-left" => "shift-home".into(), "cmd-shift-right" => "shift-end".into(),
@@ -116,7 +116,7 @@ fn load(keys: &str, like: &KeyBinding) -> Option<KeyBinding> {
 mod tests {
     use super::{migrate_quick_switch, pc_binding, store, stored, unparse};
     use std::collections::BTreeMap;
-    /// #408: 显示 / 隐藏 Quiet is a global key of one stroke with none by default; a key set is kept.
+    /// #408:/Quiet is a global key of one stroke with none by default; a key set is kept.
     #[test]
     fn show_hide_quiet_has_no_key_until_set() {
         use super::{is_global, TOGGLE_DEFAULT, TOGGLE_ID};
@@ -132,10 +132,10 @@ mod tests {
     fn a_cleared_key_is_off_until_reset() {
         let mut custom = BTreeMap::new();
         assert_eq!(stored(&custom, "global", "alt-space"), "alt-space");
-        // 移除: kept as empty, which reads as no key at all (not the default)
+        //: kept as empty, which reads as no key at all (not the default)
         store(&mut custom, "global", "", "alt-space");
         assert_eq!(stored(&custom, "global", "alt-space"), "");
-        // 恢复默认: back to the default, nothing kept
+        //: back to the default, nothing kept
         store(&mut custom, "global", "alt-space", "alt-space");
         assert!(custom.is_empty());
         assert_eq!(stored(&custom, "global", "alt-space"), "alt-space");
@@ -194,8 +194,8 @@ mod tests {
         let md = pc_binding(KeyBinding::new("cmd-shift-c", crate::editor::keymap::CopyMarkdown, Some("Editor"))).unwrap();
         assert_eq!(md.keystrokes().iter().map(unparse).collect::<Vec<_>>(), ["ctrl-shift-m"]);
     }
-    /// 复制路径 / 复制相对路径 (#549): ⌥⇧⌘C / ⌥⇧⌘R, free of 代码块's and 复制样式's ⌥⌘C; Shift+Alt+C / R
-    /// on PCs, never Ctrl+Alt (AltGr), nor Ctrl+Shift+C (行内代码 there).
+    ////(#549): ⌥⇧⌘C / ⌥⇧⌘R, free of's and's ⌥⌘C; Shift+Alt+C / R
+    /// on PCs, never Ctrl+Alt (AltGr), nor Ctrl+Shift+Cthere).
     #[test]
     fn copy_path_keys() {
         use crate::copy_path::{CopyPath, CopyRelativePath, KEYS};
@@ -204,7 +204,7 @@ mod tests {
         assert_eq!(keys(KeyBinding::new(KEYS[1], CopyRelativePath, None)), [(false, true, true, false, "r".to_string())]);
         assert!(!["cmd-alt-c", "cmd-shift-c", "cmd-ctrl-c"].contains(&KEYS[0]));
     }
-    /// Vim 编辑模式's switch: ⌘⇧J, Ctrl+Shift+J on PCs, apart from 复制为 Markdown's Ctrl+Shift+M.
+    /// Vim's switch: ⌘⇧J, Ctrl+Shift+J on PCs, apart fromMarkdown's Ctrl+Shift+M.
     #[test]
     fn vim_toggle_is_shift_j_on_every_platform() {
         let vim = KeyBinding::new("cmd-shift-j", crate::editor::vim::ToggleVim, None);
@@ -214,7 +214,7 @@ mod tests {
         assert_eq!(super::keys("⌘ + Shift + J"), if cfg!(target_os = "macos") { "⌘ + Shift + J" } else { "Ctrl + Shift + J" });
         assert_eq!(super::info("workspace::ToggleVim").map(|i| i.0), Some(2));
     }
-    /// 后退 / 前进: Alt+← / Alt+→ on PCs, which no PC-mapped key takes (word
+    ////: Alt+← / Alt+→ on PCs, which no PC-mapped key takes (word
     /// moves become Ctrl+←/→ there).
     #[test]
     fn pc_back_and_forward_are_alt_arrows() {
@@ -231,7 +231,7 @@ mod tests {
         }
     }
     /// Vim's Ctrl keys stay Ctrl everywhere (Ctrl+D is not dropped as Cocoa's delete, Ctrl+[ is
-    /// not 后退); its ⌘Z becomes the platform's undo key as the editor's does.
+    /// not; its ⌘Z becomes the platform's undo key as the editor's does.
     #[test]
     fn vim_ctrl_keys_stay_as_written_on_pcs() {
         use crate::editor::keymap::{Escape, Undo, VimCtrlD, VimCtrlO};
@@ -251,8 +251,8 @@ mod tests {
         // The Editor's own Ctrl+D (Cocoa's delete) still goes off the Mac.
         assert!(pc_binding(KeyBinding::new("ctrl-d", crate::editor::keymap::Delete, Some("Editor"))).is_none());
     }
-    /// Keys the user set are kept by action name: moving 展开 / 收起侧栏 to
-    /// ⌘⌥B and giving ⌘[ / ⌘] to 后退 / 前进 leaves them as they were, and a
+    /// Keys the user set are kept by action name: moving/to
+    /// ⌘⌥B and giving ⌘[ / ⌘] to/leaves them as they were, and a
     /// new default landing on one of them yields.
     #[test]
     fn new_defaults_keep_custom_keys() {
@@ -260,7 +260,7 @@ mod tests {
         use crate::{app::{ToggleSidebar, FocusSearch}, nav_history::{GoBack, GoForward}};
         let base = vec![KeyBinding::new("cmd-alt-b", ToggleSidebar, None), KeyBinding::new("cmd-\\", ToggleSidebar, None), KeyBinding::new("cmd-[", GoBack, None), KeyBinding::new("cmd-]", GoForward, None), KeyBinding::new("cmd-j", FocusSearch, None)];
         let custom = |pairs: &[(&str, &str)]| pairs.iter().map(|(a, k)| (a.to_string(), k.to_string())).collect::<std::collections::BTreeMap<_, _>>();
-        // A sidebar key of the user's own, and 搜索文档 unset: both kept.
+        // A sidebar key of the user's own, andunset: both kept.
         let mine = custom(&[("workspace::ToggleSidebar", "cmd-shift-s"), ("workspace::FocusSearch", "")]);
         let s = Shortcuts { custom: yield_to_custom(&base, mine.clone()), base: base.clone() };
         assert_eq!(s.custom, mine);
@@ -269,7 +269,7 @@ mod tests {
         let host = |mac_key: &str| if cfg!(target_os = "macos") { mac_key.to_string() } else if cfg!(target_os = "windows") { mac_key.replace("cmd", "win") } else { mac_key.replace("cmd", "super") };
         assert_eq!(default_key(&s, "workspace::ToggleSidebar"), host("alt-cmd-b"));
         assert_eq!(default_key(&s, "nav_history::GoBack"), host("cmd-["));
-        // 搜索文档 moved by the user to ⌘[: 后退 gives it up, 前进 keeps ⌘].
+        //moved by the user to ⌘[:gives it up,keeps ⌘].
         let mine = custom(&[("workspace::FocusSearch", "cmd-[")]);
         let s = Shortcuts { custom: yield_to_custom(&base, mine), base };
         assert_eq!(s.custom, custom(&[("workspace::FocusSearch", "cmd-["), ("nav_history::GoBack", "")]));
@@ -353,7 +353,7 @@ pub fn keys(s: &'static str) -> &'static str {
     cache.entry(s).or_insert_with(|| Box::leak(windows_keys(s).into_boxed_str()))
 }
 
-/// 新建文档's key: ⌘N, but ⌥⌘N on the web, where the browser keeps ⌘N (a new window) for itself.
+///'s key: ⌘N, but ⌥⌘N on the web, where the browser keeps ⌘N (a new window) for itself.
 pub const NEW_DOC: &str = if cfg!(target_family = "wasm") { "alt-cmd-n" } else { "cmd-n" };
 
 /// The user's keys, for `hint` (which runs where no `App` is at hand).
@@ -361,9 +361,9 @@ static CUSTOM: std::sync::RwLock<BTreeMap<String, String>> = std::sync::RwLock::
 static HINTS: std::sync::Mutex<BTreeMap<String, &'static str>> = std::sync::Mutex::new(BTreeMap::new());
 
 /// The key hint the UI shows for `action`: `default` (its built-in key,
-/// written as the UI writes it) unless the user changed it in 设置.
+/// written as the UI writes it) unless the user changed it in.
 pub fn hint(action: &str, default: &'static str) -> &'static str {
-    // the web's 新建文档 is ⌥⌘N (`NEW_DOC`)
+    // the web'sis ⌥⌘N (`NEW_DOC`)
     let default = if !cfg!(target_family = "wasm") || action != "workspace::NewDoc" { default } else { match default { "⌘N" => "⌥⌘N", "⌘ N" => "⌥⌘ N", "⌘ + N" => "⌘ + ⌥ + N", d => d } };
     let Some(key) = CUSTOM.read().unwrap().get(action).cloned() else { return keys(default) };
     let mut cache = HINTS.lock().unwrap();
@@ -393,7 +393,7 @@ pub fn rebuild(cx: &mut App) {
 /// Settings groups, in order.
 const GROUPS: [(&str, &str); 5] = [("应用与窗口", "App & windows"), ("文档", "Documents"), ("编辑", "Editing"), ("文字样式", "Text styles"), ("段落与块", "Paragraphs & blocks")];
 
-/// (group, 中文, English) of the actions shown in Settings.
+/// (group,, English) of the actions shown in Settings.
 fn info(name: &str) -> Option<(usize, &'static str, &'static str)> {
     Some(match name.rsplit("::").next().unwrap_or(name) {
         "NewDoc" => (0, "新建文档", "New document"),
@@ -506,7 +506,7 @@ fn store(custom: &mut BTreeMap<String, String>, id: &str, key: &str, default: &s
 }
 /// The key `id` runs on: its own ("" when cleared), else `default`.
 fn stored(custom: &BTreeMap<String, String>, id: &str, default: &str) -> String { custom.get(id).cloned().unwrap_or_else(|| default.into()) }
-/// Older builds turned 快速新建笔记 off with a switch (`Preferences::quick_hotkey`); now a
+/// Older builds turnedoff with a switch (`Preferences::quick_hotkey`); now a
 /// cleared key is off. Whether `custom` changed.
 fn migrate_quick_switch(custom: &mut BTreeMap<String, String>, quick_hotkey: bool) -> bool {
     if quick_hotkey || custom.get("global").is_some_and(String::is_empty) { return false }
@@ -528,7 +528,7 @@ pub fn key_of(cx: &App, id: &str) -> String {
 pub fn rows(cx: &App) -> Vec<(String, String, String)> {
     let Some(s) = cx.try_global::<Shortcuts>() else { return vec![] };
     let mut rows: Vec<(usize, String, String, String)> = vec![];
-    // One row per action: the text fields (`input::`) and the board bind their own 复制, 全选…
+    // One row per action: the text fields (`input::`) and the board bind their own,
     // under the same names, so a title already listed by the editor or the app is skipped
     // (theirs first, whatever order the keymap holds them in).
     let mine = |n: &str| n.starts_with("editor::") || n.starts_with("workspace::");
@@ -545,8 +545,8 @@ pub fn rows(cx: &App) -> Vec<(String, String, String)> {
         .into_iter().filter(|_| cfg!(target_os = "macos"))
         .chain(rows.into_iter().map(|(_, id, t, k)| (id, t, k))).collect()
 }
-/// 移除 on a shortcut's row: a bin before its keys while the row is hovered; cleared, the
-/// shortcut is off and its keys read 未设置.
+///on a shortcut's row: a bin before its keys while the row is hovered; cleared, the
+/// shortcut is off and its keys read.
 fn clear_button(id: SharedString) -> crate::design::Button {
     use crate::ui::TipExt;
     crate::design::Button::ghost(id).icon("bin").invisible().group_hover("shortcut-row", |s| s.visible()).tip(tr("移除", "Remove"), None)
@@ -734,7 +734,7 @@ impl Workspace {
             .into_any_element()
     }
 
-    /// 快捷键's controls on the page title's line: 全部恢复默认 (once something
+    ///'s controls on the page title's line:(once something
     /// is changed) and a compact search field, like a toolbar search.
     pub(crate) fn shortcut_actions(&self, cx: &mut Context<Self>) -> AnyElement {
         let customized = cx.try_global::<Shortcuts>().is_some_and(|s| s.custom.keys().any(|k| !is_global(k)));

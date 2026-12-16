@@ -6,10 +6,10 @@
  */
 
 :root {
-  --theme-name: "飞书";
+  --theme-name: "";
   --theme-name-en: "Feishu";
   --theme-author: "quiet.md";
-  --theme-description: "飞书文档的正文样式：16 / 26，标题 Medium，蓝色链接。";
+  --theme-description: "16 / 26，Medium，";
   /* Block rendering style: craft or feishu */
   --theme-base: feishu;
 

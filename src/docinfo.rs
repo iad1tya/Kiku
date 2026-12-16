@@ -1,5 +1,5 @@
-//! 文档信息 dialog: cut down to what a local file has (概览 times and
-//! 文档统计). 访问记录 / 操作记录 / 隐私设置 and the
+//!dialog: cut down to what a local file hastimes and
+//!.//and the
 //! owner / interaction stats are cloud-only.
 
 use crate::app::Workspace;
@@ -13,14 +13,14 @@ pub struct DocInfo {
     pub words: usize,
     pub chars: usize,
     pub size: u64,
-    /// Where the file is, and whether it was opened on its own (本机文件) rather than inside a folder.
+    /// Where the file is, and whether it was opened on its own rather than inside a folder.
     pub path: Option<std::path::PathBuf>,
     pub local: bool,
     /// The top-level folder it lives in (none for a file opened on its own).
     pub place: String,
 }
 
-/// 字数, 字符数 and the text they run over: `fdl_core::doc_stats`, which `quiet info` counts with too.
+///,and the text they run over: `fdl_core::doc_stats`, which `quiet info` counts with too.
 pub use fdl_core::doc_stats::{char_count, doc_text, word_count};
 
 pub fn format_size(n: u64) -> String {
@@ -150,7 +150,7 @@ impl Workspace {
                                 tile(crate::settings::text("总字符数"), info.chars.to_string(), true),
                                 tile(crate::settings::text("大小"), format_size(info.size), true),
                             ]))
-                            // 存储位置: the file itself, edited where it is — what 打开 means, and what 导入 copied into.
+                            //: the file itself, edited where it is — whatmeans, and whatcopied into.
                             .child(div().mt(px(24.)).child(section(crate::settings::tr("存储位置", "Location"))))
                             .when_some(info.path.clone(), |d, path| d.child(div().mt(px(12.)).map(|d| if narrow { d.w_full() } else { d.w(px(568.)) }).px(px(16.)).py(px(10.)).rounded(px(crate::design::R)).bg(crate::design::color::muted())
                                 .flex().items_center().gap(px(12.))

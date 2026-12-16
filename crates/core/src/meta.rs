@@ -13,7 +13,7 @@ use super::*;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-/// How long a 彻底删除 tombstone (`purged`) stays in its device's file; in
+/// How long atombstone (`purged`) stays in its device's file; in
 /// FORMAT 6's shards also a `gone` one, and an item whose file never came.
 pub(super) const PURGED_KEPT_MS: u64 = 30 * DAY_MS;
 /// A device that wrote nothing for this long no longer holds a tombstone back.
@@ -385,7 +385,7 @@ impl Merged {
         }).collect()
     }
 
-    /// FORMAT 6's 回收站: what is trashed (and not purged), by id, as written.
+    /// FORMAT 6's: what is trashed (and not purged), by id, as written.
     pub fn trash(&self) -> BTreeMap<String, Value> {
         self.items.iter().filter(|(_, f)| !f.get("purged").is_some_and(|w| !w.v.is_null()))
             .filter_map(|(id, f)| Some((id.clone(), f.get("trashed").map(|w| &w.v).filter(|v| !v.is_null())?.clone()))).collect()
@@ -393,7 +393,7 @@ impl Merged {
 
     /// The pages deleted outside the app (`gone` their tombstone) since
     /// `since` (a stamp), by the path each was at (its `from`); the latest
-    /// for a path. Not one in the 回收站.
+    /// for a path. Not one in the.
     pub fn gone_from(&self, since: u64) -> HashMap<String, String> {
         let mut out: HashMap<String, (u64, String)> = HashMap::new();
         for (id, f) in &self.items {
@@ -414,7 +414,7 @@ impl Merged {
     }
 }
 
-/// The tombstone that has item `fields` deleted: the later of `purged` (彻底删除)
+/// The tombstone that has item `fields` deleted: the later of `purged`
 /// and `gone` (deleted outside the app), when the latest `path` is earlier
 /// or `null` (`gone` comes with one). A `path` written after it brings the
 /// item back.
@@ -640,8 +640,8 @@ pub(super) fn commit(root: &Path, me: &Device, clock: &std::cell::Cell<u64>, cha
 /// still as it read them. Not written: `merged` holds changes the disk does
 /// not, so the next look reads everything again.
 pub(super) fn commit_over(root: &Path, me: &Device, clock: &std::cell::Cell<u64>, merged: &mut Merged, changes: Vec<(String, String, Value)>, warnings: &mut Vec<String>) -> Result<()> {
-    // This device's own files that iCloud moved to the cloud (优化 Mac
-    // 储存空间) hold fields no other device has: brought down and read
+    // This device's own files that iCloud moved to the cloudMac
+    // hold fields no other device has: brought down and read
     // before they are written over. Those that don't come are not written.
     let away = own_in_cloud(root, &me.id);
     if !away.is_empty() && fetch(&away) { merged.files = None; }
@@ -802,7 +802,7 @@ pub(super) fn has_user_data(fields: &BTreeMap<String, Value>) -> bool { fields.v
 /// in the last 90 days has written since (has seen it go); so does one
 /// left with nothing (`has_user_data`, every field `null`), by its latest
 /// field. One with neither goes when nothing about it changed in 30 days
-/// and its file is not here (it never came), unless it is in the 回收站.
+/// and its file is not here (it never came), unless it is in the.
 /// Each device drops only its own fields, the others theirs.
 fn clean(root: &Path, me: &str, merged: &mut Merged, shards: &BTreeSet<u8>) {
     let now = now_ms();
@@ -968,8 +968,8 @@ static PLATFORM: std::sync::RwLock<String> = std::sync::RwLock::new(String::new(
 pub fn set_device_name(name: &str) { *NAME.write().unwrap_or_else(|e| e.into_inner()) = name.trim().to_string(); }
 static NAME: std::sync::RwLock<String> = std::sync::RwLock::new(String::new());
 
-/// A name for this computer, for 移除已停用的设备 later and the cloud's list of
-/// devices: the same for the app and `quiet` (one device). macOS's 电脑名称
+/// A name for this computer, forlater and the cloud's list of
+/// devices: the same for the app and `quiet` (one device). macOS's
 /// ("Sida's MacBook Pro"), Windows' computer name, else the host name.
 fn whoami_host() -> String {
     let env = std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_default();
@@ -995,7 +995,7 @@ impl Device {
     }
 }
 
-/// A device with a file in `.quiet/meta/`, for 移除已停用的设备.
+/// A device with a file in `.quiet/meta/`, for.
 #[derive(Clone, Debug)]
 pub struct DeviceInfo {
     pub device: Device,
@@ -1042,7 +1042,7 @@ fn device_files(root: &Path) -> Vec<(PathBuf, DeviceFile)> {
     out
 }
 
-/// 移除已停用的设备: what device `gone` still wins becomes `me`'s, with the
+///: what device `gone` still wins becomes `me`'s, with the
 /// same stamp, and its files go. The merged view stays as it was; only when
 /// a third device holds a field at the very same stamp, and would now win
 /// the tie, is the stamp moved on by one to keep the old winner.
@@ -1136,10 +1136,10 @@ pub(super) fn upgrade(root: &Path, me: &Device, warnings: &mut Vec<String>) -> R
     Ok(())
 }
 
-/// A 回收站 record as FORMAT 6's `trashed` field: where it was (`from`,
+/// Arecord as FORMAT 6's `trashed` field: where it was (`from`,
 /// a folder's ending in `/`), when (`at`, seconds), the folder it was in
 /// (`parent`) and the page it went with (`root`), and what the index knew
-/// about it (`meta`; nothing of this computer's own, like 最近打开).
+/// about it (`meta`; nothing of this computer's own, like.
 pub(super) fn trashed_value(t: &Trashed) -> Value {
     let folder = t.meta.folder.is_some();
     let mut fields = fields_of("", &Attached::of("", &t.meta));
@@ -1166,7 +1166,7 @@ pub(super) fn trashed_of(v: &Value) -> Option<Trashed> {
     Some(Trashed { meta, deleted: v.get("at")?.as_u64()?, root: v.get("root").and_then(Value::as_str).map(str::to_string) })
 }
 
-/// FORMAT 5 → 6 (sync.md 3.3): the 回收站's `trash/index.json` becomes this
+/// FORMAT 5 → 6 (sync.md 3.3): the's `trash/index.json` becomes this
 /// device's `trashed` fields, and the hand order (`order`, `top_order`)
 /// fractional indices in the order it had. This device's file is written
 /// first, the marker next and `trash/index.json` is kept as

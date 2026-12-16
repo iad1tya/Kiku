@@ -361,7 +361,7 @@ fn pairing_by_typed_code() {
     assert!(ka.holder(&msg).is_err());
 }
 
-/// The service in the middle of a 允许 pairing (cloud-sec-review 2026-12-10, finding 1): it plays the
+/// The service in the middle of apairing (cloud-sec-review 2026-12-10, finding 1): it plays the
 /// newcomer to the holder H (so it learns H's digits) and the holder to the real newcomer N, and
 /// then re-encapsulates to N's ML-KEM key looking for a channel that shows N the same digits. The
 /// digits are the base key's, fixed once N reveals the key it committed to: grinding the ML-KEM

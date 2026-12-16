@@ -1,5 +1,5 @@
 //! Signing in from the app (cloud-sync.md §4.2), and adding a way to sign in to the account
-//! (Settings › Sync › 登录方式): Google's page in the system browser with the answer on a loopback
+//! (Settings › Sync ›: Google's page in the system browser with the answer on a loopback
 //! port (iOS: the system's sheet with the app's own client), or Sign in with Apple (iOS: the
 //! system's sheet; elsewhere app.quiet.md's page, which hands Apple's answer on to a loopback
 //! port, Apple answering only to an https address). `fdl_core::remote::cloud::{signin, local}`

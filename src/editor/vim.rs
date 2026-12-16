@@ -1,8 +1,8 @@
-//! Vim 编辑模式 (设置 › 编辑, off by default): the editor's side of
+//! Vim›, off by default): the editor's side of
 //! `fdl_core::editor::vim` — key dispatch, `j`/`k` by laid-out rows, Flash's
 //! labels, the mode badge and the which-key card. The state machine edits only
 //! through `Core`; each consumed key ends in `Editor::changed()` as other edits do.
-//! Ported from #286 by zhaohang1205. ⌘⇧J (Ctrl+Shift+J) turns it on and off (the 快捷键 drawer
+//! Ported from #286 by zhaohang1205. ⌘⇧J (Ctrl+Shift+J) turns it on and off (thedrawer
 //! lists it; no "…" menu row), with a toast as ⌘⇧T's.
 
 use super::core::{Pos, Selection};
@@ -25,7 +25,7 @@ const WHICH_KEY_DELAY_SPACE: std::time::Duration = std::time::Duration::from_mil
 pub fn bind_keys(cx: &mut App) { cx.bind_keys([KeyBinding::new("cmd-shift-j", ToggleVim, None)]); }
 
 impl crate::app::Workspace {
-    /// ⌘⇧J: flips 设置's Vim 编辑模式 (preferences.json) and says what it did.
+    /// ⌘⇧J: flips's Vim(preferences.json) and says what it did.
     pub fn toggle_vim(&mut self, cx: &mut Context<Self>) {
         let on = !crate::settings::vim();
         self.set_pref(|p| p.vim = on, cx);
@@ -53,7 +53,7 @@ impl Editor {
     /// or in Insert. Elsewhere letters are commands and arrive as key-downs.
     pub(super) fn vim_accepts_text(&self) -> bool { !self.vim_enabled() || (self.vim.mode == VimMode::Insert && !self.vim.flash.active) }
 
-    /// 自动切换输入法: outside Insert the system input method steps aside.
+    ///: outside Insert the system input method steps aside.
     pub(super) fn vim_wants_ime_off(&self) -> bool { self.vim_enabled() && crate::settings::vim_ime() && !self.vim_accepts_text() && !self.vim_overlay_busy() }
 
     pub(super) fn vim_block_caret(&self) -> bool { self.vim_enabled() && (self.vim.mode != VimMode::Insert || self.vim.flash.active) }
@@ -64,7 +64,7 @@ impl Editor {
         self.vim_in_visual().then(|| self.vim.visual_range_in(&self.core, id, units)).flatten()
     }
 
-    /// 设置 turned Vim on or off: start in Normal, or drop what was pending.
+    ///turned Vim on or off: start in Normal, or drop what was pending.
     pub fn vim_pref_changed(&mut self, cx: &mut Context<Self>) {
         // An Insert left open (Vim turned off in it) ends as one undo step.
         self.core.end_group();

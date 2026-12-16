@@ -1,4 +1,4 @@
-//! 设置 › Agent: how to let an AI agent (Claude Code, Codex, …)
+//!› Agent: how to let an AI agent (Claude Code, Codex, …)
 //! read and write the library: the skill and the `quiet` CLI it drives, a
 //! pair. First the line that installs the skill (`npx skills add`, pasted to
 //! the agent), then a sentence that has the agent set up both by following
@@ -25,7 +25,7 @@ fn bundled_cli() -> Option<PathBuf> {
     p.is_file().then_some(p)
 }
 
-/// macOS: the link 安装命令行工具 makes, in a folder of the user's own (no
+/// macOS: the linkmakes, in a folder of the user's own (no
 /// administrator password).
 #[cfg(target_os = "macos")]
 fn link_path() -> Option<PathBuf> { dirs::home_dir().map(|h| h.join(".local/bin/kiku-cli")) }
@@ -115,7 +115,7 @@ fn part(title: &'static str, badge: Option<&'static str>, line: &'static str, bo
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 fn small(s: &'static str) -> Div { div().text_size(px(geo().text_xs)).line_height(px(geo().text_xs * 1.5)).text_color(color::muted_foreground()).child(s) }
 
-/// 设置 › Agent: the skill's install line, a prompt for the agent, the CLI.
+///› Agent: the skill's install line, a prompt for the agent, the CLI.
 pub(crate) fn page(cx: &mut Context<Workspace>) -> AnyElement {
     let skill = part(tr("安装 Skill", "Install the skill"), Some(tr("推荐", "Recommended")), tr("把这行粘贴给你的 Agent，它会自己装好，之后就知道怎么用 Kiku。", "Paste this line to your agent. It installs itself and learns how to use Kiku."), vec![
         code("copy-skill", SKILL_ADD.into(), cx).into_any_element(),

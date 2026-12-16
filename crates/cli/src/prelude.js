@@ -20,7 +20,7 @@ const __where = (w) => {
   }
   throw Object.assign(new TypeError(`where: use "start", "end", {after: ref}, {before: ref}, {into: ref} or {endOf: heading}`), { code: "bad_args" });
 };
-// which 数据表: a datatable block (`at`) and a table of its file (`table`)
+// which: a datatable block (`at`) and a table of its file (`table`)
 const __t = (o) => ({ at: __anchor(o.at), table: o.table });
 const __fmt = (v) => typeof v === "string" ? v : v === undefined ? "undefined" : JSON.stringify(v);
 globalThis.console = { log: (...a) => __print(a.map(__fmt).join(" ")), info: (...a) => __print(a.map(__fmt).join(" ")), warn: (...a) => __print(a.map(__fmt).join(" ")), error: (...a) => __print(a.map(__fmt).join(" ")) };
@@ -84,7 +84,7 @@ class Doc {
   style(at, s = {}) { this._call("set", { at: __anchor(at), align: s.align, bg: s.bg, color: s.color, highlight: s.highlight }); }
   replaceText(find, withText, o = {}) { return this._call("replace_text", { find, with: withText ?? "", regex: o.regex }).replaced; }
   tidySpacing() { return this._call("tidy_spacing").spaces; }
-  // 评论: threads on a block (its words, or `quote` within them) or the whole page
+  //: threads on a block (its words, or `quote` within them) or the whole page
   comments(o = {}) { return this._call("comments", { status: o.status }).comments; }
   comment(at, text, o = {}) { return this._call("comment_add", { at: at == null ? undefined : __anchor(at), text, quote: o.quote, occurrence: o.occurrence == null ? undefined : String(o.occurrence), page: at == null || o.page, author: o.author }).added; }
   reply(id, text, o = {}) { return this._call("comment_reply", { id, text, author: o.author }).comment; }

@@ -1,9 +1,9 @@
-//! 设置 › 更新日志: every version's notes, newest first, and 回滚 to the two versions before this
-//! one. The notes are compiled in (`assets/releases/<version>.md`, the 中文 and English halves of
+//!›: every version's notes, newest first, andto the two versions before this
+//! one. The notes are compiled in (`assets/releases/<version>.md`, theand English halves of
 //! the release's `dist/notes-<version>.md` with its date), so the page reads offline; a Chinese
 //! interface reads the Chinese half, every other the English one.
 //!
-//! 回滚 stands first, a group of two rows. The look of the list follows a changelog's quiet form (shadcn's, Linear's): a version and its date as a
+//!stands first, a group of two rows. The look of the list follows a changelog's quiet form (shadcn's, Linear's): a version and its date as a
 //! small heading, a muted outline badge on the current one, the points as a list. The newest
 //! stands open (its notes are long: the two rollback rows stay in sight below it), the rest fold
 //! to one line each and open on a click.
@@ -28,7 +28,7 @@ pub struct Release { pub version: &'static str, pub date: &'static str, pub form
 /// under the point as `<!-- card: … -->`: hidden on the page and on GitHub).
 pub struct Item { pub text: &'static str, pub sub: Vec<&'static str>, pub card: Option<&'static str> }
 
-/// `assets/releases/<version>.md`: front matter (`version`, `date`, `format`), then `## 中文` and `## English`.
+/// `assets/releases/<version>.md`: front matter (`version`, `date`, `format`), then `##` and `## English`.
 /// Read line by line, so a checkout with CRLF endings reads the same.
 fn parse(text: &'static str, zh: bool) -> Option<Release> {
     let mut lines = text.lines();
@@ -151,13 +151,13 @@ pub(crate) fn rich(s: &str) -> StyledText {
 }
 
 impl Workspace {
-    /// 设置 › 更新日志: 回滚 (the two versions before this one) over the notes of every version.
+    ///›:(the two versions before this one) over the notes of every version.
     pub(crate) fn changelog_page(&self, cx: &mut Context<Self>) -> AnyElement {
         let releases = all();
         let library = self.store.library_format();
         let busy = crate::update::rollback_state(cx);
         let size = theme::ui_font();
-        // 回滚: one row each, the version and its date, the button or why not; offered where
+        //: one row each, the version and its date, the button or why not; offered where
         // an update is (not the web, not iOS)
         let back: Vec<AnyElement> = if cfg!(any(target_family = "wasm", target_os = "ios")) { vec![] } else {
             releases.iter().filter(|r| crate::update::newer(VERSION, r.version)).take(2).map(|r| {
@@ -209,7 +209,7 @@ impl Workspace {
             .into_any_element()
     }
 
-    /// 回滚 for `version`: the button, its progress while the package comes down, off when the
+    ///for `version`: the button, its progress while the package comes down, off when the
     /// version can't open this library; a copy that can't replace itself gets the version's page.
     fn rollback_control(&self, version: &'static str, format: u32, library: u32, busy: &crate::update::RollbackState, cx: &mut Context<Self>) -> AnyElement {
         let id = SharedString::from(format!("rollback-{version}"));

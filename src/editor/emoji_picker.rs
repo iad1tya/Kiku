@@ -1,5 +1,5 @@
 //! The emoji picker: search
-//! with 随机 beside it, 最近 plus seven categories under sticky titles, and
+//! withbeside it,plus seven categories under sticky titles, and
 //! the category bar at the bottom. Rows are laid out by hand (every size is
 //! fixed) so only the visible ones are built.
 
@@ -17,7 +17,7 @@ use crate::design::Pointer;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum EmojiTarget {
     Callout(BlockId),
-    /// 文档图标: a tab bar (表情符号 only — no 图标 tab) and 移除.
+    ///: a tab baronly — notab) and.
     DocIcon,
 }
 
@@ -74,7 +74,7 @@ fn layout(groups: Vec<(&'static str, Vec<&'static Emoji>, f32)>) -> Vec<Section>
         .collect()
 }
 
-/// 最近 and the categories; one untitled section of results while searching.
+///and the categories; one untitled section of results while searching.
 fn sections(query: &str) -> Vec<Section> {
     if query.is_empty() {
         let mut g = vec![(crate::settings::text("最近"), emoji::frequent(), TITLE_H)];
@@ -171,7 +171,7 @@ impl Editor {
         self.emoji_field.update(cx, |f, _| f.hide_caret = !on);
     }
 
-    /// `record`: picked from the grid (counts for 最近); 随机 doesn't.
+    /// `record`: picked from the grid (counts for;doesn't.
     fn pick_emoji(&mut self, target: EmojiTarget, e: &'static Emoji, record: bool, window: &mut Window, cx: &mut Context<Self>) {
         if record {
             emoji::add_frequent(e.id);
@@ -332,7 +332,7 @@ impl Editor {
                     cx.notify();
                 }),
             );
-        // 随机: an outline icon button.
+        //: an outline icon button.
         let random = Button::outline("emoji-random")
             .tip_above(crate::settings::text("随机"), None)
             .child(icon("shuffle", 16., color::muted_foreground()))
@@ -457,7 +457,7 @@ mod tests {
     fn section_geometry() {
         let s = sections("");
         assert_eq!(s.len(), 8);
-        // 最近 69 tall (one row), 表情符号 1761 (48 rows).
+        //69 tall (one row),1761 (48 rows).
         assert_eq!(s[0].height(), 68.5);
         assert_eq!(s[1].top, 68.5);
         assert_eq!(s[1].height(), 1760.5);

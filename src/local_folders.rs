@@ -1,6 +1,6 @@
-//! The top-level folders from the window's side: 添加文件夹… (or the Finder's Open
+//! The top-level folders from the window's side:(or the Finder's Open
 //! With, or a folder dropped on the window) adds a top-level folder to the
-//! sidebar, edited where it is (a new one is made in the system's open panel); 从侧栏移除
+//! sidebar, edited where it is (a new one is made in the system's open panel);
 //! forgets one and leaves every file alone. See docs/design/workspaces.md.
 
 use crate::app::{RowMenu, View, Workspace};
@@ -16,7 +16,7 @@ use std::path::PathBuf;
 /// Android (the app's files are its own; no file manager sees them).
 pub(crate) fn can_reveal() -> bool { !cfg!(any(target_family = "wasm", target_os = "android")) }
 
-/// "在访达中显示", in the system's words.
+/// "", in the system's words.
 pub(crate) fn show_in_files() -> &'static str {
     if cfg!(target_os = "ios") { tr("在“文件”中打开", "Open in Files") } else if cfg!(target_os = "macos") { tr("在访达中显示", "Show in Finder") } else if cfg!(target_os = "windows") { tr("在文件资源管理器中显示", "Show in File Explorer") } else { tr("在文件管理器中显示", "Show in File Manager") }
 }
@@ -40,11 +40,11 @@ fn pick(cx: &mut App) -> impl std::future::Future<Output = Option<Vec<PathBuf>>>
 }
 
 impl Workspace {
-    /// 添加文件夹…: pick folders and add them to the sidebar where they are.
+    ///: pick folders and add them to the sidebar where they are.
     pub fn open_folder_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.row_menu = None;
         if self.still_loading(cx) { return }
-        // The web has no folders to pick: 新建文件夹, named in a dialog (`crate::cloud::web::new_folder`).
+        // The web has no folders to pick:, named in a dialog (`crate::cloud::web::new_folder`).
         if cfg!(target_family = "wasm") { return self.new_folder_dialog(window, cx) }
         let paths = pick(cx);
         cx.spawn_in(window, async move |this, cx| {
@@ -54,7 +54,7 @@ impl Workspace {
         .detach();
     }
 
-    /// #660's 选择其他位置…: the library goes in the folder picked (in a `Quiet Notes` of its own there
+    /// #660's: the library goes in the folder picked (in a `Quiet Notes` of its own there
     /// unless that folder is empty or a library already), gets the guides and is used from now on
     /// (`remember_dir`). Refused there too, the dialog says so again.
     #[cfg(not(target_family = "wasm"))]
@@ -79,7 +79,7 @@ impl Workspace {
     #[cfg(target_family = "wasm")]
     pub(crate) fn pick_library(&mut self, _: &mut Window, _: &mut Context<Self>) {}
 
-    /// The web's 新建文件夹: its name asked for in the confirmation dialog (↩ makes it, Esc cancels).
+    /// The web's: its name asked for in the confirmation dialog (↩ makes it, Esc cancels).
     fn new_folder_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let field = cx.new(|cx| crate::input::TextField::new(tr("文件夹名称", "Folder name"), cx));
         cx.subscribe_in(&field, window, |w, _, ev: &crate::input::TextFieldEvent, window, cx| match ev {
@@ -91,7 +91,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// The dialog's 新建: a folder in the cloud, or of this browser when signed out (the web only).
+    /// The dialog's: a folder in the cloud, or of this browser when signed out (the web only).
     pub(crate) fn make_top_folder(&mut self, name: &str) {
         #[cfg(target_family = "wasm")]
         crate::cloud::web::new_folder(name);
@@ -99,7 +99,7 @@ impl Workspace {
         let _ = name;
     }
 
-    /// The labels of 添加文件夹… where it makes a folder instead (the web: `new_folder_dialog`).
+    /// The labels ofwhere it makes a folder instead (the web: `new_folder_dialog`).
     pub(crate) fn add_folder_label() -> &'static str { if cfg!(target_family = "wasm") { tr("新建文件夹…", "New Folder…") } else { tr("添加文件夹…", "Add folder…") } }
 
     /// Add `dirs` as top-level folders; the sidebar shows the last one. A folder
@@ -123,7 +123,7 @@ impl Workspace {
         }).detach();
     }
 
-    /// 添加 in `Confirm::AddFolder`: the first folder asked about is added, then the next is asked about.
+    ///in `Confirm::AddFolder`: the first folder asked about is added, then the next is asked about.
     pub(crate) fn add_asked_folder(&mut self, mut ask: Vec<(PathBuf, Survey)>, window: &mut Window, cx: &mut Context<Self>) {
         if ask.is_empty() { return }
         let (dir, _) = ask.remove(0);
@@ -136,7 +136,7 @@ impl Workspace {
             match self.store.add_folder(d) {
                 Ok(key) => {
                     self.folder_added(&key, window, cx);
-                    // 打开 is not 导入: say that nothing was copied.
+                    //is not: say that nothing was copied.
                     let msg = crate::localized_format!("已原位打开「{}」", "Opened “{}” in place", self.folder_name(&key));
                     self.show_toast(&msg, cx);
                 }
@@ -146,7 +146,7 @@ impl Workspace {
     }
 
     /// A cloud folder being downloaded into `dir` (`Cloud::download`): added as it is, without
-    /// the look-through (it is new and empty) or 已原位打开 (nothing was opened in place).
+    /// the look-through (it is new and empty) or(nothing was opened in place).
     pub(crate) fn add_download_folder(&mut self, dir: &std::path::Path, window: &mut Window, cx: &mut Context<Self>) {
         match self.store.add_folder(dir) {
             Ok(key) => self.folder_added(&key, window, cx),
@@ -196,14 +196,14 @@ impl Workspace {
         true
     }
 
-    /// 从侧栏移除: the top-level folder leaves the sidebar; its folder stays as it is.
+    ///: the top-level folder leaves the sidebar; its folder stays as it is.
     pub(crate) fn remove_folder(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
         let retry = key.to_string();
         if !self.leave_folder(key, cx, move |w, window, cx| w.remove_folder(&retry, window, cx)) { return; }
         let _ = window;
         match self.store.remove_folder(key) {
             // Its sync goes with it, the cloud's copy as it is: the link left behind kept the cloud folder off
-            // 云端的其他文件夹 (synced here already), and the folder added again went up as a second one (#613).
+            //(synced here already), and the folder added again went up as a second one (#613).
             Ok(()) => if !crate::cloud::web_client() && cx.try_global::<crate::cloud::Cloud>().is_some() && crate::cloud::Cloud::folder(key, cx).is_some_and(|f| f.library.is_some()) { crate::cloud::Cloud::set_folder(key, false, cx) },
             Err(e) => self.show_toast_kind(ToastKind::Error, &crate::settings::diagnostic(&e.to_string()), cx),
         }
@@ -214,7 +214,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 从云端删除 on a phone: only once everything in the folder is up (the cloud's copy is the one
+    ///on a phone: only once everything in the folder is up (the cloud's copy is the one
     /// kept 30 days); otherwise it syncs now and a toast says to wait.
     pub(crate) fn remove_from_cloud(&mut self, key: &str, cx: &mut Context<Self>) {
         let synced = crate::cloud::Cloud::folder(key, cx).is_some_and(|f| matches!(f.state, fdl_core::remote::cloud::status::SyncState::Synced { .. }));
@@ -252,7 +252,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 重命名 a top-level folder: its folder on disk takes `name` (2.11). The open
+    ///a top-level folder: its folder on disk takes `name` (2.11). The open
     /// document is saved first; ids stay, so it stays open. That is one rename
     /// of one folder, made here: nothing inside is rewritten, and the library
     /// must not be reached at the old path meanwhile. Its rows take the name
@@ -298,7 +298,7 @@ impl Workspace {
 
     /// Top-level folder `key` has a new name on disk: its row says so now.
     /// Top-level folders taken off the sidebar or put back with a folder of another (deleted
-    /// through the one holding them, 撤销): every window's rows again; one showing a page or
+    /// through the one holding them,: every window's rows again; one showing a page or
     /// folder of a top-level folder no longer open leaves it.
     pub(crate) fn tops_changed(&mut self, cx: &mut Context<Self>) {
         self.left_tops(cx);
@@ -345,7 +345,7 @@ impl Workspace {
         let (doc, folder, rename, k1, k2, k3, top_row, win, cm) = (m.id.clone(), m.id.clone(), m.id.clone(), key.to_string(), key.to_string(), key.to_string(), m.id.clone(), m.id.clone(), m.id.clone());
         let k4 = key.to_string();
         let k5 = key.to_string();
-        // from its page's header "…": 批量管理 over that page, as its header's own button did
+        // from its page's header "…":over that page, as its header's own button did
         let page = m.from.as_deref() == Some(crate::folder_page::header::TB_MORE);
         let sub = crate::folder_page::row_sort_sub();
         let mut menu = crate::design::Popover::new("top-row-menu").menu().w(px(crate::design::menu_w::SM))
@@ -361,14 +361,14 @@ impl Workspace {
                 cx.notify();
             })));
         } else {
-            // As a folder's: its "…" (the sidebar row's, its page's) only manages it, 新建 is its "+"; a
-            // right-click still creates straight from the menu, the 快捷新建 type as ⌘N does (a Markdown
-            // default made 文档 here before, a report from 小红书, 2026-12-03).
+            // As a folder's: its "…" (the sidebar row's, its page's) only manages it,is its "+"; a
+            // right-click still creates straight from the menu, thetype as ⌘N does (a Markdown
+            // default madehere before, a report from, 2026-12-03).
             let create = m.from.is_none();
             menu = menu.when(create, |menu| menu
                 .child(row("rr-new-doc", "doc", tr("新建文档", "New document")).on_click(cx.listener(move |w, _, window, cx| { w.row_menu = None; let md = w.quick_markdown(Some(&doc)); w.create_doc(md, Some(doc.clone()), window, cx); })))
                 .child(row("rr-new-folder", "folder", tr("新建文件夹", "New folder")).on_click(cx.listener(move |w, _, window, cx| { w.row_menu = None; w.new_folder(Some(folder.clone()), window, cx); }))))
-                // 批量管理 lives here, one top-level folder at a time: its rows check, the others don't.
+                //lives here, one top-level folder at a time: its rows check, the others don't.
                 .child(row("rr-batch", "batch", crate::settings::text("批量管理")).on_click(cx.listener(move |w, _, _, cx| {
                     w.row_menu = None;
                     w.batch = Some(vec![]);
@@ -378,7 +378,7 @@ impl Workspace {
                 })))
                 // as a folder's: its page in a window of its own
                 .when(!cfg!(any(target_family = "wasm", mobile)), |m| m.child(row("rr-window", "copy", crate::settings::text("在新窗口中打开")).on_click(cx.listener(move |w, _, window, cx| w.open_in_new_window(win.clone(), window, cx)))))
-                // 所有评论 in it (comments.md 6)
+                //in it (comments.md 6)
                 .child(row("rr-comments", "comment", tr("查看评论", "Comments")).on_click(cx.listener(move |w, _, window, cx| w.open_comments_page(Some(cm.clone()), window, cx))))
                 // its pictures and attachments, the documents using them and what nothing uses (#586)
                 .child(row("rr-assets", "image", tr("图片与附件", "Pictures & files")).on_click(cx.listener(move |w, _, window, cx| w.open_assets_page(k5.clone(), window, cx))))
@@ -390,15 +390,15 @@ impl Workspace {
                         w.open_publish_dialog(Some(k.clone()), None, n.clone(), window, cx);
                     }
                 })))
-                // the folder's 版本历史: its changes, who made them, undone or put back (history_folder)
+                // the folder's: its changes, who made them, undone or put back (history_folder)
                 .when(crate::history::folder_history_offered(key, cx), |m| m.child(row("rr-history", "restore", tr("版本历史", "Version history"))
                     .on_click(cx.listener(move |w, _, window, cx| { w.row_menu = None; w.folder_history(&k4, window, cx) }))))
                 // A top-level folder is the folder on disk, not a name for it (#561).
                 .when(self.store.can_rename_folder_top(key), |m| m.child(row("rr-rename", "pen-line", tr("重命名", "Rename")).description(tr("改的是磁盘上的文件夹", "Renames the folder on disk")).on_click(cx.listener(move |w, _, window, cx| { w.row_menu = None; w.start_rename(&rename.clone(), window, cx); }))))
                 // A folder the system names, or a preview's own: in sight, greyed, saying why.
                 .when(self.store.folder_top_keeps_name(key), |m| m.child(row("rr-rename", "pen-line", tr("重命名", "Rename")).disabled(true).description(tr("这个文件夹保持原名", "This folder keeps its name"))))
-                // 文件夹级排序: how its top level sorts, as a folder's row has it; not in its page's "…",
-                // where 显示 › 仅此文件夹 is the same thing
+                //: how its top level sorts, as a folder's row has it; not in its page's "…",
+                // where›is the same thing
                 .when(!page, |d| d.child(self.folder_sort_row("rr-sort", crate::settings::text("排序"), m.sub && !missing, sub.clone(), cx)))
                 .when(can_reveal(), |m| m.child(row("rr-reveal", "folder", show_in_files()).on_click(cx.listener(move |w, _, _, cx| { w.row_menu = None; cx.reveal_path(&path); cx.notify(); }))))
                 // the top-level folder itself: no path from it to copy
@@ -420,9 +420,9 @@ impl Workspace {
                 };
             }
         }
-        // A phone's synced folder leaves only by 从云端删除 (above): out of the sidebar alone it would be a copy nothing syncs.
+        // A phone's synced folder leaves only by(above): out of the sidebar alone it would be a copy nothing syncs.
         let held = crate::cloud::sync_first() && cx.try_global::<crate::cloud::Cloud>().is_some_and(|_| crate::cloud::Cloud::folder(key, cx).is_some());
-        // the rule above 从侧栏移除, none under the menu's last row when it isn't there (a phone's synced folder)
+        // the rule above, none under the menu's last row when it isn't there (a phone's synced folder)
         let synced_rows = !missing && cx.try_global::<crate::cloud::Cloud>().is_some();
         menu = menu.when(synced_rows && !held, |m| m.child(crate::design::MenuSeparator::new()));
         menu = menu.when(!held, |menu| menu.child(row("rr-remove", "x", tr("从侧栏移除", "Remove from sidebar")).on_click(cx.listener(move |w, _, _, cx| {

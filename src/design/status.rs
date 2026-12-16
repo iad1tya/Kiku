@@ -78,7 +78,7 @@ impl Avatar {
         Avatar { base: div(), initial: initial.into(), picture: None, size: 32., tint: None }
     }
     /// A solid circle in one of the option colours (`chip`), picked by the name so one person keeps
-    /// one colour: where several people talk (评论), as 飞书 tells them apart.
+    /// one colour: where several people talk, astells them apart.
     pub fn tinted(mut self, name: &str) -> Self {
         let h = name.trim().chars().fold(0u32, |h, c| h.wrapping_mul(31).wrapping_add(c as u32));
         self.tint = Some(h as usize % super::chip::ALL.len()); self

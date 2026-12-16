@@ -16,7 +16,7 @@
 //! person's own (docs/design/cloud-self-host.md §1.3) is connected with its link on Settings › Sync
 //! instead: the worker pairs with it, keeps the session token in OPFS beside the copies, and syncs
 //! with it across origins; the page's own calls go there with the token too. Nothing goes through
-//! quiet.md, and signing out (断开连接) clears the token with the copies.
+//! quiet.md, and signing out clears the token with the copies.
 //! Signed out, the app opens all the same, on the folders only in this browser
 //! (`/Local`, kept in OPFS by the worker too; the guides on a first visit), and
 //! the sidebar's footer offers to sign in (src/sidebar.rs).
@@ -43,7 +43,7 @@ pub struct Opened { pub id: String, pub name: String, pub path: PathBuf }
 #[derive(Default)]
 struct Page {
     user: Option<User>,
-    /// 云端空间, once asked for (docs/design/cloud-space.md).
+    ///, once asked for (docs/design/cloud-space.md).
     space: Option<SpaceView>,
     usage: Option<Usage>,
     libraries: Vec<Library>,
@@ -69,7 +69,7 @@ struct Page {
     waiting_fetch: bool,
     /// This browser and the account's encrypted folders (the worker's `Unlock`; None: not known yet).
     unlock: Option<Unlock>,
-    /// 用恢复码找回 sent to the worker and not answered yet; what the last one said, if it failed.
+    ///sent to the worker and not answered yet; what the last one said, if it failed.
     recovering: bool,
     recover_error: Option<String>,
     /// The session ended with files here that hadn't reached the cloud: the page asks what to do with them.
@@ -347,7 +347,7 @@ fn handle(msg: &JsValue) {
             let mut p = p.borrow_mut();
             if let (Some(id), Some(s)) = (get(msg, "id").as_string(), json::<SyncState>(&get(msg, "state"))) { p.states.insert(id, s); p.status_changed = true; }
         }),
-        // Let in to the account's encrypted folders, or waiting for 允许 (off, or not known: None).
+        // Let in to the account's encrypted folders, or waiting for(off, or not known: None).
         "e2ee" => PAGE.with(|p| { let mut p = p.borrow_mut(); let u = json::<Unlock>(&get(msg, "unlock")); if p.unlock != u { p.unlock = u; p.status_changed = true; } }),
         "recovered" => PAGE.with(|p| { let mut p = p.borrow_mut(); p.recovering = false; p.recover_error = get(msg, "error").as_string().map(|e| super::ui::e2ee::stopped_text(&e)); p.status_changed = true; }),
         "fetched" => PAGE.with(|p| { let mut p = p.borrow_mut(); if let Some(id) = get(msg, "id").as_string() { p.fetching.remove(&id); } p.status_changed = true; }),
@@ -553,7 +553,7 @@ pub fn pump(cx: &mut App) {
 
 /// Devices with neither a name nor a platform in a library's metadata are this browser's own from
 /// builds that gave the page a new id at every reload: once a library is in step, each goes
-/// (移除已停用的设备: what it still wins becomes this browser's, so no pin or order is lost), and
+///: what it still wins becomes this browser's, so no pin or order is lost), and
 /// their folders leave the cloud with the next sync.
 fn tidy_devices(cx: &mut App) {
     let due: Vec<String> = PAGE.with(|p| { let p = p.borrow(); p.shown_opened().into_iter()
@@ -622,7 +622,7 @@ fn send_edits() {
     post_transfer("edits", |o| set(o, "files", &edits), &transfer);
 }
 
-/// A top-level folder removed in the app (移除文件夹) is a library closed in this browser. The
+/// A top-level folder removed in the app is a library closed in this browser. The
 /// sidebar's folders changing (one removed from the cloud goes a moment after the worker says so)
 /// redo Settings › Sync's list of the folders here.
 fn notice_closed(cx: &mut App) {
@@ -695,7 +695,7 @@ pub fn cancel_sign_in(_: &mut App) {}
 pub fn sign_out(everywhere: bool, _: &mut App) {
     wasm_bindgen_futures::spawn_local(async move {
         if everywhere { let _ = call("DELETE", "/v1/sessions", None).await; }
-        // A server of one's own (断开连接): its session ends there too; the cookie's ends with `end_session`.
+        // A server of one's own: its session ends there too; the cookie's ends with `end_session`.
         else if own() { let _ = call("POST", "/v1/auth/logout", None).await; }
         forget_here().await
     });
@@ -839,7 +839,7 @@ async fn call(method: &str, path: &str, body: Option<serde_json::Value>) -> Resu
 }
 
 /// Settings › Sync's account pieces, asked again (signed in only); the worker asks for the
-/// account's folders too (云端的其他文件夹: one made or removed on another device shows up).
+/// account's folders too: one made or removed on another device shows up).
 pub fn refresh_account() {
     if PAGE.with(|p| { let mut p = p.borrow_mut(); if p.user.is_none() { return true } p.account_at = js_sys::Date::now(); false }) { return }
     post("account", |_| {});
@@ -867,8 +867,8 @@ fn account_tick() {
 }
 
 /// Brings back a folder removed from the cloud in the last 30 days; the worker lists it again.
-/// 云端空间 as the desktop has it (docs/design/cloud-space.md): asked from the page; this browser has no files
-/// of its own to look in, so no pictures, 用在 or unused assets.
+///as the desktop has it (docs/design/cloud-space.md): asked from the page; this browser has no files
+/// of its own to look in, so no pictures,or unused assets.
 pub fn load_space(_: &mut App) {
     PAGE.with(|p| { let mut p = p.borrow_mut(); if p.space.is_none() { p.space = Some(SpaceView::default()); p.status_changed = true; } });
     wasm_bindgen_futures::spawn_local(async { if let Some(s) = call("GET", "/v1/me/space", None).await.ok().and_then(|v| serde_json::from_value::<api::Space>(v).ok()) { took_space(s) } });
@@ -1033,7 +1033,7 @@ fn sign_out_now() {
 /// The web has no folders of its own to send up again.
 pub fn separate(_: &str, _: &mut App) {}
 pub fn set_folder(key: &str, on: bool, _join: Option<String>, _: &mut App) { if !on { post("close", |o| set(o, "id", &key.into())) } }
-/// 复制同步日志 on the web: the folder's state is all there is here (the sync runs in a worker).
+///on the web: the folder's state is all there is here (the sync runs in a worker).
 pub fn sync_log(_: &str, _: &App) -> String { String::new() }
 pub fn sync_now(key: Option<&str>, _: &mut App) { post("now", |o| set(o, "id", &key.map(JsValue::from).unwrap_or(JsValue::NULL))) }
 pub fn pause(_: &str, _: bool, _: &mut App) {}
@@ -1043,7 +1043,7 @@ thread_local! {
     static MAKE_FAILED: RefCell<Option<(String, String)>> = const { RefCell::new(None) };
 }
 
-/// 新建文件夹 (the web's 添加文件夹): signed in, a folder in the cloud, made through the service and
+///(the web's: signed in, a folder in the cloud, made through the service and
 /// opened here by the worker; signed out, a folder of this browser. The window opens it once listed.
 pub fn new_folder(name: &str) {
     let name: String = name.trim().chars().map(|c| if matches!(c, '/' | '\\' | ':') { '-' } else { c }).collect();
@@ -1086,7 +1086,7 @@ fn open_made(cx: &mut App) {
 
 /// A library from the cloud opens in this browser (no place to pick: it lives here).
 pub fn download(library: &str, _into: PathBuf, _: &mut App) { post("open", |o| set(o, "library", &library.into())) }
-/// The worker removes it and lists the account's folders again; 最近从云端删除 is asked again here.
+/// The worker removes it and lists the account's folders again;is asked again here.
 pub fn remove_from_cloud(key: &str, cx: &mut App) { let t = request("remove", &[key]); cx.spawn(async move |_| { let _ = t.await; refresh_account(); }).detach(); }
 pub fn merge_first(_: &str, _: &mut App) {}
 /// The app renamed library `key`'s folder (`TopFolders::rename`, unnoted): the worker moves its
@@ -1197,16 +1197,16 @@ pub fn version_at(key: &str, commit: &str, path: &str, cx: &mut App) -> Task<any
 
 // ---- a server of one's own (docs/design/cloud-self-host.md §1.3): connected with its link on Settings ›
 // Sync (signed out of Quiet's service); the worker pairs, keeps the token in OPFS and the page starts
-// over on the server. One at a time, as on a computer: to go back, 断开连接 (the copies and the token
+// over on the server. One at a time, as on a computer: to go back,(the copies and the token
 // go) and sign in. No deploying from here (Cloudflare's API takes no calls from a web page).
 
 fn set_setup(s: Option<Setup>) { PAGE.with(|p| { let mut p = p.borrow_mut(); p.setup = s; p.status_changed = true; }) }
 
 fn own_failed(message: impl Into<String>) { set_setup(Some(Setup::Failed { message: message.into() })) }
 
-/// 自己的服务器 picked: its link is asked for.
+///picked: its link is asked for.
 pub fn use_own(_cx: &mut App) { if !own() { set_setup(Some(Setup::Choose)) } }
-/// Quiet 账号 picked (only offered while none is connected): back to signing in.
+/// Quietpicked (only offered while none is connected): back to signing in.
 pub fn use_server(_base: Option<&str>, _cx: &mut App) { set_setup(None) }
 
 /// Connects to a server of the person's own with a connection link (or address and key), pasted: the
@@ -1253,7 +1253,7 @@ fn connect_error(e: &str, host: &str) -> String {
 /// A connection link from outside, asked about (`Setup::Offer`).
 pub fn offer(link: String, _cx: &mut App) { set_setup(Some(Setup::Offer { link })) }
 
-/// A one-time link (and its QR code) to add another device (添加设备), good for ten minutes.
+/// A one-time link (and its QR code) to add another device, good for ten minutes.
 pub fn pair_device(_cx: &mut App) {
     wasm_bindgen_futures::spawn_local(async {
         match call("POST", "/v1/pair", None).await.and_then(|v| serde_json::from_value::<api::PairCode>(v).map_err(|e| e.to_string())) {
@@ -1263,7 +1263,7 @@ pub fn pair_device(_cx: &mut App) {
     });
 }
 
-/// A new server key (更换密钥): the old link stops working; devices already connected stay. Shown once.
+/// A new server key: the old link stops working; devices already connected stay. Shown once.
 pub fn rotate_key(_cx: &mut App) {
     wasm_bindgen_futures::spawn_local(async {
         match call("POST", "/v1/selfhost/key", None).await.and_then(|v| serde_json::from_value::<api::NewKey>(v).map_err(|e| e.to_string())) {
@@ -1292,14 +1292,14 @@ pub fn reconnect(base: &str, _cx: &mut App) { set_setup(Some(Setup::Address { ba
 enum Unlock {
     Off, NeedsApp, Ready, Asking { pairing: String, digits: Option<String> },
     /// The request stopped (the other device said no, it ran out, the service didn't answer): said
-    /// at once with 再试一次; the worker asks again by itself a little later.
+    /// at once with; the worker asks again by itself a little later.
     Error { #[serde(default)] message: String },
 }
 
-/// 设置 › 同步's end-to-end encryption, from the worker's word (cloud-e2ee.md §9.3): let in, waiting for
-/// 允许 on a device with the keys (its request, for a phone to scan; the digits once it answered),
+///›'s end-to-end encryption, from the worker's word (cloud-e2ee.md §9.3): let in, waiting for
+///on a device with the keys (its request, for a phone to scan; the digits once it answered),
 /// or waiting for the account's first device. The browser answers the digits by itself: they're
-/// compared, and 允许 tapped, on the device with the keys.
+/// compared, andtapped, on the device with the keys.
 fn e2ee_status(u: Option<&Unlock>, libraries: &[Library]) -> E2ee {
     use fdl_core::remote::cloud::status::Pairing;
     let encrypted = libraries.iter().filter(|l| l.encrypted()).map(|l| l.id.clone()).collect();
@@ -1313,12 +1313,12 @@ fn e2ee_status(u: Option<&Unlock>, libraries: &[Library]) -> E2ee {
 }
 
 /// The browser asks by itself, and asks again when a request ends: the page looks again now
-/// (再试一次), or lets it in by the recovery code.
+///, or lets it in by the recovery code.
 pub fn e2ee(act: super::E2eeAct, _cx: &mut App) {
     let password = matches!(act, super::E2eeAct::RecoverPassword(_));
     match act {
         super::E2eeAct::Retry => post("keys", |_| {}),
-        // 用恢复码找回 (the fallback, cloud-e2ee.md §9.3): the worker answers `recovered`.
+        //(the fallback, cloud-e2ee.md §9.3): the worker answers `recovered`.
         super::E2eeAct::Recover(text) | super::E2eeAct::RecoverPassword(text) => {
             PAGE.with(|p| { let mut p = p.borrow_mut(); p.recovering = true; p.recover_error = None; p.status_changed = true; });
             post("recover", |o| { set(o, "text", &text.as_str().into()); set(o, "password", &password.into()); });

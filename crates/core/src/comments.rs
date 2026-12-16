@@ -1,9 +1,9 @@
-//! 评论 (docs/design/comments.md): discussion threads kept beside a
+//!(docs/design/comments.md): discussion threads kept beside a
 //! document's text, as Feishu keeps them. The text carries only anchors —
 //! `Marks::comments` on the words a thread is about, `Block::comments` on a
 //! block without such words (an image, a code block, a board …) — so they move
 //! with every edit, drag and undo; a thread whose anchor is gone stays, shown
-//! as 原文已删除 with the words it was about.
+//! aswith the words it was about.
 //!
 //! Also here: anchors as text quotes (`Quote`, W3C Web Annotation's
 //! TextQuoteSelector), for what cannot hold marks — a Markdown file's sidecar
@@ -24,7 +24,7 @@ pub struct Thread {
     /// The words it is about: what was selected, refreshed on save to what the
     /// anchor still covers (`refresh_quotes`), so a lost anchor shows the last.
     pub quote: String,
-    /// 全文评论 (Feishu's `is_whole`): about the whole page, never anchored.
+    ///(Feishu's `is_whole`): about the whole page, never anchored.
     pub whole: bool,
     pub solved: Option<Solved>,
     /// The first is the comment itself.
@@ -48,7 +48,7 @@ pub struct Reply {
     pub edited: Option<u64>,
     /// Inline content as a paragraph holds it: links and mentions too.
     pub text: RichText,
-    /// 回应: (emoji, who), in the order given; one each per person and emoji.
+    ///: (emoji, who), in the order given; one each per person and emoji.
     pub reactions: Vec<(String, String)>,
 }
 
@@ -81,7 +81,7 @@ impl Reply {
 }
 
 /// A name to sign comments with when none is set: the account's (`USER`, `USERNAME`).
-/// A reply's 回应 by emoji, in the order each was first given: who gave it.
+/// A reply'sby emoji, in the order each was first given: who gave it.
 pub fn reactions_of(r: &Reply) -> Vec<(String, Vec<String>)> {
     let mut out: Vec<(String, Vec<String>)> = vec![];
     for (e, w) in &r.reactions {
@@ -90,7 +90,7 @@ pub fn reactions_of(r: &Reply) -> Vec<(String, Vec<String>)> {
     out
 }
 
-/// A 回应 as DocxXML and the CLI take it: one emoji (a grapheme, up to 16 bytes), no markup.
+/// Aas DocxXML and the CLI take it: one emoji (a grapheme, up to 16 bytes), no markup.
 pub fn valid_reaction(e: &str) -> bool { !e.is_empty() && e.len() <= 16 && !e.contains(|c: char| c.is_ascii() || c.is_whitespace()) }
 
 pub fn system_author() -> String {
@@ -330,7 +330,7 @@ fn strip_block(b: &mut Block, drop: &dyn Fn(&str) -> bool) {
 }
 
 /// Threads in `doc` with an anchor neither in the text nor meant to have
-/// none: 原文已删除.
+/// none:.
 pub fn detached(doc: &Document) -> HashSet<String> {
     let a = anchored(doc);
     doc.comments.iter().filter(|t| !t.whole && !a.contains(&t.id)).map(|t| t.id.clone()).collect()
@@ -462,7 +462,7 @@ fn common(a: &str, b: &str, back: bool) -> usize {
 
 /// Puts each quote back as marks where its words are now: the occurrence whose
 /// surroundings match best, nearest its old block. Quotes whose words are gone
-/// are left out (their threads show as 原文已删除). Returns the ids anchored.
+/// are left out (their threads show as. Returns the ids anchored.
 pub fn apply(doc: &mut Document, quotes: &[(String, Quote)]) -> HashSet<String> {
     let mut done = HashSet::new();
     if quotes.is_empty() { return done }
@@ -619,7 +619,7 @@ pub struct SideReply {
     pub edited: Option<u64>,
     #[serde(default)]
     pub deleted: Option<Stamped<bool>>,
-    /// 回应 as (emoji, who).
+    ///as (emoji, who).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reactions: Option<Stamped<Vec<(String, String)>>>,
 }
@@ -885,7 +885,7 @@ mod tests {
         let id = doc.comments[0].id.clone();
         mark(&mut doc, 0, 4..7, &id);
         let plain = Sidecar::after(&Sidecar::default(), &doc, 10);
-        // none given: nothing written for them, as a sidecar from before 回应 reads
+        // none given: nothing written for them, as a sidecar from beforereads
         assert!(!serde_json::to_string(&plain).unwrap().contains("reactions"));
         doc.comments[0].replies[0].toggle_reaction("Claude", "👍");
         let a = Sidecar::after(&plain, &doc, 20);
@@ -897,7 +897,7 @@ mod tests {
         other.comments[0].replies[0].toggle_reaction("Claude", "👍");
         let b = Sidecar::after(&a, &other, 30);
         assert!(Sidecar::merged(&[a.clone(), b]).threads().0[0].replies[0].reactions.is_empty());
-        // a sidecar written before 回应 (no field) still reads
+        // a sidecar written before(no field) still reads
         let old = json.replace(r#","reactions":[[["👍","Claude"]],20]"#, "");
         assert!(!old.contains("reactions"));
         assert_eq!(serde_json::from_str::<Sidecar>(&old).unwrap().threads().0[0].replies.len(), 1);

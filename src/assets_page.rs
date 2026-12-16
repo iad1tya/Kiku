@@ -1,8 +1,8 @@
-//! 图片与附件 (#586): what a top-level folder's asset folder holds — the pictures pasted, dropped or
-//! picked into its documents and the files attached to them — in a dialog, as 所有评论 is: 全部 /
-//! 图片 / 附件 / 未被引用 above, then a grid of cards, newest first, each with its picture or kind,
-//! its size and the documents using it (a click opens the first). 未被引用 is the unused-asset sweep's
-//! answer (#237: the 回收站 and the history count as using a file), and 移出未被引用的文件 hands those
+//!(#586): what a top-level folder's asset folder holds — the pictures pasted, dropped or
+//! picked into its documents and the files attached to them — in a dialog, asis:/
+//!//above, then a grid of cards, newest first, each with its picture or kind,
+//! its size and the documents using it (a click opens the first).is the unused-asset sweep's
+//! answer (#237: theand the history count as using a file), andhands those
 //! to its confirm. The files stay where they are (the folder stays self-contained); this is a way to
 //! see them, not a place they move to.
 
@@ -15,7 +15,7 @@ use gpui::{prelude::FluentBuilder, *};
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-/// Cards drawn at first, and added by each 显示更多: a folder of thousands of screenshots opens quickly.
+/// Cards drawn at first, and added by each: a folder of thousands of screenshots opens quickly.
 const PAGE: usize = 120;
 const CARD: f32 = 132.;
 
@@ -26,7 +26,7 @@ pub struct AssetsPage {
     pub files: Vec<Item>,
     /// The sweep's answer once it is in: the names nothing uses, or why it couldn't tell.
     pub unused: Option<Result<HashSet<String>, String>>,
-    /// 0 全部, 1 图片, 2 附件, 3 未被引用.
+    /// 0, 1, 2, 3.
     pub filter: usize,
     pub shown: usize,
     pub scroll: ScrollHandle,
@@ -54,7 +54,7 @@ impl AssetsPage {
 fn shown_name(name: &str) -> &str { name.rsplit('/').next().unwrap_or(name) }
 
 impl Workspace {
-    /// 图片与附件 of top-level folder `key` (its row's ⋯).
+    ///of top-level folder `key` (its row's ⋯).
     pub(crate) fn open_assets_page(&mut self, key: String, window: &mut Window, cx: &mut Context<Self>) {
         self.row_menu = None;
         self.flush(cx);
@@ -106,7 +106,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 移出未被引用的文件: the sweep's confirm, which runs the sweep again before it takes anything.
+    ///: the sweep's confirm, which runs the sweep again before it takes anything.
     fn remove_unused_from_page(&mut self, cx: &mut Context<Self>) {
         let Some(p) = self.assets_page.take() else { return };
         let Some(Ok(unused)) = &p.unused else { return };
@@ -198,7 +198,7 @@ impl Workspace {
         };
         let used = match it.users.len() {
             0 if unused => tr("未被引用", "Unused").to_string(),
-            // the sweep is in and found it in use: by the history, the 回收站, a table kept in a page … (#718)
+            // the sweep is in and found it in use: by the history, the, a table kept in a page … (#718)
             0 if matches!(p.unused, Some(Ok(_))) => tr("历史、回收站等处在用", "Used by history, Trash…").to_string(),
             0 => tr("文档里没有直接引用", "No document mentions it").to_string(),
             1 => crate::localized_format!("用在《{}》", "Used in “{}”", it.users[0].1),

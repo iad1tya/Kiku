@@ -205,7 +205,7 @@ pub fn export_git(a: &Args, out: &mut String) -> R<()> {
 }
 
 // ------------------------------------------------------------ log, show, diff, blame, revert, restore --at
-// docs/design/history-and-sync.md §4: the work is fdl_core::history_ops's (the 版本历史 drawer's too); here
+// docs/design/history-and-sync.md §4: the work is fdl_core::history_ops's (thedrawer's too); here
 // the arguments, the printing and the sync after a change. A synced folder's cloud history for now.
 
 use fdl_core::file_diff::{FileDiff, Status};

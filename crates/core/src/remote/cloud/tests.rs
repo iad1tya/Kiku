@@ -443,7 +443,7 @@ fn two_devices_sync_through_the_cloud() {
     a.sync().unwrap();
     let out = b.sync().unwrap();
     assert_eq!(out.downloaded, ["周报.md"]);
-    // 项目 is left empty on PC, and stays a folder (engine::FOLDER_MARK): on the Mac too.
+    //is left empty on PC, and stays a folder (engine::FOLDER_MARK): on the Mac too.
     assert_eq!(out.uploaded, ["新.md", "项目/.quiet-folder", "项目/计划.md"]);
     a.sync().unwrap();
     assert_eq!(a.files(), b.files());

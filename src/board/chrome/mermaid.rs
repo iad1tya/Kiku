@@ -1,12 +1,12 @@
 //! The Mermaid dialog, after Excalidraw `components/TTDDialog/TTDDialog.tsx`
-//! (its Mermaid tab, titled "Mermaid 至 Excalidraw" as without AI),
+//! (its Mermaid tab, titled "MermaidExcalidraw" as without AI),
 //! `MermaidToExcalidraw.tsx`, `TTDDialogPanels`, `TTDDialogOutput`,
 //! `TTDDialogSubmitShortcut` and `common.ts` @ 3a317b5: a line on what is
 //! converted, the definition on the left (upstream's example until one is
-//! inserted), the preview on the right with 插入 and ⌘↩ under it. Every
+//! inserted), the preview on the right withand ⌘↩ under it. Every
 //! change draws the preview anew (`convertMermaidToExcalidraw`: a failure
 //! tried again with `"` as `'`, the first error shown in place of the
-//! preview); 插入 or ⌘↩ puts the elements in at the view's center, one undo
+//! preview);or ⌘↩ puts the elements in at the view's center, one undo
 //! step, the view fit to them if they don't fit (`insertToEditor`:
 //! `fit: "scale-down"`), and keeps the definition for next time.
 //! Opened from the more-tools menu (Generate) and the command palette.

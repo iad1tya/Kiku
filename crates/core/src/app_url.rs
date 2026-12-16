@@ -13,19 +13,19 @@ pub const SCHEME: &str = "quietmd";
 pub enum Target {
     /// Document `doc`, at the block pinned ref `block` names (`#3.1~k7f2`) when given;
     /// `top`: the top-level folder it is in, when the sender knew it; `comment`: a thread in
-    /// it to pick (评论's 复制链接). `element`: an element (or group) id of a board in it, the
+    /// it to pick's. `element`: an element (or group) id of a board in it, the
     /// board block `block` names, else the board that has it (a standalone board file has one).
     Doc { top: Option<String>, doc: String, block: Option<String>, comment: Option<String>, element: Option<String> },
     /// Folder `folder`'s page in top-level folder `top`; None: that top-level folder's own.
     Folder { top: String, folder: Option<String> },
-    /// 回收站 (every top-level folder's).
+    ///(every top-level folder's).
     Trash,
     /// Settings › Sync; with `connect`, a server of the person's own to connect to
-    /// (`https://<server>/pair#<secret>`, the QR code 添加设备 shows), which the page offers and connects
+    /// (`https://<server>/pair#<secret>`, the QR codeshows), which the page offers and connects
     /// to only once the person says so (cloud-self-host.md §1.3).
     Sync { connect: Option<String> },
     /// Nothing more than the app itself (`quietmd://open`): it comes forward as it is. The
-    /// website's 打开 Quiet after the desktop signs in.
+    /// website'sQuiet after the desktop signs in.
     App,
 }
 

@@ -53,7 +53,7 @@ impl Calendar {
         Self { id: id.into(), month: (year, month), selected: None, on_pick: None, on_month: None, monday: false }
     }
     pub fn selected(mut self, d: Option<Day>) -> Self { self.selected = d; self }
-    /// Weeks start on Monday (a data table's 日期, a countdown's date).
+    /// Weeks start on Monday (a data table's, a countdown's date).
     pub fn monday_first(mut self) -> Self { self.monday = true; self }
     /// A day clicked (another month's too).
     pub fn on_pick(mut self, f: impl Fn(Day, &mut Window, &mut App) + 'static) -> Self { self.on_pick = Some(Rc::new(f)); self }

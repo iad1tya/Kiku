@@ -1,7 +1,7 @@
 //! Fonts fetched on demand (docs/FONTS.md). `packaging/fonts.json` lists
 //! them: the board's CJK handwriting face Xiaolai (14 MB compressed, which
 //! shipped builds no longer carry: build.rs, `embed-xiaolai`) and the faces
-//! 设置 › 文档字体 offers to download. Nothing is fetched until it is needed:
+//!›offers to download. Nothing is fetched until it is needed:
 //! Xiaolai when a board has CJK text Excalifont lacks (or copies a picture of
 //! it), a document font when the reader picks it.
 //!
@@ -48,7 +48,7 @@ pub struct Entry {
     pub en: String,
     #[serde(default)]
     pub group: Group,
-    /// Where 设置's font list files it: hei, song, kai, yuan, mono, latin-serif, latin-sans.
+    /// Where's font list files it: hei, song, kai, yuan, mono, latin-serif, latin-sans.
     #[serde(default)]
     pub class: String,
     #[serde(default)]
@@ -106,7 +106,7 @@ pub fn trials_shown() -> bool {
         || std::env::current_exe().is_ok_and(|p| p.to_string_lossy().contains("Quiet.md Preview")))
 }
 
-/// The document fonts 设置 offers, in catalog order.
+/// The document fontsoffers, in catalog order.
 pub fn listed() -> impl Iterator<Item = &'static Entry> { catalog().iter().filter(|e| !e.trial || trials_shown()) }
 
 /// The file's bytes are this file: size and SHA-256 match.

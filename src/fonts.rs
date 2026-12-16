@@ -1,4 +1,4 @@
-//! The families the system has installed — 设置 › 界面字体 / 文档字体 pick from
+//! The families the system has installed —›/pick from
 //! these. `all_font_names` walks every descriptor in the collection, so the
 //! list is read once per run (only once a family is chosen or the picker
 //! opens) and shared by the picker and its "not installed" check.
@@ -56,7 +56,7 @@ fn missing(family: &str) -> bool {
 static OTHER_NAMES: RwLock<Vec<String>> = RwLock::new(Vec::new());
 
 /// Windows lists each family by its name in the system's language: on a
-/// Chinese one 微软雅黑, not Microsoft YaHei, which a library synced from a
+/// Chinese one, not Microsoft YaHei, which a library synced from a
 /// Mac or an English system has saved. Such a family is still installed
 /// when the text system finds it by that name (`resolves`); it is noted, so
 /// `store` keeps it. Elsewhere the list is the answer, as before.

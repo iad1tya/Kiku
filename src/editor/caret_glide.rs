@@ -1,4 +1,4 @@
-//! 编辑 › 平滑光标 (#672, off by default): the caret slides to where it goes instead of jumping there.
+//!›(#672, off by default): the caret slides to where it goes instead of jumping there.
 //! What is kept is how far short of its place it is drawn, so a page scrolling under it carries it along.
 
 use crate::model::BlockId;

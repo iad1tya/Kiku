@@ -1,10 +1,10 @@
-//! Finding Chinese words by their 拼音 (#563): `bj`, `biji` and `bji` all find 笔记, as the
+//! Finding Chinese words by their(#563): `bj`, `biji` and `bji` all find, as the
 //! search boxes of Feishu, Notion and Obsidian's plugins do. Readings come from the `pinyin`
-//! crate, without tones; a character with several (多音字) is found by its usual one.
+//! crate, without tones; a character with several is found by its usual one.
 
 use pinyin::ToPinyin;
 
-/// Whether `q` (typed, lowercase) spells part of `text` in 拼音: from the start of a character
+/// Whether `q` (typed, lowercase) spells part of `text` in: from the start of a character
 /// on, each character by its whole reading or its first letter, the last one by any start of
 /// its reading. Letters and digits in `text` stand for themselves; spaces are skipped. Only
 /// where `q` is ASCII letters (and digits) and `text` has a character with a reading.
@@ -26,7 +26,7 @@ impl Spelling {
 }
 
 /// `text`'s characters as what each spells: a reading, or the character itself lowercased;
-/// None when no character has a reading (nothing to find in 拼音).
+/// None when no character has a reading (nothing to find in.
 pub fn spelling(text: &str) -> Option<Spelling> {
     let mut any = false;
     let mut out = Vec::with_capacity(text.len());

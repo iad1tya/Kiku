@@ -180,7 +180,7 @@ fn enter(scope: &FocusHandle, first: bool, window: &mut Window, cx: &mut App) {
 /// whether it is open each time the window draws. Opening, it takes the focus from whoever had it,
 /// then (once drawn) gives it to the control marked `autofocus` inside, else its first control (as
 /// Radix's Dialog; not with `stay`); closing, it gives the focus back, unless something else took it meanwhile (a page opened
-/// by 确定). Its handle goes on the layer's container (`trap`).
+/// by. Its handle goes on the layer's container (`trap`).
 pub struct Scope { pub handle: FocusHandle, prev: Option<FocusHandle>, open: bool, first: bool }
 impl Scope {
     pub fn new(cx: &mut App) -> Self { Scope { handle: cx.focus_handle(), prev: None, open: false, first: true } }

@@ -1,9 +1,9 @@
-//! 画板 as a block and as a file: an Excalidraw scene (`board::*`) inside a
+//!as a block and as a file: an Excalidraw scene (`board::*`) inside a
 //! document (`<whiteboard type="excalidraw" height="…">` holding the compact
 //! scene JSON) or a standalone `.excalidraw` file (the official JSON). Reading
 //! goes through `board::restore`, writing through `board::json`; deleted
 //! elements are left out, as upstream's export does. See
-//! docs/design/whiteboard-excalidraw.md (存储).
+//! docs/design/whiteboard-excalidraw.md.
 
 use crate::board::export_svg::{SvgExportOpts, export_to_svg};
 use crate::board::json::{serialize_as_json, serialize_scene};

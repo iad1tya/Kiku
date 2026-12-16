@@ -44,7 +44,7 @@ pub enum MigrationState {
 pub enum ConsentReason {
     /// The library is in a synced folder: another computer may still run an older build.
     Synced(SyncService),
-    /// Signs of another computer using it (its 本机文件, conflict copies, iCloud placeholders).
+    /// Signs of another computer using it (its, conflict copies, iCloud placeholders).
     OtherDevice(DeviceHint),
     /// The user went back to the old layout (`restore_backup`).
     Restored,
@@ -53,18 +53,18 @@ pub enum ConsentReason {
 /// What gave another computer away; the interface words it in its own language.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DeviceHint {
-    /// A 本机文件 whose path doesn't exist here.
+    /// Awhose path doesn't exist here.
     MissingFile(String),
     /// A file sync left behind: a conflict copy, a placeholder, `index 2.json`.
     SyncCopy(String),
 }
 
-/// What a move did, for 更新日志.
+/// What a move did, for.
 #[derive(Clone, Debug)]
 pub struct MigrationReport {
     pub docs: usize,
     pub folders: usize,
-    /// The old layout, whole (for 在访达中显示).
+    /// The old layout, whole (for.
     pub backup: PathBuf,
 }
 
@@ -88,7 +88,7 @@ static UBIQUITY: std::sync::OnceLock<fn(&Path) -> bool> = std::sync::OnceLock::n
 pub fn set_ubiquity_probe(probe: fn(&Path) -> bool) { let _ = UBIQUITY.set(probe); }
 
 /// Whether `path` is synced, and by whom: iCloud Drive (or Documents with
-/// 桌面与文稿 on), or a provider under `~/Library/CloudStorage`.
+///on), or a provider under `~/Library/CloudStorage`.
 pub fn sync_of(path: &Path) -> SyncService {
     let home = dirs::home_dir().unwrap_or_default();
     if path.starts_with(home.join("Library/Mobile Documents")) { return SyncService::ICloud }
@@ -102,8 +102,8 @@ pub fn sync_of(path: &Path) -> SyncService {
     SyncService::Local
 }
 
-/// The service that already keeps `path` in sync with other devices: `icloud` (also 文稿 and 桌面
-/// with 桌面与文稿 on), `onedrive`, `dropbox`, `google`, `nutstore` (坚果云), `baidu` (百度网盘),
+/// The service that already keeps `path` in sync with other devices: `icloud` (alsoand
+/// withon), `onedrive`, `dropbox`, `google`, `nutstore`, `baidu`,
 /// `box`, or the name of another under `~/Library/CloudStorage` — found there, or by the folders
 /// they make on Windows and in the home folder. Quiet's sync on top of it keeps a second copy in
 /// step (Settings › Sync says so).
@@ -439,7 +439,7 @@ fn migrate(root: &Path, format: u32, plan: &mut Plan, warnings: &mut Vec<String>
     let internal = root.join(INTERNAL);
     let docs_dir = root.join("docs");
     let mut index: HashMap<String, Meta> = load_json(&root.join("index.json"), "文档索引", warnings);
-    // `Attached::of` writes no 收藏: it goes over as the 置顶 it is now.
+    // `Attached::of` writes no: it goes over as theit is now.
     index.retain(|id, _| safe_entry_id(id));
     index.values_mut().for_each(Meta::take_star);
     let trash = checked_trash(load_json(&root.join("trash").join("index.json"), "回收站索引", warnings));
@@ -539,7 +539,7 @@ fn migrate(root: &Path, format: u32, plan: &mut Plan, warnings: &mut Vec<String>
         f.write_all(text.as_bytes())?;
         crate::vfs::sync_all(&f)?;
     }
-    // The 回收站: same files under `.quiet/trash/`, same index.
+    // The: same files under `.quiet/trash/`, same index.
     let trash_dir = internal.join("trash");
     crate::vfs::create_dir_all(&trash_dir)?;
     if let Ok(rd) = crate::vfs::read_dir(root.join("trash")) {
@@ -562,7 +562,7 @@ fn migrate(root: &Path, format: u32, plan: &mut Plan, warnings: &mut Vec<String>
     for id in &folders { disk.insert(format!("{}/", rels[id]), Attached::of(id, &index[id])); }
     for (id, rel, meta, _) in &written { disk.insert(rel.clone(), Attached::of(id, meta)); }
     write_atomic(&internal.join("index.json"), &serde_json::to_vec_pretty(&disk)?)?;
-    // This computer's: recently opened, 本机文件, window sizes.
+    // This computer's: recently opened,, window sizes.
     let local_path = local_file_for(root, &library_key(root));
     let mut local: Local = reread(&local_path).unwrap_or_default();
     local.opened = index.iter().filter(|(_, m)| m.opened > 0).map(|(k, m)| (k.clone(), m.opened)).collect();

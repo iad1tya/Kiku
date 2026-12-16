@@ -135,7 +135,7 @@ pub fn apply(current: &[u8], c: &Conflict, pick: Pick) -> Option<Vec<u8>> {
 }
 
 /// Whether a reversed record has nothing left to tell: the blocks of ours it says lost are in
-/// `current` again, every one (the device that kept its own over them then picked 都保留, or
+/// `current` again, every one (the device that kept its own over them then picked, or
 /// took them). A whole-file one when the file is ours again. Other records are the person's to pick.
 pub fn settled(c: &Conflict, current: &[u8]) -> bool {
     if !c.reverse { return false }
@@ -237,7 +237,7 @@ pub fn resolve(file: &Path) -> Result<()> {
 
 // ------------------------------------------------------------ the list
 
-/// One record as 设置 › 同步 › 待确认的改动 and `quiet sync conflicts` list it: the file it is about
+/// One record as››and `quiet sync conflicts` list it: the file it is about
 /// now (followed when it moved), who changed it, and whether the file is still there.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pending {

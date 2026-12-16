@@ -1,4 +1,4 @@
-//! The 数据表 file: a plain SQLite database in which every table is a SQL
+//! Thefile: a plain SQLite database in which every table is a SQL
 //! table under its own name, with the columns and the values the app shows,
 //! so `sqlite3` or an agent reads and edits it without knowing Quiet.
 //! What only the app needs (field types, options, views) sits in four `_`
@@ -17,7 +17,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 /// `_meta.format`. 2: ids are random (no `next_id`, `next_rec`), `_order`
-/// is a text sort key, a row's times, writers and 自动编号 are columns of
+/// is a text sort key, a row's times, writers andare columns of
 /// their own (`SYSTEM`). A format 1 file reads as ever and is written in 2.
 pub const FORMAT: u32 = 2;
 
@@ -86,7 +86,7 @@ pub fn stamp(path: &Path) -> Option<u64> {
     Some(h.finish())
 }
 
-/// Whether `path` is a 数据表 file: SQLite with the four `_` tables beside the data
+/// Whether `path` is afile: SQLite with the four `_` tables beside the data
 /// (`shown::ours`); another program's database is not one.
 pub fn is_table_file(path: &Path) -> bool {
     use std::io::Read;
@@ -145,7 +145,7 @@ fn sql_names<'a>(names: impl Iterator<Item = &'a str>, fallback: &str) -> Vec<St
 fn table_names(base: &Base) -> Vec<String> { sql_names(base.tables.iter().map(|t| t.name.as_str()), "数据表") }
 fn column_names(t: &Table) -> Vec<String> { sql_names(t.fields.iter().map(|f| f.name.as_str()), "字段") }
 
-/// A column's declared type. Computed results are stored as they come, so 公式 / 查找引用 declare none.
+/// A column's declared type. Computed results are stored as they come, so/declare none.
 fn decl(ty: FieldType) -> &'static str {
     match ty {
         FieldType::Formula | FieldType::Lookup => "",
@@ -223,7 +223,7 @@ fn cell<'a>(f: &'a Field, v: &'a Value) -> ToSqlOutput<'a> {
 }
 
 /// The columns every table starts with, and how they are declared: the record's id,
-/// sort key, times, writers and 自动编号. Then come the fields.
+/// sort key, times, writers and. Then come the fields.
 const SYSTEM: [(&str, &str); 7] = [("id", "INTEGER PRIMARY KEY"), ("_order", "TEXT"), ("_created_at", "TEXT"), ("_updated_at", "TEXT"), ("_created_by", "TEXT"), ("_updated_by", "TEXT"), ("_auto", "INTEGER")];
 
 fn insert_sql(name: &str, fields: usize) -> String { format!("INSERT OR REPLACE INTO {} VALUES (?{})", q(name), ", ?".repeat(SYSTEM.len() - 1 + fields)) }
@@ -379,10 +379,10 @@ pub fn all_text(path: &Path) -> Result<String> {
     Ok(out)
 }
 
-/// Give every 笔记 cell of the file the path `f` returns for it (None: as it
+/// Give everycell of the file the path `f` returns for it (None: as it
 /// is): a note or the table itself was renamed or moved (`Store::relocate`).
 /// Only the cells that change are written, the rows stamped as changed now, by
-/// the app (`user`); a file with no 笔记 column is not written at all. Returns the cells changed.
+/// the app (`user`); a file with nocolumn is not written at all. Returns the cells changed.
 pub fn rewrite_notes(path: &Path, f: impl Fn(&str) -> Option<String>) -> Result<usize> {
     let mut conn = open(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     let file = tables(&conn)?;
@@ -408,7 +408,7 @@ pub fn rewrite_notes(path: &Path, f: impl Fn(&str) -> Option<String>) -> Result<
 }
 
 /// Every text cell of the file's data tables that holds `from`, with `to` in its place: the
-/// pictures and attachments they name moved to another folder (导入开始指南 into
+/// pictures and attachments they name moved to another folderinto
 /// `.assets/guides-2/`). Cells only, no stamps: the file is a copy being put in place.
 pub fn replace_text(path: &Path, from: &str, to: &str) -> Result<usize> {
     let mut conn = open(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
@@ -430,7 +430,7 @@ pub fn replace_text(path: &Path, from: &str, to: &str) -> Result<usize> {
 /// program, or never been ours — then every table that isn't SQLite's or
 /// `_`-prefixed is a data table, with field types guessed from its columns.
 /// The SQL tables and their columns are what counts; `_tables` / `_fields`
-/// only describe them. Computed cells (公式, 查找引用…) come back empty:
+/// only describe them. Computed cells, come back empty:
 /// `Doc::new` computes them.
 pub fn load(path: &Path) -> Result<Base> { load_marked(path).map(|(base, _)| base) }
 
@@ -500,7 +500,7 @@ pub fn load_marked(path: &Path) -> Result<(Base, Dirty)> {
         if *described { ours.insert(t.id); }
         if let Some(t) = read_table(&conn, sql, std::mem::take(t), *described, &mut ids, &mut dirty, &mut renamed) { base.tables.push(t); }
     }
-    // 关联 cells follow records that got a new id
+    //cells follow records that got a new id
     for t in &mut base.tables {
         let links: Vec<(FieldId, &HashMap<RecId, RecId>)> = t.fields.iter().filter(|f| f.ty == FieldType::Link).filter_map(|f| Some((f.id, renamed.get(&f.opts.link_table?)?))).collect();
         for r in &mut t.records {
@@ -1066,7 +1066,7 @@ mod tests {
         sync(&mut doc, &path);
     }
 
-    /// 过去 / 未来 N 天内 (#610): the number is kept in the file beside the choice an older version knows.
+    ////N(#610): the number is kept in the file beside the choice an older version knows.
     #[test]
     fn a_span_of_days_is_kept_in_the_file() {
         let dir = Tmp::new("days");
@@ -1183,7 +1183,7 @@ mod tests {
         assert_eq!((r.created, r.auto), (T0 + 1000, 11));
         let r = t.record(3).unwrap();
         assert_eq!(r.get(f("状态").id), &Value::Select(vec![f("状态").option_named("3").unwrap().id]));
-        // its system columns are emptied or garbled, but the 创建 / 更新 / 编号 cells still say what they held
+        // its system columns are emptied or garbled, but the//cells still say what they held
         assert_eq!((r.created, r.modified, r.auto, &r.created_by), (T0 + 3000, T0 + 233_331, 13, &None));
         // a table we were never told about, and one that lost its views
         let t = &got.tables[2];
@@ -1393,7 +1393,7 @@ mod tests {
         let check = |base: &Base| {
             let t = &base.tables[0];
             let got: Vec<_> = t.records.iter().map(|r| (r.id, r.created, r.modified, r.auto, r.created_by.clone(), r.updated_by.clone())).collect();
-            // the exact milliseconds; to the minute where only the text was; the 编号 cell where `_meta` is missing
+            // the exact milliseconds; to the minute where only the text was; thecell where `_meta` is missing
             assert_eq!(got[..2], [(11, 1_800_000_123_456, 1_800_000_300_000, 1, None, None), (22, field::date_ms(2027, 1, 15, 8, 2), field::date_ms(2027, 1, 16, 9, 0), 2, None, None)]);
             assert_eq!((got[2].0, got[2].3, got[2].2 == got[2].1, t.next_auto), (33, 7, true, 8));
         };
@@ -1473,7 +1473,7 @@ mod tests {
         assert_eq!(orders(), before);
     }
 
-    /// A 笔记 cell is its note's path, as text; option names another program wrote get the same ids on every read.
+    /// Acell is its note's path, as text; option names another program wrote get the same ids on every read.
     #[test]
     fn note_cells_hold_paths() {
         let dir = Tmp::new("notes");

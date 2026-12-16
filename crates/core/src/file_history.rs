@@ -131,7 +131,7 @@ impl Store {
             }
         }
         // A folder going away must be empty once this gesture's own moves are
-        // done (新建子文档 undone moves the page back out of its new folder).
+        // doneundone moves the page back out of its new folder).
         for (c, _) in pairs.iter().filter(|(_, (f, t))| f.is_some() && t.is_none()) {
             anyhow::ensure!(!projected.iter().any(|(id, m)| m.parent.as_deref() == Some(&c.id) && !deleted.contains(id.as_str())), "文件夹里有后来新增的内容，不能撤销创建");
         }
@@ -181,7 +181,7 @@ impl Store {
                     m.parent = to.parent.clone(); m.order = to.order; m.top_order = to.top_order;
                 }
             }
-            // What goes to the 回收站, deepest first; the root is the outermost
+            // What goes to the, deepest first; the root is the outermost
             // folder going with it.
             let mut gone: Vec<&str> = pairs.iter().filter(|(_, (f, t))| f.is_some() && t.is_none()).map(|(c, _)| c.id.as_str()).collect();
             gone.sort_by_key(|id| std::cmp::Reverse(depth(&self.index, id)));

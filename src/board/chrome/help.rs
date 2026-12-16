@@ -10,7 +10,7 @@
 //! starts on Cancel, so ↩ cancels (Radix's AlertDialog, as the app's other
 //! destructive confirmations).
 //! Differs: no header links (docs, blog, GitHub, YouTube); only the
-//! shortcuts the board has, plus 退出画板 (Esc). Like upstream it leaves out
+//! shortcuts the board has, plus(Esc). Like upstream it leaves out
 //! ⇧3 (zoom to fit the selection), ⌥H / ⌥V (distribute) and X (the pen),
 //! which work all the same.
 

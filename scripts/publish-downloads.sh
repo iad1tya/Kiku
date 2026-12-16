@@ -12,7 +12,7 @@
 # --policy instead of packages signs and uploads latest/policy.json, the forced update (docs/UPDATES.md):
 #   MIN_VERSION=0.1.15 MESSAGE_ZH='…' MESSAGE_EN='…' scripts/publish-downloads.sh --policy
 #   PLATFORM_MIN='windows-x64=0.1.16' (per platform, in place of MIN_VERSION); neither set clears the policy.
-# --fonts uploads the downloadable fonts (packaging/fonts.json: the board's Xiaolai, 设置's document fonts) as
+# --fonts uploads the downloadable fonts (packaging/fonts.json: the board's Xiaolai,'s document fonts) as
 # fonts/<name>-<hash>.<ext>, built by tools/fonts/stage.py (skipped when already served). Copies fetch them
 # when first needed, so they must be there before a release: publishing packages does this step first.
 set -euo pipefail

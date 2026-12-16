@@ -1,7 +1,7 @@
-//! 组件库查看面板: every component of the design system (`crate::design`, docs/design/COMPONENTS.md),
+//!: every component of the design system (`crate::design`, docs/design/COMPONENTS.md),
 //! live, one page each, like Storybook: the pages down the left, the open page's pieces on the right —
 //! first the ones to use (they click, toggle, type, open and close), then still states (hovered, open,
-//! disabled) to compare against. The bar on top switches 浅色 / 深色; 浅深对照 lays the page out
+//! disabled) to compare against. The bar on top switches/;lays the page out
 //! light and dark side by side.
 //!
 //! Its own launch mode, not a window of the app: `quiet_md --components` (or `QUIET_MD_COMPONENTS=1`,
@@ -87,7 +87,7 @@ impl Inputs {
 pub struct Gallery {
     focus: FocusHandle,
     page: usize,
-    /// 浅深对照: the page light and dark side by side.
+    ///: the page light and dark side by side.
     pair: bool,
     pub(crate) clicks: usize,
     toast: Option<(String, usize)>,
@@ -162,13 +162,13 @@ pub(crate) fn item(caption: &str, el: impl IntoElement) -> Div {
     div().flex().flex_col().items_start().gap(px(8.)).child(el).child(div().text_size(px(11.)).text_color(color::muted_foreground()).child(caption.to_string()))
 }
 pub(crate) fn row() -> Div { div().flex().flex_wrap().items_start().gap(px(24.)) }
-/// A group of a page: 可操作 or 状态对照, then its pieces.
+/// A group of a page:or, then its pieces.
 pub(crate) fn group(name: &str, body: Div) -> Div {
     div().flex().flex_col().gap(px(14.)).child(div().text_size(px(12.)).text_color(color::muted_foreground()).child(name.to_string())).child(body)
 }
 
 thread_local! {
-    /// Drawing 浅深对照's second copy: an input draws in one place only, so there it shows its text.
+    /// Drawing's second copy: an input draws in one place only, so there it shows its text.
     static MIRROR: Cell<bool> = const { Cell::new(false) };
 }
 

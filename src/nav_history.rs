@@ -1,7 +1,7 @@
-//! 前往 › 后退 / 前进: the documents a window has shown, in order, like a
+//!›/: the documents a window has shown, in order, like a
 //! browser's history. `Workspace::try_open` reports each document it shows
-//! (`visit`); 后退 / 前进 open the previous / next one still in the library.
-//! Where each was scrolled to comes back through 阅读位置 as on any open.
+//! (`visit`);/open the previous / next one still in the library.
+//! Where each was scrolled to comes back throughas on any open.
 //! On the web the browser's own history follows along (`web`): each new page
 //! is a step of it, so its back and forward buttons walk the same visits.
 
@@ -17,7 +17,7 @@ const MAX: usize = 100;
 pub enum Dir { Back, Forward }
 
 /// Focus contexts of the layers that hold the keyboard while open (a dialog, a menu, a popover with
-/// keys of its own): 后退 / 前进 wait for them to close rather than change the page behind.
+/// keys of its own):/wait for them to close rather than change the page behind.
 const LAYERS: [&str; 7] = ["Dialog", "Menu", "Confirm", "CountdownDialog", "ReminderPopover", "ButtonPanel", "Lightbox"];
 
 /// The direction a navigation mouse button stands for: the back / forward side
@@ -36,12 +36,12 @@ pub struct NavHistory {
     back: Vec<String>,
     forward: Vec<String>,
     at: Option<String>,
-    /// A 后退 / 前进 under way: the direction and the document it opens.
+    /// A/under way: the direction and the document it opens.
     going: Option<(Dir, String)>,
 }
 
 impl NavHistory {
-    /// `id` is on screen now: after a 后退 / 前进 to it, that step; else a new
+    /// `id` is on screen now: after a/to it, that step; else a new
     /// page, which drops what was ahead.
     pub fn visit(&mut self, id: &str) {
         match self.going.take().filter(|(_, to)| to == id) {
@@ -62,7 +62,7 @@ impl NavHistory {
         self.at = Some(id.to_string());
     }
 
-    /// The document 后退 / 前进 opens: the nearest one `exists` still knows
+    /// The document/opens: the nearest one `exists` still knows
     /// (the ones gone since are dropped). It counts once `visit` sees it open.
     pub fn target(&mut self, dir: Dir, exists: impl Fn(&str) -> bool) -> Option<String> {
         let at = self.at.clone();
@@ -81,9 +81,9 @@ impl NavHistory {
 
 /// ⌘[ / ⌘] (Ctrl+[ / Ctrl+] on Windows and Linux, where Alt+← / Alt+→ work
 /// too, kept as written by `shortcuts::pc_binding`). In a board ⌘[ / ⌘] stay
-/// 下移一层 / 上移一层: its context is deeper.
-/// 上层文件夹: ⌘↑ as in the Finder, Alt+↑ as in Explorer (#641). Typing in a page, ⌘↑ stays the
-/// editor's 移到文首 (its context is deeper); the 前往 menu's item works there too.
+////: its context is deeper.
+///: ⌘↑ as in the Finder, Alt+↑ as in Explorer (#641). Typing in a page, ⌘↑ stays the
+/// editor's(its context is deeper); themenu's item works there too.
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("cmd-[", GoBack, None), KeyBinding::new("cmd-]", GoForward, None)]);
     #[cfg(target_family = "wasm")]
@@ -92,7 +92,7 @@ pub fn bind_keys(cx: &mut App) {
     else { cx.bind_keys([KeyBinding::new("alt-left", GoBack, None), KeyBinding::new("alt-right", GoForward, None), KeyBinding::new("alt-up", GoUp, None)]); }
 }
 
-/// The 前往 menu.
+/// Themenu.
 pub fn menu() -> Menu {
     use crate::settings::tr;
     Menu {
@@ -103,14 +103,14 @@ pub fn menu() -> Menu {
 }
 
 impl Workspace {
-    /// A dialog is open, or a layer holds the keyboard: 后退 / 前进 (keys, menu or mouse) leave the
+    /// A dialog is open, or a layer holds the keyboard:/(keys, menu or mouse) leave the
     /// page behind it alone.
     pub(crate) fn layer_open(&self, window: &Window) -> bool {
         self.search_open || self.move_dlg.is_some() || self.confirm.is_some() || self.dialog_focus.is_open()
             || window.context_stack().iter().any(|c| LAYERS.iter().any(|l| c.contains(l)))
     }
 
-    /// 后退 / 前进: a document gone from the library (or now a folder) is skipped. On the web the
+    ////: a document gone from the library (or now a folder) is skipped. On the web the
     /// browser takes the step and its `popstate` comes back here (`go_now`), so the two stay in step.
     pub(crate) fn go(&mut self, dir: Dir, window: &mut Window, cx: &mut Context<Self>) {
         if self.layer_open(window) { return }
@@ -119,7 +119,7 @@ impl Workspace {
         self.go_now(dir, window, cx);
     }
 
-    /// 上层文件夹: a page's folder, a folder's own folder; a top-level folder (or a file opened from
+    ///: a page's folder, a folder's own folder; a top-level folder (or a file opened from
     /// outside) has none above it.
     pub(crate) fn go_up(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.layer_open(window) { return }
@@ -141,7 +141,7 @@ impl Workspace {
 }
 
 /// The browser's history on the web: the app's entry is numbered by `history.state.quiet`, one more
-/// for each new page (`push`); a `popstate` to a lower number is 后退, to a higher one 前进.
+/// for each new page (`push`); a `popstate` to a lower number is, to a higher one.
 #[cfg(target_family = "wasm")]
 mod web {
     use super::Dir;
@@ -157,7 +157,7 @@ mod web {
         if history().is_some_and(|h| h.push_state(&state(n), "").is_ok()) { AT.set(n) }
     }
 
-    /// The browser takes 后退 / 前进 (true): its back only while the app's entries are behind, or it
+    /// The browser takes/(true): its back only while the app's entries are behind, or it
     /// would leave the app.
     pub fn step(dir: Dir) -> bool {
         let Some(h) = history() else { return false };

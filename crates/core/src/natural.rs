@@ -1,7 +1,7 @@
 //! Titles in the order the Finder lists names: numbers by their value
-//! (`第2章` before `第10章`), letters whatever their case, width or accents, and
+//! (`2` before `10`), letters whatever their case, width or accents, and
 //! everything else as the Finder sorts it in the interface language — Chinese by
-//! 拼音 in 简体中文 (`阿里` `北京` `中国`), by stroke in 繁體中文, symbols and emoji
+//!in(`` `` ``), by stroke in, symbols and emoji
 //! before numbers, numbers before letters (collation/, made by tools/collation).
 
 use std::cmp::Ordering;
@@ -176,9 +176,9 @@ mod tests {
     }
 
     /// The Finder's order (Foundation's localized compare, case and width set aside, numbers
-    /// by value) for the same names, in each language that sorts its own way: 拼音 in 简体中文
-    /// and Chinese before Latin there, stroke in 繁體中文, Hangul and Hanja by reading in 한국어,
-    /// kana before kanji in 日本語, ñ its own letter in Spanish, dotless ı before i in Turkish.
+    /// by value) for the same names, in each language that sorts its own way:in
+    /// and Chinese before Latin there, stroke in, Hangul and Hanja by reading in 한국어,
+    /// kana before kanji in, ñ its own letter in Spanish, dotless ı before i in Turkish.
     #[test]
     fn as_the_finder_sorts_in_each_language() {
         let cases: &[(Collation, &[&str])] = &[

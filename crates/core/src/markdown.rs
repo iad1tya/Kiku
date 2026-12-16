@@ -1,18 +1,18 @@
-//! 下载为 → Markdown: DocxXML document model to CommonMark/GFM text; and a
+//!→ Markdown: DocxXML document model to CommonMark/GFM text; and a
 //! Markdown file read and written as itself (`parse_file` / `write_file`).
 
 use crate::vfs::{PathExt as _, KindExt as _};
 use crate::model::*;
 use std::path::{Path, PathBuf};
 
-/// 导出 Markdown 设置.
+///Markdown.
 #[derive(Default)]
 pub struct Options<'a> {
     pub library_dir: Option<&'a std::path::Path>,
-    /// Titles of the document's child pages (what 子页面列表 shows).
+    /// Titles of the document's child pages (whatshows).
     pub sub_pages: &'a [String],
-    /// 所有内容: images are kept, local ones copied into this folder next to
-    /// the .md file. None is 仅文本（不含图片和附件）.
+    ///: images are kept, local ones copied into this folder next to
+    /// the .md file. None is.
     pub assets: Option<&'a str>,
     /// Writing a Markdown file as itself: no title line, and images and file
     /// links keep their sources (made relative to `base` when under it).
@@ -28,7 +28,7 @@ pub struct Options<'a> {
     /// The file as it is on disk: blocks that did not change are written
     /// back exactly as they are there (with the blank lines between them).
     pub original: Option<&'a str>,
-    /// With `in_place` and no `base`: local sources as absolute paths (复制为 Markdown).
+    /// With `in_place` and no `base`: local sources as absolute pathsMarkdown).
     pub absolute: bool,
     /// The file's folder and its vault, when its `![[picture.png]]` embeds are
     /// read as pictures (`wiki_images`): `original` is read the same way, so an
@@ -132,7 +132,7 @@ pub struct Export {
     pub text: String,
     /// Local image files to copy: (source, path relative to the .md file).
     pub files: Vec<(PathBuf, String)>,
-    /// Files made for the export (a 画板's SVG and `.excalidraw`): (path
+    /// Files made for the export (a's SVG and `.excalidraw`): (path
     /// relative to the .md file, contents).
     pub generated: Vec<(String, String)>,
 }
@@ -165,14 +165,14 @@ fn not_front_matter(text: String) -> String {
     }
 }
 
-/// 下载为 → Markdown, written out: the text to `path`; with `all` (所有内容) a 画板's SVG and
+///→ Markdown, written out: the text to `path`; with `all` a's SVG and
 /// `.excalidraw` and the pictures and files of `library` it uses go into `<name>.assets/`
 /// beside it. How many of those could not be copied (each loses only itself).
 pub fn export_to(doc: &Document, path: &Path, sub_pages: &[String], all: bool, library: &Path) -> anyhow::Result<usize> {
     let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("doc").to_string();
     let assets = format!("{stem}.assets");
     let mut out = export(doc, &Options { sub_pages, assets: all.then_some(assets.as_str()), library_dir: Some(library), ..Default::default() });
-    // its 属性 as the file's front matter
+    // itsas the file's front matter
     if let Some(yaml) = doc.props.as_deref().filter(|y| !crate::props::parse(y).is_empty()) { out.text = format!("{}{}", framed_front(yaml, ""), out.text); }
     let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
     let mut missing = out.missing;
@@ -193,9 +193,9 @@ pub fn export_to(doc: &Document, path: &Path, sub_pages: &[String], all: bool, l
     Ok(missing)
 }
 
-/// What of `blocks` a Markdown file can keep, for pasting into one: 高亮块
-/// and 分栏 give way to what they hold; attachments, 画板, 数据表, 倒计时,
-/// 子页面列表 and unknown blocks are left out, and so are inline 提醒,
+/// What of `blocks` a Markdown file can keep, for pasting into one:
+/// andgive way to what they hold; attachments,,,,
+///and unknown blocks are left out, and so are inline,
 /// buttons and file cards.
 pub fn keepable(blocks: Vec<Block>) -> Vec<Block> {
     let mut out = vec![];
@@ -220,7 +220,7 @@ pub fn keepable(blocks: Vec<Block>) -> Vec<Block> {
     out
 }
 
-/// 复制为 Markdown (#60): `blocks` (and the title, for a whole document) as
+///Markdown (#60): `blocks` (and the title, for a whole document) as
 /// Markdown text. Equations stay LaTeX; local images and attachments are
 /// linked by their absolute paths, nothing is copied.
 pub fn clipboard(title: Option<&str>, blocks: &[Block], library_dir: &Path) -> String {
@@ -366,7 +366,7 @@ impl Writer<'_> {
         let text = if b.is_toc() { b.text.text.clone() } else { inline(&one_line, &mut |k| self.object_link(k)) };
         let text = if !self.opts.file { text } else if b.kind == BlockKind::Text && b.text.is_empty() { BLANK.into() } else if text == BLANK { format!("\\{BLANK}") } else { hold_end(text) };
         let nested = |w: &mut Self, head: String| -> String {
-            // (children written as nothing, a 电子表格 alone, add no line)
+            // (children written as nothing, aalone, add no line)
             let pieces = if b.children.is_empty() { vec![] } else { w.pieces(&b.children) };
             let kids = joined_raw(&pieces);
             if kids.is_empty() {
@@ -411,7 +411,7 @@ impl Writer<'_> {
                 format!("{fence}{lang}\n{}\n{fence}", b.text.text)
             }
             BlockKind::Quote => indent(&self.blocks(&b.children), "> "),
-            // Read from `> [!tip]+ 标题`: written so again, a bold first paragraph its title.
+            // Read from `> [!tip]+`: written so again, a bold first paragraph its title.
             BlockKind::Callout { md: Some(ty), .. } => {
                 // (the first block written, as read back: blocks Markdown has nothing for are none)
                 let first = b.children.iter().position(|c| !self.pieces(std::slice::from_ref(c)).is_empty());
@@ -475,7 +475,7 @@ impl Writer<'_> {
             BlockKind::Grid | BlockKind::Column { .. } => self.blocks(&b.children),
             // An add-on block: Markdown has nothing for it.
             BlockKind::Countdown(_) => String::new(),
-            // A 画板 with 所有内容: its SVG, linking to its `.excalidraw`;
+            // Awith: its SVG, linking to its `.excalidraw`;
             // otherwise its words.
             BlockKind::Board(bd) => match self.opts.assets.filter(|_| !self.opts.in_place) {
                 Some(dir) => {
@@ -488,7 +488,7 @@ impl Writer<'_> {
                 }
                 None => bd.plain_text().lines().map(escape).collect::<Vec<_>>().join("<br>"),
             },
-            // A 数据表: the shown view as a Markdown table.
+            // A: the shown view as a Markdown table.
             BlockKind::DataTable(t) => crate::table::block_markdown(&self.opts.library_dir.map(Path::to_path_buf).unwrap_or_else(crate::store::Store::active_dir), t),
             BlockKind::File(f) => self.file_link(f).map(|url| format!("[{}]({url})", escape(&f.name))).unwrap_or_else(|| escape(&f.name)),
             BlockKind::SubPageList => {
@@ -556,7 +556,7 @@ impl Writer<'_> {
         }
     }
 
-    /// Where a library file goes beside a 本机文件: `<name>.assets/<name>-<n>.<ext>`
+    /// Where a library file goes beside a: `<name>.assets/<name>-<n>.<ext>`
     /// for an image (pasted ones are named by a uuid), the attachment's own
     /// name otherwise; never over a file already there.
     fn beside(&mut self, src: &Path, base: &Path, name: &str, image: bool) -> String {
@@ -667,7 +667,7 @@ pub fn apply_table_widths(blocks: &mut [Block], widths: &[Vec<f32>]) {
     walk(blocks, widths, &mut 0);
 }
 
-/// The tables of `blocks` with columns set not to wrap (自动换行 off), for a Markdown file's Meta,
+/// The tables of `blocks` with columns set not to wrapoff), for a Markdown file's Meta,
 /// in reading order as `table_widths`: each table's `Table::nowrap` (empty when every column
 /// wraps), none at all when every table wraps.
 pub fn table_nowrap(blocks: &[Block]) -> Vec<Vec<bool>> {
@@ -795,7 +795,7 @@ pub fn wraps(blocks: &[Block]) -> Vec<String> {
     out
 }
 
-/// The code blocks of `blocks` set not to wrap, for a Markdown file's Meta when 代码块自动换行 is on
+/// The code blocks of `blocks` set not to wrap, for a Markdown file's Meta whenis on
 /// (a file read wraps them all then): each known by its `fold_key`.
 pub fn unwraps(blocks: &[Block]) -> Vec<String> {
     let mut out = vec![];
@@ -804,7 +804,7 @@ pub fn unwraps(blocks: &[Block]) -> Vec<String> {
 }
 
 /// What a Markdown file's Meta keeps of its code blocks' wrapping, `(wraps, unwraps)`: only those
-/// set apart from 代码块自动换行 (`model::code_wrap`), which the rest follow when the file is read.
+/// set apart from(`model::code_wrap`), which the rest follow when the file is read.
 pub fn wrap_marks(blocks: &[Block]) -> (Vec<String>, Vec<String>) {
     if crate::model::code_wrap() { (vec![], unwraps(blocks)) } else { (wraps(blocks), vec![]) }
 }
@@ -1427,7 +1427,7 @@ pub fn write_file(doc: &Document, front: &str, base: Option<&Path>) -> String {
     write_file_with(doc, front, &Options { in_place: true, base, ..Default::default() }).text
 }
 
-/// `write_file` with the copies to make beside a 本机文件 (`Export::files`,
+/// `write_file` with the copies to make beside a(`Export::files`,
 /// relative to the file's folder).
 pub fn write_file_with(doc: &Document, front: &str, opts: &Options) -> Export {
     let refs = opts.original.filter(|o| o.contains("]:")).map(|o| crate::paste::link_defs(&o.lines().collect::<Vec<_>>())).filter(|d| !d.is_empty());
@@ -1859,7 +1859,7 @@ fn table(t: &Table, file: bool, files: &mut impl FnMut(&InlineKind) -> Option<St
     lines.push(format!("|{}", (0..cols).map(sep).collect::<String>()));
     lines.extend(rows.map(row));
     let body = lines.join("\n");
-    // 表注: Markdown has no caption slot of its own; a plain line above the
+    //: Markdown has no caption slot of its own; a plain line above the
     // table, then a blank line, keeps the text (and its `$…$` source) beside
     // the table without claiming a new syntax.
     // Its words are escaped as a paragraph's are, reading back as one (its `$…$` as they are).
@@ -2007,7 +2007,7 @@ fn inline(t: &RichText, files: &mut impl FnMut(&InlineKind) -> Option<String>) -
                 Some(Inline { kind: InlineKind::Footnote(id), .. }) => t.text[r].chars().map(|_| format!("[^{id}]")).collect(),
                 Some(Inline { kind: InlineKind::File(f), .. }) => t.text[r].chars().map(|_| f.name.clone()).collect(),
                 Some(obj) => {
-                    // An 打开超链接 button exports as a link.
+                    // Anbutton exports as a link.
                     let (text, link) = crate::docxml::raw_summary(&obj.xml);
                     // (its words written as a link's, not as words with brackets in them)
                     button = link.filter(|l| matches!(obj.kind, InlineKind::Button(_)) && crate::paste::link_ok(l));
@@ -2122,7 +2122,7 @@ fn inline(t: &RichText, files: &mut impl FnMut(&InlineKind) -> Option<String>) -
             if lead.is_empty() { bang(&mut out) }
         }
         // Bold right after bold (italic after italic, a strike after one) that differs inside stays
-        // open (`**d<u>中</u>**`): closed and opened again, the delimiters would run together into
+        // open (`**d<u></u>**`): closed and opened again, the delimiters would run together into
         // `****`, which no reader takes apart. So does an underline, though `</u><u>` would read.
         // (outside in: bold and italic, a strike, an underline; with the spaces between, both runs'
         // own, inside: an address in it ends there as it did)
@@ -2183,7 +2183,7 @@ fn run_on(out: &mut String, from: usize, next: &str) -> Option<usize> {
 }
 
 /// What a document holds that a Markdown file of it (`write_file`, read back
-/// by `parse_file`) does not: 转换为 Markdown lists these before going ahead.
+/// by `parse_file`) does not:Markdown lists these before going ahead.
 /// Measured on what the two actually do (see the test), leaving aside what
 /// is not the writer's formatting: fold state, column widths (fitted to the
 /// text on reading), empty paragraphs and whitespace.
@@ -2202,7 +2202,7 @@ pub fn losses(doc: &Document) -> Vec<Loss> {
 /// `b` written as Markdown reads back as it was.
 fn round_trips(b: &Block) -> bool {
     let mut d = Document { title: RichText::plain("t"), icon: None, cover: None, blocks: vec![b.clone()], props: None, comments: vec![] };
-    // 评论 are kept beside a Markdown file (`comments::Sidecar`), not in it.
+    //are kept beside a Markdown file (`comments::Sidecar`), not in it.
     crate::comments::strip(&mut d, |_| true);
     // an image's `href` (a link) and `src` (a file) read back alike
     let xml = |d: &Document| crate::docxml::serialize(d).replace(" href=", " src=");
@@ -2443,7 +2443,7 @@ mod tests {
         let mut seen = std::collections::BTreeSet::new();
         for b in blocks {
             let mut d = Document { title: RichText::plain("t"), icon: None, cover: None, blocks: vec![b], props: None, comments: vec![] };
-            // 评论 go to the sidecar, not the text.
+            //go to the sidecar, not the text.
             crate::comments::strip(&mut d, |_| true);
             let back = parse_file(&write_file(&d, "", None), "t", None);
             let lost = losses(&d);
@@ -2611,7 +2611,7 @@ mod tests {
         let _ = crate::vfs::remove_dir_all(&root);
     }
 
-    /// Obsidian / GitHub callouts in a library file are 高亮块 with their colour and icon,
+    /// Obsidian / GitHub callouts in a library file arewith their colour and icon,
     /// and are written back as written: type (an unknown one too), title, `+` / `-`.
     #[test]
     fn callouts_in_a_markdown_file_round_trip() {
@@ -3048,7 +3048,7 @@ mod tests {
         assert_eq!(write_file(&parse_file(&md, "", None), "", None), md);
     }
 
-    /// Found by the format fuzzer: 下载为 Markdown wrote a paragraph after a list starting with
+    /// Found by the format fuzzer:Markdown wrote a paragraph after a list starting with
     /// spaces and then marked words (`  **^**x`) as it was, read back as the list's last item's.
     #[test]
     fn an_exported_paragraph_after_a_list_starts_with_no_space() {
@@ -3057,7 +3057,7 @@ mod tests {
     }
 
     /// Found by the format fuzzer: a file of front matter alone, its closing `---` last with no
-    /// line break, saved with words added had them on that line (`--- 改`): no front matter then.
+    /// line break, saved with words added had them on that line (`---`): no front matter then.
     #[test]
     fn words_after_front_matter_ending_the_file_start_a_line() {
         let src = "---\na: 1\n---";
@@ -3248,7 +3248,7 @@ mod tests {
         }
     }
 
-    /// Found by the format fuzzer: a 打开超链接 button, meant to be written as a link, was written
+    /// Found by the format fuzzer: abutton, meant to be written as a link, was written
     /// as words with brackets escaped, `\[é'\](https://…)`, whose address ran on into what followed.
     #[test]
     fn a_link_button_is_written_as_a_link() {
@@ -3503,7 +3503,7 @@ mod tests {
         assert_eq!(write_file(&parse_file(&md, "", None), "", None), md);
     }
 
-    /// Found by the format fuzzer: bold text then bold underlined text was written `**d****<u>中</u>**`,
+    /// Found by the format fuzzer: bold text then bold underlined text was written `**d****<u></u>**`,
     /// which reads (here and in CommonMark) as one bold run with asterisks in it; and an escaped
     /// `\*` closed emphasis.
     #[test]
@@ -3588,7 +3588,7 @@ mod tests {
         assert_eq!(parse_file("＃\n", "", None).blocks[0].kind, BlockKind::Text);
     }
 
-    /// Found by the format fuzzer: 下载为 Markdown of a page opening with two dividers (no title)
+    /// Found by the format fuzzer:Markdown of a page opening with two dividers (no title)
     /// gave `---` … `---`, which reads back as front matter, everything between gone; a file
     /// already wrote the first `***`.
     #[test]
@@ -3632,7 +3632,7 @@ mod tests {
         let cell = |s: &str| TableCell { blocks: vec![Block::text(s)], ..TableCell::empty() };
         let t = Table { col_widths: vec![], header_rows: 1, header_col: false, caption: None, rows: vec![vec![cell("a"), cell("b|c")], vec![cell("1")]], nowrap: vec![] };
         assert_eq!(table(&t, false, &mut |_| None), "| a | b\\|c |\n| --- | --- |\n| 1 |  |");
-        // 表注写在表格上一行,与表格隔一个空行;公式仍是 $…$ 源码。
+        //,;$…$
         let mut captioned = t.clone();
         captioned.caption = Some("材料 $x^2$".into());
         assert_eq!(table(&captioned, false, &mut |_| None), "材料 $x^2$\n\n| a | b\\|c |\n| --- | --- |\n| 1 |  |");
@@ -3642,8 +3642,8 @@ mod tests {
         assert_eq!(write_file(&doc, "", None).trim_end(), "| a | b | c |\n| --- | :---: | ---: |\n| 1 | 2 | 3 |");
     }
 
-    /// 两端对齐的表格列在 Markdown 里没有写法：列回退为 `---`，
-    /// 转换为 Markdown 时记一条 Loss::Align。
+    ///Markdown`---`，
+    ///MarkdownLoss::Align。
     #[test]
     fn justified_table_cells_lose_their_alignment() {
         let cell = |s: &str, align: Align| {
@@ -4119,7 +4119,7 @@ mod html_blocks {
     #[test]
     fn chinese_bold_in_markdown_edits_and_round_trips() {
         use crate::editor::core::{Core, Pos, Selection};
-        // Typing `**中文**` and `**中文**，`
+        // Typing `****` and `****，`
         let mut c = Core::new(parse_file("", "t", None));
         let b = c.doc.blocks[0].id;
         c.sel = Selection::caret(Pos::new(b, 0));

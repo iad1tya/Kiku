@@ -4,8 +4,8 @@
 //!
 //! A link can come from anyone (a note someone sent, a synced folder, an imported vault), so nothing
 //! it names runs without the user seeing it first: a file that would run a program (`runs_program`)
-//! asks before it opens (运行 / 在访达中显示 / 取消), another app asks the first time its scheme
-//! is used (with 始终允许, kept in this computer's preferences, never in the library, which a shared
+//! asks before it opens//, another app asks the first time its scheme
+//! is used (with, kept in this computer's preferences, never in the library, which a shared
 //! folder could carry), and the schemes that run scripts or reach the system's own handlers
 //! (`javascript:`, `ms-msdt:`, `shell:` …) never open at all.
 
@@ -203,13 +203,13 @@ impl Workspace {
         } else { cx.open_url(url) }
     }
 
-    /// 运行 in the ask for a file that would run a program: opened as the system opens it.
+    ///in the ask for a file that would run a program: opened as the system opens it.
     pub(crate) fn run_file(&mut self, path: &Path, cx: &mut Context<Self>) {
         if crate::devtools::scripted() { eprintln!("devtools: run {}", path.display()); return }
         cx.open_with_system(path);
     }
 
-    /// 打开 in the ask for another app's link, with 始终允许 kept for its scheme.
+    ///in the ask for another app's link, withkept for its scheme.
     pub(crate) fn allow_app_link(&mut self, url: &str, scheme: &str, always: bool, cx: &mut Context<Self>) {
         if always { self.set_pref(|p| if !p.link_schemes.iter().any(|s| s == scheme) { p.link_schemes.push(scheme.to_string()) }, cx) }
         self.open_app_link(url, scheme, cx);

@@ -1,4 +1,4 @@
-//! 日期提醒 as system notifications: one look for the whole app over every window's pages (a
+//!as system notifications: one look for the whole app over every window's pages (a
 //! window's open document read live, unsaved edits too), each reminder posted once however many
 //! windows show it. Until the next one falls due, looked at least every minute (#497), and only
 //! what fell due since the last look: not what was missed while the app was closed. With every

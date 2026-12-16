@@ -23,13 +23,13 @@ fn text(s: &str) -> Value { Value::Text(s.to_string()) }
 const PEOPLE: &[(&str, u8)] = &[("王磊", 0), ("李娜", 2), ("张伟", 4), ("刘洋", 6), ("陈静", 8)];
 const TAGS: &[(&str, u8)] = &[("设计", 1), ("开发", 3), ("测试", 5), ("文档", 7), ("运营", 9), ("紧急", 0)];
 
-/// (项目名称, 阶段, 项目负责人, 启动日期 in days from today)
+///,,,in days from today)
 const PROJECTS: &[(&str, &str, &str, i64)] = &[
     ("官网改版", "进行中", "李娜", -60), ("移动端 2.0", "进行中", "王磊", -45), ("数据平台迁移", "规划中", "张伟", 10),
     ("客户成功体系", "已上线", "陈静", -120), ("年度品牌活动", "进行中", "刘洋", -20), ("内部工具整合", "已暂停", "张伟", -90),
 ];
 
-/// (任务名称, its project's row)
+///, its project's row)
 const TASKS: &[(&str, usize)] = &[
     ("梳理现有页面结构", 0), ("首页视觉方案", 0), ("产品页文案重写", 0), ("响应式布局开发", 0), ("SEO 检查与修复", 0), ("上线前走查", 0), ("旧链接重定向", 0),
     ("需求评审", 1), ("登录流程重做", 1), ("消息推送接入", 1), ("离线缓存方案", 1), ("深色模式适配", 1), ("应用商店素材", 1), ("灰度发布计划", 1), ("崩溃率监控", 1),
@@ -39,10 +39,10 @@ const TASKS: &[(&str, usize)] = &[
     ("工具使用情况调研", 5), ("账号体系打通", 5), ("审批流程合并", 5), ("知识库迁移", 5), ("旧系统下线通知", 5), ("权限梳理", 5),
 ];
 
-/// A project tracker around `now` (wall-clock milliseconds): 「项目任务」,
-/// 40 records over every field type but 附件, in four views (表格, grouped
-/// by 状态 with a filter and a sort, 看板), linked both ways to
-/// 「项目」, which counts and sums its tasks. The same `now` gives the same base.
+/// A project tracker around `now` (wall-clock milliseconds): 「,
+/// 40 records over every field type but, in four views, grouped
+/// bywith a filter and a sort,, linked both ways to
+/// 「, which counts and sums its tasks. The same `now` gives the same base.
 pub fn demo(now: i64) -> Base {
     use FieldType::*;
     let today = now.div_euclid(DAY) * DAY;
@@ -224,7 +224,7 @@ mod tests {
         let (t, p) = (&b.tables[0], &b.tables[1]);
         assert_eq!((t.name.as_str(), t.records.len(), t.fields.len(), p.name.as_str(), p.records.len()), ("项目任务", 40, 18, "项目", 6));
         assert_eq!(t.views.iter().map(|v| v.kind).collect::<Vec<_>>(), [ViewKind::Grid, ViewKind::Grid, ViewKind::Kanban]);
-        // every type the picker has but 附件 and 笔记 (which need files beside the table)
+        // every type the picker has butand(which need files beside the table)
         for ty in FieldType::ALL.iter().filter(|ty| !matches!(ty, FieldType::Attachment | FieldType::Phone | FieldType::Email | FieldType::Location | FieldType::Barcode | FieldType::ModifiedTime | FieldType::Note)) {
             assert!(t.fields.iter().chain(&p.fields).any(|f| f.ty == *ty), "{ty:?}");
         }

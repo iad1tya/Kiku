@@ -1,12 +1,12 @@
-//! Settings › Sync, where a folder is kept on this computer or in the cloud (the old 文件夹 and 账号
+//! Settings › Sync, where a folder is kept on this computer or in the cloud (the oldand
 //! pages in one, 2026-12-04; folded into a home and four pages, 2026-12-09, docs/design/cloud-space.md §0):
-//! signed out, one sentence, 用 Google 登录, 通过 Apple 登录 and 用邮箱登录 (its dialog, `email`); signing in, 请在
-//! 浏览器中完成登录 and 取消 — either way this computer's folders under it. Signed in, the home: what needs the
+//! signed out, one sentence,Google,Appleand(its dialog, `email`); signing in,
+//!andeither way this computer's folders under it. Signed in, the home: what needs the
 //! person on top (only then), the account with one line on the folders and its space, the folders (each its
-//! name, state, ⋯ and switch; 添加文件夹; the cloud's other folders and the recently removed ones folded into a
-//! row each), a row to each page (登录方式 with 注销账号, 登录的设备 with 退出所有设备, 云端空间, 导出数据), then
-//! 退出登录. The account is managed here, not on a web page (docs/design/cloud-sync.md §0.2). Drawn from a
-//! [`CloudStatus`] and a [`View`] alone, so the 组件库 panel shows every state.
+//! name, state, ⋯ and switch;; the cloud's other folders and the recently removed ones folded into a
+//! row each), a row to each pagewith,with,,, then
+//!. The account is managed here, not on a web page (docs/design/cloud-sync.md §0.2). Drawn from a
+//! [`CloudStatus`] and a [`View`] alone, so thepanel shows every state.
 
 use super::*;
 use crate::design::{Avatar, Button, ButtonSize, Card, Item, Notice, Progress, Separator, Spinner, color, geo, icon};
@@ -17,12 +17,12 @@ use fdl_core::remote::cloud::api::{DeletedLibrary, Export, Library, Session};
 use gpui::prelude::FluentBuilder;
 
 /// What only this computer adds (`Workspace::local_folders`): each folder's place by key (shown on hovering its
-/// name), whether a folder can be removed from the list, 添加文件夹 under the list, and the folders another
-/// service syncs. None on the web and in the 组件库 panel.
+/// name), whether a folder can be removed from the list,under the list, and the folders another
+/// service syncs. None on the web and in thepanel.
 /// `under`: what goes under a folder's row (its Git mirror's line or form, `mirror_settings`).
 pub struct Local { pub rows: std::collections::HashMap<String, String>, pub add: AnyElement, pub drives: std::collections::HashMap<String, String>, pub under: std::collections::HashMap<String, AnyElement> }
 
-/// 设置 › 同步's own pages, each behind a row of the home (2026-12-09: the home keeps the account, the folders
+///›'s own pages, each behind a row of the home (2026-12-09: the home keeps the account, the folders
 /// and these rows; what is rarely needed, or dangerous, is a page away).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sub { SignIns, Devices, Space, Export, Conflicts, Encryption }
@@ -71,10 +71,10 @@ pub fn drive_note(id: &str, on: bool) -> String {
 /// The page's body under its title: signed out or signing in, the card that says why, then the folders all
 /// the same (each one's state, ⋯ and a switch that waits for a sign-in). Signed in, the home: what needs the
 /// person, the account, the folders (the cloud's others and the recently removed folded), a row per page
-/// (登录方式, 登录的设备, 云端空间, 导出数据) and 退出登录; or one of those pages (`view.sub`).
+///,,, and; or one of those pages (`view.sub`).
 pub fn page(s: &CloudStatus, view: View, on: &OnAct, local: Option<Local>, inputs: Option<super::own::Inputs>) -> Div {
     let g = geo();
-    // 云同步 on top of the home (12-14); off, the page is the switch alone. Not on the web: it is the cloud.
+    //on top of the home (12-14); off, the page is the switch alone. Not on the web: it is the cloud.
     let column = div().w_full().flex().flex_col().gap(px(g.section_gap)).children((!web() && view.sub.is_none()).then(|| sync_switch(s, on)));
     if s.sync_off && !web() { return column }
     let body = column.when(super::own::shows_chooser(s), |d| d.child(super::own::chooser(s, on)));
@@ -82,7 +82,7 @@ pub fn page(s: &CloudStatus, view: View, on: &OnAct, local: Option<Local>, input
     if super::own::choosing(s) || (s.server.is_none() && matches!(s.account, AccountState::SignedOut | AccountState::SigningIn)) { return body.child(super::own::setup(s, on, inputs)) }
     if let Some(srv) = &s.server {
         return match &s.account {
-            // the home as with Kiku's service, the server's card for the account's, no 登录方式
+            // the home as with Kiku's service, the server's card for the account's, no
             AccountState::SignedIn { .. } => match view.sub {
                 None => body.children(match &s.setup { Some(Setup::Keep { link, app_link }) => Some(super::own::keep_notice(link, app_link, on)), _ => None }).children(alerts(s, on)).child(super::own::server_card(s, srv, on)).child(folders(s, view, on, local)).child(links_of(s, on, true)).child(super::own::footer(on)),
                 Some(Sub::SignIns | Sub::Devices) => body.child(devices_of(&s.devices, on, true)),
@@ -110,7 +110,7 @@ pub fn page(s: &CloudStatus, view: View, on: &OnAct, local: Option<Local>, input
     }
 }
 
-/// 云同步 and its switch (12-14), at the head of 设置 › 同步: off, notes are this device's files and nothing else
+///and its switch (12-14), at the head of›: off, notes are this device's files and nothing else
 /// shows; on, signing in or the account's home under it. Turned off signed in, it asks first (`Ask::SyncOff`).
 pub fn sync_switch(s: &CloudStatus, on: &OnAct) -> Div {
     let off = s.sync_off;
@@ -125,7 +125,7 @@ pub fn sync_switch(s: &CloudStatus, on: &OnAct) -> Div {
 }
 
 /// On top of the home, only when something needs the person: a folder that stopped (why, and what fixes it),
-/// the cloud space full or nearly so (to 云端空间).
+/// the cloud space full or nearly so (to.
 pub fn alerts(s: &CloudStatus, on: &OnAct) -> Vec<AnyElement> {
     let quota = s.usage.map(|u| u.quota);
     let mut out: Vec<AnyElement> = vec![];
@@ -174,7 +174,7 @@ fn summary(s: &CloudStatus) -> String {
     format!("{} · {word}", crate::localized_count!(on.len(), "{} 个文件夹", "{} folder", "{} folders", on.len()))
 }
 
-/// 云端空间's own card: the account's space, split by folder, with what to do when it is nearly full.
+///'s own card: the account's space, split by folder, with what to do when it is nearly full.
 fn storage(s: &CloudStatus) -> Card {
     let g = geo();
     let mut card = Card::new("sync-storage").w_full();
@@ -184,7 +184,7 @@ fn storage(s: &CloudStatus) -> Card {
     card
 }
 
-/// The home's rows to its pages, each saying in brief what is there (云端空间's is 管理 on the account card).
+/// The home's rows to its pages, each saying in brief what is there's ison the account card).
 fn links(s: &CloudStatus, on: &OnAct) -> Div { links_of(s, on, false) }
 
 /// [`links`]; on a server of one's own (`own`) there are no sign-in methods, only the devices connected.
@@ -245,7 +245,7 @@ pub fn signed_out(error: Option<&str>, on: &OnAct) -> Card {
 }
 
 /// `unreachable:google:…` / `unreachable:quiet:…` (`cloud::auth`): which server couldn't be reached
-/// and what to try (`field`: 网络代理 is under 设置 › 网络与隐私), then what was said (`oauth2.googleapis.com: http://127.0.0.1:7890: …`).
+/// and what to try (`field`:is under›, then what was said (`oauth2.googleapis.com: http://127.0.0.1:7890: …`).
 pub fn unreachable_text(e: &str, field: bool) -> Option<String> {
     let rest = e.strip_prefix("unreachable:")?;
     let (who, said) = rest.split_once(':').unwrap_or((rest, ""));
@@ -259,7 +259,7 @@ pub fn unreachable_text(e: &str, field: bool) -> Option<String> {
 }
 
 /// A server of one's own that couldn't be reached (`host`, what was said: `timeout: connect`): what to try, as
-/// for api.quiet.md (`field`: 网络代理 is under 设置 › 网络与隐私), and for a workers.dev address, that a domain
+/// for api.quiet.md (`field`:is under›, and for a workers.dev address, that a domain
 /// of one's own reaches where workers.dev doesn't (mainland China; a self-hosted report, 2026-12-12).
 pub fn own_unreachable_text(host: &str, said: &str, field: bool) -> String {
     let mut text = if field { crate::localized_format!("连不上你自己的服务器（{}）。请检查网络；如果用了代理，请在 设置 › 网络与隐私 ›「网络代理」填代理软件的地址（如 127.0.0.1:7890），或打开代理软件的 TUN 模式，再试一次。", "Couldn’t reach your own server ({}). Check your connection; if you use a proxy, enter your proxy app’s address under Settings › Network & Privacy › Proxy (such as 127.0.0.1:7890), or turn on its TUN mode, then try again.", host) }
@@ -295,7 +295,7 @@ pub fn account(name: &str, email: &str, picture: Option<String>, s: &CloudStatus
             .action(Button::primary("sync-sign-in-again").sized(ButtonSize::Sm).label(tr("重新登录", "Sign in again")).on_click(send(on, Act::SignInAgain)))));
     }
     if let Some(u) = &s.usage && !expired {
-        // split by folder once 云端空间 has been counted; what to do about it is on that page, reached by 管理 (and
+        // split by folder oncehas been counted; what to do about it is on that page, reached by(and
         // by the bar itself) while signed in; the home has no other row to it
         let signed_in = matches!(s.account, AccountState::SignedIn { .. });
         let manage = signed_in.then(|| Button::ghost("sync-account-manage").sized(ButtonSize::Sm).label(tr("管理", "Manage")).icon_end("chevron-right")
@@ -308,8 +308,8 @@ pub fn account(name: &str, email: &str, picture: Option<String>, s: &CloudStatus
     card
 }
 
-/// 登录方式: Google, Apple and email, each with the account's email there and 移除 (not the last one), or 添加;
-/// while one is being added, 取消 in its place.
+///: Google, Apple and email, each with the account's email there and(not the last one), or;
+/// while one is being added,in its place.
 pub fn sign_ins(s: &CloudStatus, on: &OnAct) -> Div {
     let only = s.sign_ins.len() < 2;
     let rows = [("google", "Google"), ("apple", "Apple"), ("email", tr("邮箱", "Email"))].into_iter().map(|(p, name)| {
@@ -345,9 +345,9 @@ pub fn link_error_text(code: &str) -> String {
 }
 
 /// One of this computer's top-level folders: its name (hovered: where it is), under it where its sync stands as a
-/// dot and a word (同步中 with its progress, 已同步, 已暂停, 离线, 有冲突, 出错 — what to do on top of the page —
-/// or, not syncing, nothing; 云端有，未同步 for one the cloud has, `paired`), and a word to act on: 同步, or
-/// 取消同步 (asked first). ⋯ on a synced one: 暂停 or 继续 a first upload, 检查未使用资源, 和云端那个分开.
+/// dot and a wordwith its progress,,,,,what to do on top of the page —
+/// or, not syncing, nothing;for one the cloud has, `paired`), and a word to act on:, or
+///(asked first). ⋯ on a synced one:ora first upload,,.
 /// `locked`: encrypted end to end (a lock beside the name).
 pub fn folder_row(f: &FolderSync, signed_in: bool, on: &OnAct, place: Option<String>, drive: Option<&str>, paired: bool, locked: bool) -> Div {
     let g = geo();
@@ -355,10 +355,10 @@ pub fn folder_row(f: &FolderSync, signed_in: bool, on: &OnAct, place: Option<Str
     let id = SharedString::from(format!("sync-folder-{}", f.key));
     let dot = |c: Hsla| crate::design::StatusDot::new().color(c).into_any_element();
     let syncing = matches!(&f.state, SyncState::Syncing { phase, .. } if *phase != Phase::Checking);
-    // 离线 or 已暂停 still says what waits to be settled (the records are on this computer), and leads to it
+    //orstill says what waits to be settled (the records are on this computer), and leads to it
     let pending = |l: String| if synced && f.conflicts > 0 { format!("{l} · {}", crate::localized_count!(f.conflicts, "{} 处改动待确认", "{} edit to review", "{} edits to review", f.conflicts)) } else { l };
     let (lead, line): (Option<AnyElement>, Option<String>) = match &f.state {
-        // On a phone, a folder only here (another server's, or left by an older build): its notice above offers 上传到云端.
+        // On a phone, a folder only here (another server's, or left by an older build): its notice above offers.
         SyncState::Attention(Reason::LocalOnly) => (Some(dot(color::warning())), Some(tr("只在这台设备上", "Only on this device").into())),
         SyncState::Attention(Reason::Missing { files }) => (Some(dot(color::warning())), Some(super::missing_line(files.len()))),
         SyncState::Attention(_) => (Some(dot(color::destructive())), Some(tr("出错，需要处理", "Needs attention").into())),
@@ -387,7 +387,7 @@ pub fn folder_row(f: &FolderSync, signed_in: bool, on: &OnAct, place: Option<Str
         // what its sync did lately, to send along with a report of trouble
         items.push((tr("复制同步日志", "Copy Sync Log").into(), Act::CopyLog(f.key.clone())));
     }
-    // 同步 (signed out: to signing in) or 取消同步; iOS keeps every folder of the account synced, so neither
+    //(signed out: to signing in) or; iOS keeps every folder of the account synced, so neither
     let button = (!crate::cloud::sync_first()).then(|| if synced {
         Button::ghost(SharedString::from(format!("{id}-off"))).sized(ButtonSize::Sm).label(tr("取消同步", "Stop Syncing"))
             .on_click(send(on, Act::Ask(super::space::Ask::Unsync { key: f.key.clone(), name: f.name.clone() }))).into_any_element()
@@ -414,7 +414,7 @@ pub fn folder_row(f: &FolderSync, signed_in: bool, on: &OnAct, place: Option<Str
                 .children(line.map(|line| div().id(SharedString::from(format!("{id}-line"))).flex().items_center().gap(px(6.)).text_size(px(g.text)).line_height(px(g.text * 1.5)).text_color(color::muted_foreground())
                     .children(lead.map(|l| div().h(px(g.text * 1.5)).flex().items_center().child(l)))
                     .child(div().min_w_0().truncate().child(crate::ui::ui_text(line)))
-                    // 有冲突 · N 处改动待确认 leads to them
+                    //Nleads to them
                     .when_some(review.filter(|_| synced && matches!(f.state, SyncState::Synced { .. } | SyncState::Offline | SyncState::Paused { .. })), |d, act| d.cursor_pointer().hover(|s| s.text_color(color::foreground()))
                         .child(icon("chevron-right", 12., color::muted_foreground())).on_click(send(on, act))
                         .children(crate::devtools::anchor_probe(format!("sync-conflicts-{}", f.name)))))))
@@ -427,10 +427,10 @@ pub fn folder_row(f: &FolderSync, signed_in: bool, on: &OnAct, place: Option<Str
 /// The web client (app.quiet.md): the folders are copies kept in this browser, not this computer's.
 fn web() -> bool { crate::cloud::web_client() }
 
-/// iOS: the folders are this phone's or tablet's, a 设备 rather than a 电脑.
+/// iOS: the folders are this phone's or tablet's, arather than a.
 pub(crate) fn phone_like() -> bool { crate::cloud::sync_first() }
 
-/// The folders: this computer's (with 添加文件夹), then, folded into a row each, the cloud's others and the
+/// The folders: this computer's (with, then, folded into a row each, the cloud's others and the
 /// ones removed from the cloud lately.
 pub fn folders(s: &CloudStatus, view: View, on: &OnAct, local: Option<Local>) -> Div {
     let g = geo();
@@ -460,8 +460,8 @@ pub fn folders(s: &CloudStatus, view: View, on: &OnAct, local: Option<Local>) ->
     group("sync-folders", Some(tr("文件夹", "Folders")), rows)
 }
 
-/// A library in the cloud with no folder here: name, size, when it last changed, and 同步到这台电脑 (one
-/// click: the folder appears in the sidebar, in 文稿, and syncs).
+/// A library in the cloud with no folder here: name, size, when it last changed, and(one
+/// click: the folder appears in the sidebar, in, and syncs).
 pub fn elsewhere_row(l: &Library, on: &OnAct) -> Div {
     let files = crate::localized_count!(l.files as usize, "{} 个文件", "{} file", "{} files", count(l.files));
     let desc = format!("{} · {files} · {}", size(l.bytes), crate::localized_format!("更新于 {}", "Changed {}", ago(l.updated)));
@@ -474,17 +474,17 @@ pub fn elsewhere_row(l: &Library, on: &OnAct) -> Div {
         .child(super::space::more(format!("sync-elsewhere-more-{}", l.id), vec![(tr("从云端删除…", "Remove from Cloud…").into(), Act::Ask(super::space::Ask::Remove { lib: l.id.clone(), name: if locked { tr("加密的文件夹", "Encrypted folder").to_string() } else { l.name.clone() } }))], true, on)))
 }
 
-/// Where the account is signed in: each device with 退出 (this one's signs out here), then 退出所有设备.
+/// Where the account is signed in: each device with(this one's signs out here), then.
 pub fn devices(list: &[Session], on: &OnAct) -> Div { devices_of(list, on, false) }
 
-/// [`devices`], for a server of one's own (`own`): 已连接的设备, each one 移除.
+/// [`devices`], for a server of one's own (`own`):, each one.
 pub fn devices_of(list: &[Session], on: &OnAct, own: bool) -> Div {
     let mut rows: Vec<AnyElement> = list.iter().map(|d| {
         let kind = match d.kind.as_str() { "app" => tr("Kiku 应用", "Kiku app"), "cli" => tr("命令行", "Command line"), "web" => tr("网页", "Web"), k => k };
         let name = if d.device_name.is_empty() { kind.to_string() } else { d.device_name.clone() };
         let used = if d.current { if web() { tr("这个浏览器", "This browser") } else if phone_like() { tr("这台设备", "This device") } else { tr("这台电脑", "This computer") }.to_string() } else { crate::localized_format!("上次使用 {}", "Last used {}", ago(d.last_seen)) };
         let desc = [kind.to_string(), d.app_version.clone(), used].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
-        // This browser or computer's own: as 退出登录 (the copies here go on the web).
+        // This browser or computer's own: as(the copies here go on the web).
         let act = if d.current { Act::SignOut } else { Act::SignOutDevice(d.id.clone()) };
         div().w_full().child(Item::new(name).description(Some(desc))
             .child(Button::outline(SharedString::from(format!("sync-device-{}", d.id))).sized(ButtonSize::Sm).label(if own && !d.current { tr("移除", "Remove") } else if own { tr("断开", "Disconnect") } else { tr("退出", "Sign out") }).on_click(send(on, act))))
@@ -497,7 +497,7 @@ pub fn devices_of(list: &[Session], on: &OnAct, own: bool) -> Div {
     group("sync-devices", None, rows)
 }
 
-/// A folder removed from the cloud, kept 30 days: name, size, when, how long is left, and 找回.
+/// A folder removed from the cloud, kept 30 days: name, size, when, how long is left, and.
 pub fn deleted_row(d: &DeletedLibrary, on: &OnAct) -> Div {
     let l = &d.library;
     // rounded up and capped: a folder removed just now has 30 days left, as the confirmation said, even with this clock a little behind the server
@@ -510,8 +510,8 @@ pub fn deleted_row(d: &DeletedLibrary, on: &OnAct) -> Div {
         .child(super::space::more(format!("sync-deleted-more-{}", l.id), vec![(tr("永久删除…", "Delete Permanently…").into(), Act::Ask(super::space::Ask::Purge { lib: l.id.clone(), name: l.name.clone() }))], true, on)))
 }
 
-/// 导出数据: every folder in the cloud as one zip, made on the server; while it is made a spinner, then
-/// 下载 for a day.
+///: every folder in the cloud as one zip, made on the server; while it is made a spinner, then
+///for a day.
 pub fn data(x: Option<&Export>, on: &OnAct) -> Div {
     let now = crate::time::now() * 1000;
     let start = |history: bool, label: &str| Button::outline(SharedString::from(format!("sync-export-{history}"))).sized(ButtonSize::Sm).label(label.to_string()).on_click(send(on, Act::StartExport(history))).into_any_element();
@@ -539,7 +539,7 @@ pub fn data(x: Option<&Export>, on: &OnAct) -> Div {
     ])
 }
 
-/// 退出登录 at the foot of the home: what it leaves, then the button.
+///at the foot of the home: what it leaves, then the button.
 fn footer(on: &OnAct) -> Div {
     let g = geo();
     let text = if web() { tr("这个浏览器里的副本会被清除，云端的文件夹不受影响。", "The copies in this browser are cleared; your folders in the cloud stay as they are.") } else if phone_like() { tr("这台设备上的文件夹和文件都会保留，只是不再同步。", "Folders and files on this device stay as they are; they just stop syncing.") } else { tr("这台电脑上的文件夹和文件都会保留，只是不再同步。", "Folders and files on this computer stay as they are; they just stop syncing.") };
@@ -548,7 +548,7 @@ fn footer(on: &OnAct) -> Div {
         .child(Button::outline("sync-sign-out").sized(ButtonSize::Sm).label(tr("退出登录", "Sign out")).on_click(send(on, Act::SignOut))).into_any_element()])
 }
 
-/// 注销账号, under 登录方式.
+///, under.
 fn delete_account(on: &OnAct) -> Div {
     group("sync-delete", None, vec![div().w_full().child(Item::new(tr("注销账号", "Delete account").to_string()).description(Some(if web() { tr("删除账号和云端的所有文件夹，无法找回；这个浏览器里的副本也会清除，其他电脑上的文件保留。", "Deletes the account and every folder in the cloud for good, and clears this browser’s copies; the files on your computers stay.") } else if phone_like() { tr("删除账号和云端的所有文件夹，无法找回；这台设备上的文件保留。", "Deletes the account and every folder in the cloud for good; the files on this device stay.") } else { tr("删除账号和云端的所有文件夹，无法找回；这台电脑上的文件保留。", "Deletes the account and every folder in the cloud for good; the files on this computer stay.") }.to_string()))
         .child(Button::destructive("sync-delete-account").sized(ButtonSize::Sm).label(tr("注销账号…", "Delete Account…")).on_click(send(on, Act::DeleteAccount)))).into_any_element()])
@@ -558,7 +558,7 @@ impl Workspace {
     pub(crate) fn sync_page(&self, cx: &mut Context<Self>) -> AnyElement {
         let on = self.cloud_on(cx);
         super::space::set_open_menu(self.pref_menu.as_ref().map(|m| m.id().clone()));
-        // Not on iOS either: a phone's folders are the account's, added and removed in the cloud (no path, no 添加…).
+        // Not on iOS either: a phone's folders are the account's, added and removed in the cloud (no path, no.
         let local = (!web() && !crate::cloud::sync_first()).then(|| self.local_folders(cx));
         // A made-up status (`QUIET_CLOUD_FAKE`) lends its states to this computer's folders, in
         // order, so a harness run shows each one's place and ⋯ too.
@@ -576,7 +576,7 @@ impl Workspace {
         page(Cloud::status(cx), Cloud::view(cx), &on, local, inputs).into_any_element()
     }
 
-    /// 网络代理 typed: kept, and used from the next request on, once empty or an address.
+    ///typed: kept, and used from the next request on, once empty or an address.
     pub(crate) fn proxy_typed(&mut self, text: String, cx: &mut Context<Self>) {
         #[cfg(not(any(target_family = "wasm", target_os = "ios")))]
         if text.is_empty() || fdl_core::remote::proxy::valid(&text) {
@@ -588,7 +588,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 设置 › 网络与隐私 › 网络代理: the proxy sync, signing in, update checks, 飞书 and downloads go through; empty follows the system's
+    ///››: the proxy sync, signing in, update checks,and downloads go through; empty follows the system's
     /// (its PAC script too). Saved as typed once it reads as an address; red until then.
     pub(crate) fn proxy_group(&self, cx: &mut Context<Self>) -> Div {
         let f = self.sync_proxy_field.read(cx);
@@ -607,8 +607,8 @@ impl Workspace {
 /// Settings › Sync offers a synced folder's Git mirror (`mirror_settings`): the desktop only.
 const MIRRORS: bool = cfg!(not(any(target_family = "wasm", target_os = "ios", target_os = "android")));
 
-/// 待确认的改动 (cloud-sync.md §6.5): every record still to decide, by folder — the document, where it is,
-/// which device changed it and when — with 打开 (the page with its bar, the first choice) and the bar's
+///(cloud-sync.md §6.5): every record still to decide, by folder — the document, where it is,
+/// which device changed it and when — with(the page with its bar, the first choice) and the bar's
 /// picks, to settle it without opening. A file deleted or moved away since: their version back, or let go.
 pub fn conflicts(s: &CloudStatus, on: &OnAct) -> Div {
     let g = geo();

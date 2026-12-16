@@ -11,7 +11,7 @@ zip=${1:?usage: self-test-macos.sh <package.zip> [output dir]}
 out=${2:-$(mktemp -d "${TMPDIR:-/tmp}/quiet-md-self-test.XXXXXX")}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
-place=$(mktemp -d "${TMPDIR:-/tmp}/quiet-md 自检 安装.XXXXXX")
+place=$(mktemp -d "${TMPDIR:-/tmp}/quiet-md.XXXXXX")
 trap 'rm -rf "$place"' EXIT
 # unzip, as third-party tools do: stray `._*` entries would break the seal.
 unzip -q "$zip" -d "$place"

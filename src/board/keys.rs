@@ -142,7 +142,7 @@ pub fn bind_keys(cx: &mut App) {
 /// ⌘F finds on the canvas, not under a dialog (`openDialog`); ⌘/ and ⇧⌘P open or close the
 /// command palette; not while a text is edited. Bound after the window's keys, as `bind_keys`
 /// is (`main::init_app`): those have no context (they match as deep as anything) and the later
-/// binding wins a tie, so the app's 文档内查找 (⌘F) and 查看快捷键 (⌘/) wait while the board is open.
+/// binding wins a tie, so the app's(⌘F) and(⌘/) wait while the board is open.
 pub fn bind_late_keys(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("cmd-f", FindOnCanvas, Some("Board && !BoardText && !Dialog")),

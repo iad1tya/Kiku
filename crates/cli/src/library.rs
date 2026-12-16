@@ -1,5 +1,5 @@
-//! Undoing and bringing in: a document's 版本历史 (every save keeps the
-//! text before it), the 回收站, and files from outside the library.
+//! Undoing and bringing in: a document's(every save keeps the
+//! text before it), the, and files from outside the library.
 
 use std::path::{Path, PathBuf};
 
@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use crate::fail::{R, fail};
 use crate::session::{Pending, Session, VersionOp, arg, date_ms, diff_lines, flag, need};
 
-/// Bigger files are not documents (as the app's 导入).
+/// Bigger files are not documents (as the app's.
 const IMPORT_LIMIT: u64 = 32 * 1024 * 1024;
 
 impl Session {
@@ -62,7 +62,7 @@ impl Session {
         Ok(json!({ "path": d.path, "restore": v.name, "time": date_ms(v.ms) }))
     }
 
-    /// Every top-level folder's 回收站 (each top-level folder keeps its own), as (top-level folder key, entry).
+    /// Every top-level folder's(each top-level folder keeps its own), as (top-level folder key, entry).
     fn all_trash(&mut self) -> Vec<(String, fdl_core::store::TrashEntry)> {
         self.tops.folders.iter_mut().filter_map(|r| Some((r.key.clone(), r.store.as_mut()?)))
             .flat_map(|(k, s)| s.list_trash().into_iter().map(move |t| (k.clone(), t))).collect()
@@ -74,15 +74,15 @@ impl Session {
         Ok(json!({ "days": days, "items": list }))
     }
 
-    /// Bring a document back from the 回收站 (by title or id), when the command or script ends.
+    /// Bring a document back from the(by title or id), when the command or script ends.
     pub(crate) fn untrash(&mut self, a: &Value) -> R<Value> {
-        // Back into the top-level folder whose 回收站 it is in.
+        // Back into the top-level folder whoseit is in.
         let (k, t) = self.trashed(need(a, "name")?)?;
         self.pending.push(Pending::Untrash { top: k.clone(), id: t.id.clone(), title: t.title.clone() });
         Ok(json!({ "title": t.title, "id": t.id, "folder": self.top_name(&k), "untrash": true }))
     }
 
-    /// The 回收站's items `spec` names (title or id; a part of a title when nothing else matches).
+    /// The's items `spec` names (title or id; a part of a title when nothing else matches).
     fn trashed(&mut self, spec: &str) -> R<(String, fdl_core::store::TrashEntry)> {
         let spec = spec.trim();
         let list = self.all_trash();
@@ -95,7 +95,7 @@ impl Session {
         }
     }
 
-    /// 彻底删除 (`name`) or 清空回收站 (`all`): gone for good at commit, so `force` must say so.
+    ///(`name`) or(`all`): gone for good at commit, so `force` must say so.
     pub(crate) fn trash_purge(&mut self, a: &Value) -> R<Value> {
         let items: Vec<(String, fdl_core::store::TrashEntry)> = if flag(a, "all") { self.all_trash() } else { vec![self.trashed(need(a, "name")?)?] };
         if !flag(a, "force") && !flag(a, "dry_run") {
@@ -106,8 +106,8 @@ impl Session {
         Ok(json!({ "purge": out }))
     }
 
-    /// Settings › 文档库, per top-level folder: 自动删除 days of the 回收站 (the app sets them on
-    /// every top-level folder at once) and 版本历史's versions kept per document. Read, or set at commit.
+    /// Settings ›, per top-level folder:days of the(the app sets them on
+    /// every top-level folder at once) and's versions kept per document. Read, or set at commit.
     pub(crate) fn settings(&mut self, a: &Value) -> R<Value> {
         let only = match arg(a, "folder") { Some(f) => match self.landing(Some(f))? { (k, None) => Some(k), _ => return Err(fail("usage", "settings belong to a top-level folder")).map_err(|f| f.hint("--in one of the folders `quiet ls` lists")) }, None => None };
         let days = a.get("trash_days").and_then(Value::as_u64);
@@ -125,7 +125,7 @@ impl Session {
         let prefs = read_prefs();
         let quick = prefs.get("quick_note_folder").and_then(Value::as_str).filter(|k| !k.is_empty());
         let quick = self.tops.quick_note_folder(quick.unwrap_or("")).map(|r| r.name());
-        // 设置 › 编辑, as the app shows it; `--set KEY=VALUE` changes it.
+        //›, as the app shows it; `--set KEY=VALUE` changes it.
         let mut set = vec![];
         for kv in a.get("set").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
             let (k, val) = kv.split_once('=').ok_or_else(|| fail("bad_args", format!("--set {kv}: KEY=VALUE")).hint(editing_keys()))?;
@@ -147,7 +147,7 @@ impl Session {
         Ok(json!({ "folders": list, "quick_note_folder": quick, "editing": editing, "privacy": privacy }))
     }
 
-    /// 版本历史's buttons: 保存当前版本 (`label`: named), 重命名版本, 删除版本, 另存副本.
+    ///'s buttons:(`label`: named),,,.
     pub(crate) fn version_op(&mut self, op: &str, a: &Value) -> R<Value> {
         let i = self.doc_arg(a)?;
         let id = self.saved_id(i)?;
@@ -176,7 +176,7 @@ impl Session {
         Ok(out)
     }
 
-    /// 清理未使用的资源 (Settings › 文档库): pictures and files no document uses, moved out of
+    ///(Settings ›: pictures and files no document uses, moved out of
     /// `.assets/` (kept aside 30 days, as the app does); `names` limits it to those.
     pub(crate) fn assets_clean(&mut self, a: &Value) -> R<Value> {
         let unused = self.unused_assets()?;
@@ -197,7 +197,7 @@ impl Session {
         if self.sandbox { return Err(fail("sandbox", "a script cannot read files outside the library").hint("run `quiet import FILE` from the shell")); }
         let path = std::path::absolute(need(a, "path")?).map_err(|e| fail("bad_args", e.to_string()))?;
         if !path.exists() { return Err(fail("not_found", format!("no file or folder {}", path.display()))); }
-        // A 思源笔记 workspace, notebook or `.sy.zip`; a folder of notes (Obsidian, Typora, …); one file.
+        // Aworkspace, notebook or `.sy.zip`; a folder of notes (Obsidian, Typora, …); one file.
         let how = if fdl_core::siyuan::recognizes(&path) { "siyuan" } else if path.is_dir() { "folder" } else { kind_of_file(&path)?; "file" };
         if how == "folder" && scan(&path, 0).is_none_or(|t| t.files == 0) { return Err(fail("not_found", format!("no Markdown or DocxXML files in {}", path.display()))); }
         let (top, folder) = self.landing(arg(a, "folder"))?;
@@ -209,7 +209,7 @@ impl Session {
 }
 
 /// What `quiet import` brings in at commit: a file, a folder of notes as a folder (its
-/// sub-folders kept, each file's times kept), or 思源笔记 through `fdl_core::siyuan`.
+/// sub-folders kept, each file's times kept), orthrough `fdl_core::siyuan`.
 /// The new item's id and what to report besides.
 pub(crate) fn import_any(store: &mut Store, top: &Path, path: &Path, parent: Option<&str>) -> R<(String, Value)> {
     if fdl_core::siyuan::recognizes(path) {
@@ -248,7 +248,7 @@ pub(crate) fn import_any(store: &mut Store, top: &Path, path: &Path, parent: Opt
 /// A folder to import: its documents and the sub-folders that hold some, by name.
 pub(crate) struct Scanned { name: String, dir: PathBuf, dirs: Vec<Scanned>, docs: Vec<PathBuf>, files: usize }
 
-/// As the app's 导入文件夹: hidden folders, `node_modules`, `target` and symlinks are skipped.
+/// As the app's: hidden folders, `node_modules`, `target` and symlinks are skipped.
 fn scan(dir: &Path, depth: usize) -> Option<Scanned> {
     let name = dir.file_name()?.to_string_lossy().into_owned();
     let mut t = Scanned { name, dir: dir.to_path_buf(), dirs: vec![], docs: vec![], files: 0 };
@@ -292,7 +292,7 @@ fn import_tree(store: &mut Store, top: &Path, t: &Scanned, root: &Path, parent: 
     Some(id)
 }
 
-/// The document `id` made from `src` keeps its times: its front matter's (or those 思源 wrote
+/// The document `id` made from `src` keeps its times: its front matter's (or thosewrote
 /// in its attribute list), else the file's; made never after changed. As the app's import.
 fn keep_times(store: &mut Store, id: &str, src: &Path) {
     let md = matches!(kind_of_file(src), Ok(FileKind::Markdown));
@@ -310,7 +310,7 @@ fn keep_times(store: &mut Store, id: &str, src: &Path) {
 }
 
 impl Session {
-    /// `quiet guide import`: this build's 开始指南 as a new folder (numbered when the name is
+    /// `quiet guide import`: this build'sas a new folder (numbered when the name is
     /// taken) at the top of the top-level folder `--in` names, else the one Quiet first put
     /// them in (the default library), else the first; in `--lang zh|en`, else Quiet's language.
     pub(crate) fn guide_import(&mut self, a: &Value) -> R<Value> {
@@ -333,7 +333,7 @@ impl Session {
     }
 }
 
-/// Quiet's interface language is 简体中文 (its preferences, as the app reads them):
+/// Quiet's interface language is(its preferences, as the app reads them):
 /// the guide it would import is the Chinese one.
 fn app_language_is_chinese() -> bool { app_language() == "zh" }
 
@@ -361,8 +361,8 @@ fn kind_of_file(p: &Path) -> R<FileKind> {
     })
 }
 
-/// `path` as a new document in folder `parent` (as the app's 导入): Markdown
-/// stays Markdown with its pictures copied in, CSV becomes a 数据表.
+/// `path` as a new document in folder `parent` (as the app's: Markdown
+/// stays Markdown with its pictures copied in, CSV becomes a.
 pub(crate) fn import_file(store: &mut Store, top: &Path, path: &Path, parent: Option<&str>, root: Option<&Path>) -> R<String> {
     let bytes = fdl_core::store::read_bounded(path, IMPORT_LIMIT)?;
     let text = String::from_utf8_lossy(&bytes);
@@ -370,12 +370,12 @@ pub(crate) fn import_file(store: &mut Store, top: &Path, path: &Path, parent: Op
     let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or_default().trim().to_string();
     let made = match kind_of_file(path)? {
         FileKind::Markdown => {
-            // Markdown 思源 exported: its attribute lists, references and embeds as plain Markdown.
+            // Markdownexported: its attribute lists, references and embeds as plain Markdown.
             let siyuan = fdl_core::siyuan::markdown_text(text);
             let text = siyuan.as_deref().unwrap_or(text);
             let mut doc = fdl_core::markdown::parse_file(text, &stem, path.parent());
             if let Some(dir) = path.parent() { fdl_core::markdown::wiki_images(&mut doc.blocks, dir, root); }
-            // Its pictures copied in, as the app's 导入 does.
+            // Its pictures copied in, as the app'sdoes.
             let assets = Store::assets_in(top);
             let mut n = 0;
             let mut failed = None;
@@ -421,7 +421,7 @@ pub(crate) fn picture_copy(top: &Path, assets: &Path, src: &str, n: usize) -> Op
     Some((from.clone(), assets.join(format!("{}-{}.{ext}", &tag[..8], if stem.is_empty() { "image" } else { stem }))))
 }
 
-/// A setting of 设置 › 编辑 as `quiet settings` shows and sets it: its name here, its field in
+/// A setting of›as `quiet settings` shows and sets it: its name here, its field in
 /// the app's preferences.json (`src/settings.rs` `Preferences`), the words it takes with the JSON
 /// each writes, and the app's default.
 pub(crate) struct EditPref { pub key: &'static str, field: &'static str, values: &'static [(&'static str, &'static str)], default: &'static str }
@@ -455,8 +455,8 @@ pub(crate) const EDITING: &[EditPref] = &[
     switch("grammar_check", "grammar_check", "false"),
 ];
 
-/// 设置 › 网络与隐私's switches that are the app's alone (匿名使用统计 is `quiet telemetry`'s):
-/// 发送崩溃报告 (`src/crash.rs`).
+///›'s switches that are the app's aloneis `quiet telemetry`'s):
+///(`src/crash.rs`).
 pub(crate) const PRIVACY: &[EditPref] = &[
     switch("crash_reports", "crash_reports", "true"),
 ];

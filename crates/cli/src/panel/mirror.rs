@@ -120,7 +120,7 @@ fn inline(virt: &str, size: u64) -> bool {
 }
 
 impl Mirror {
-    /// `tops`: (key, folder); `local`: Quiet's local data; `settings`: its 应用级设置.
+    /// `tops`: (key, folder); `local`: Quiet's local data; `settings`: its.
     pub fn new(tops: &[(String, PathBuf)], local: PathBuf, settings: PathBuf) -> Mirror {
         let mount = |virt: String, real: PathBuf, rw: bool, kind: MountKind| Mount { canon: fs::canonicalize(&real).unwrap_or_else(|_| real.clone()), virt, real, rw, kind };
         let mut mounts: Vec<Mount> = tops.iter().map(|(_, p)| mount(virt_of(p), p.clone(), true, MountKind::Top)).collect();
@@ -487,10 +487,10 @@ impl Mirror {
         Ok(token_now(&b))
     }
 
-    /// The real path of file `p`, to read (a 数据表's, `/table/*`).
+    /// The real path of file `p`, to read (a's, `/table/*`).
     pub fn real(&self, p: &str) -> Result<PathBuf, Fail> { Ok(self.resolve(p)?.1) }
 
-    /// A change by `client` that `f` makes to the file at `p` through its real path (a 数据表's, with
+    /// A change by `client` that `f` makes to the file at `p` through its real path (a's, with
     /// SQLite), under the state lock as every write; then what it answered and the file's record as
     /// it is now, for the client to take in (none when a scan doesn't list it).
     pub fn change<R>(&self, client: &str, p: &str, f: impl FnOnce(&Path) -> Result<R, Fail>) -> Result<(R, Vec<u8>), Fail> {

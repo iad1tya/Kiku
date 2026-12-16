@@ -1,5 +1,5 @@
-//! 公式: an Excel-style expression over one record's fields, the way 飞书's
-//! and Airtable's formulas read. `{字段}`, `[字段]` or the bare name is a
+//!: an Excel-style expression over one record's fields, the way's
+//! and Airtable's formulas read. `{}`, `` or the bare name is a
 //! field; operators, loosest first: comparison (`= != <> < <= > >=`), `&`,
 //! `+ -`, `* / %`, unary `- +`, `^`. Field names are resolved to ids when
 //! the formula is compiled, so evaluating never looks at the source again.

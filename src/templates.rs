@@ -1,6 +1,6 @@
-//! 模板 (#603) in the window: 新建 › 从模板新建 (the templates of the top-level folder the new
-//! page goes to, then 打开模板文件夹), and 存为模板 in a page's and a row's menus. A templates
-//! folder is an ordinary folder at the top of a top-level folder, named 模板 / Templates
+//!(#603) in the window:›(the templates of the top-level folder the new
+//! page goes to, then, andin a page's and a row's menus. A templates
+//! folder is an ordinary folder at the top of a top-level folder, named/ Templates
 //! (`fdl_core::template`), so templates are edited, synced and kept as any page is; what
 //! placeholders a template may hold and how a copy fills them is the core's.
 
@@ -28,7 +28,7 @@ impl Workspace {
         }).collect()
     }
 
-    /// 从模板新建's submenu: each template, then 打开模板文件夹.
+    ///'s submenu: each template, then.
     pub(crate) fn template_items(&self, parent: Option<String>, cx: &mut Context<Self>) -> Vec<MenuItem> {
         let list = self.templates_in(parent.as_deref());
         let empty = list.is_empty();
@@ -46,7 +46,7 @@ impl Workspace {
     /// How many rows `template_items` has (the keyboard's).
     pub(crate) fn template_count(&self, parent: Option<&str>) -> usize { self.templates_in(parent).len() + 1 }
 
-    /// The keyboard's pick in 从模板新建's submenu: row `i`.
+    /// The keyboard's pick in's submenu: row `i`.
     pub(crate) fn pick_template(&mut self, i: usize, parent: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         match self.templates_in(parent.as_deref()).get(i) {
             Some((id, _, _)) => { let id = id.clone(); self.new_from_template(&id, parent, window, cx) }
@@ -54,7 +54,7 @@ impl Workspace {
         }
     }
 
-    /// 从模板新建: a copy of template `id` in `parent`, its placeholders filled, opened.
+    ///: a copy of template `id` in `parent`, its placeholders filled, opened.
     pub(crate) fn new_from_template(&mut self, id: &str, parent: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         (self.row_menu, self.create_menu) = (None, None);
         if self.still_loading(cx) { return }
@@ -82,7 +82,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 打开模板文件夹: the templates folder of the top-level folder `parent` is in, made if there is none.
+    ///: the templates folder of the top-level folder `parent` is in, made if there is none.
     pub(crate) fn open_templates_folder(&mut self, parent: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         (self.row_menu, self.create_menu) = (None, None);
         if self.still_loading(cx) { return }
@@ -102,7 +102,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 存为模板: a copy of `id` (a page or a folder) in its top-level folder's templates folder.
+    ///: a copy of `id` (a page or a folder) in its top-level folder's templates folder.
     pub(crate) fn save_as_template(&mut self, id: &str, cx: &mut Context<Self>) {
         self.close_doc_menu(cx);
         self.row_menu = None;

@@ -1,4 +1,4 @@
-//! Emoji data and the state shared by the emoji pickers. Search, 最近 and
+//! Emoji data and the state shared by the emoji pickers. Search,and
 //! random picks all work off the zh names / keywords in `fdl_core::emoji::TSV`.
 
 use serde::{Deserialize, Serialize};
@@ -16,13 +16,13 @@ pub struct Emoji {
     search: String,
 }
 
-/// Picker sections after 最近, in this order (no flags).
+/// Picker sections after, in this order (no flags).
 pub const CATEGORIES: [&str; 7] = ["表情符号", "动物", "食物", "活动", "地点", "物件", "符号"];
 
 /// Emoji per row in the picker.
 pub const PER_LINE: usize = 11;
 
-/// The starting 最近 list, scored `PER_LINE - i` until something is picked.
+/// The startinglist, scored `PER_LINE - i` until something is picked.
 const DEFAULT_FREQUENT: [&str; 15] = [
     "+1",
     "grinning",
@@ -41,7 +41,7 @@ const DEFAULT_FREQUENT: [&str; 15] = [
     "heart",
 ];
 
-/// `ccm_docx_random_pick_emoji_blocklist`: never drawn by 随机.
+/// `ccm_docx_random_pick_emoji_blocklist`: never drawn by.
 const RANDOM_BLOCKLIST: [&str; 43] = [
     "dizzy_face",
     "rage",
@@ -127,10 +127,10 @@ pub fn category(i: usize) -> impl Iterator<Item = &'static Emoji> {
 }
 
 /// The emoji this computer's fonts have no picture of (#687): an older system's font lacks the newer ones, which
-/// came out as boxes. The pickers leave them out. With 表情样式 as it was when they were looked for.
+/// came out as boxes. The pickers leave them out. Withas it was when they were looked for.
 static UNDRAWN: LazyLock<Mutex<(Option<String>, Arc<HashSet<&'static str>>)>> = LazyLock::new(Default::default);
 
-/// Looks for them, once for each 表情样式; before a picker opens.
+/// Looks for them, once for each; before a picker opens.
 pub fn detect(window: &gpui::Window) {
     let style = crate::settings::prefs().emoji_style;
     if UNDRAWN.lock().unwrap().0.as_ref() == Some(&style) { return }
@@ -209,7 +209,7 @@ fn locale_key(id: &str) -> Vec<(u8, char)> {
         .collect()
 }
 
-/// 随机: any emoji outside the blocklist.
+///: any emoji outside the blocklist.
 pub fn random_pick() -> &'static Emoji {
     let d = &*DATA;
     let no = UNDRAWN.lock().unwrap().1.clone();

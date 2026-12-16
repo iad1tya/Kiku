@@ -191,7 +191,7 @@ fn both_changing_much_offline_leaves_a_record_not_a_copy() {
     assert_eq!(a.home.conflicts("k"), 1);
     let recs = conflict::load(&a.home.data, "k", "周报.xml");
     assert!(recs[0].1.reverse && recs[0].1.theirs_device == "PC", "{:?}", recs[0].1);
-    // B picks 都保留: both paragraphs are in the file, B's record goes; A's reversed one, saying its
+    // B picks: both paragraphs are in the file, B's record goes; A's reversed one, saying its
     // paragraph lost, has nothing left to say once A has the file with it, and goes too.
     let (f, c) = conflict::load(&b.home.data, "k", "周报.xml").remove(0);
     let both = conflict::apply(b.files()["周报.xml"].as_bytes(), &c, conflict::Pick::Both).unwrap();
@@ -201,7 +201,7 @@ fn both_changing_much_offline_leaves_a_record_not_a_copy() {
     a.sync().unwrap();
     assert!(a.files()["周报.xml"].contains("two (Mac)") && a.files()["周报.xml"].contains("two (PC)"));
     assert_eq!((a.home.conflicts("k"), b.home.conflicts("k")), (0, 0));
-    // 知道了 (B keeps its own): A's paragraph stays lost, and A is still told.
+    //(B keeps its own): A's paragraph stays lost, and A is still told.
     a.write("周报.xml", &xml(&["one", "2 (Mac)", "3 (Mac)", "4 (Mac)"]));
     b.write("周报.xml", &xml(&["one", "2 (PC)", "3 (PC)", "4 (PC)"]));
     b.age("周报.xml", 600);
@@ -333,7 +333,7 @@ fn two_folders_of_one_name_merged_keep_everything_and_can_be_undone() {
         .into_iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
     assert_eq!(b.files(), want);
     assert_eq!(a.files(), want);
-    // 撤销: the PC's folder as it was, not syncing; what it held after the merge put aside.
+    //: the PC's folder as it was, not syncing; what it held after the merge put aside.
     let aside = temp("aside");
     undo_merge(&b.home, "k", &b.root, &shot, |p| std::fs::rename(p, aside.join("Notes"))).unwrap();
     assert!(b.home.load().link("k").is_none());
@@ -734,7 +734,7 @@ fn connection_links_are_read_every_way_they_come() {
     }
     // Never printed whole in logs.
     assert!(!format!("{want:?}").contains(key));
-    // A server's address alone is told apart from something that isn't a link at all (what's next is said, not 「这不是链接」).
+    // A server's address alone is told apart from something that isn't a link at all (what's next is said, not 「.
     for (s, base) in [("https://quiet-sync.han.workers.dev", "https://quiet-sync.han.workers.dev"), (" quiet-sync.han.workers.dev/ ", "https://quiet-sync.han.workers.dev"), ("https://sync.example.com/pair", "https://sync.example.com"), ("https://sync.example.com/pair#", "https://sync.example.com")] {
         assert_eq!(Connection::address_only(s).as_deref(), Some(base), "{s}");
     }
@@ -1214,7 +1214,7 @@ fn a_dropped_request_ends_a_first_upload_and_the_next_sync_finishes_it() {
 }
 
 /// A first upload cut off halfway, then the person signs out and in again (a self-hosted server's
-/// report, 2026-12-12: 断开、刷新、重新登录): on again goes back to the same cloud folder, not a
+/// report, 2026-12-12:: on again goes back to the same cloud folder, not a
 /// second one, sends only what didn't get there, and another device gets every file.
 #[test]
 fn a_first_upload_cut_off_then_signing_out_and_in_finishes_into_the_same_folder() {
@@ -1318,7 +1318,7 @@ fn a_big_first_upload_keeps_the_bases_merges_need() {
     assert_eq!(a.files()["n07.md"], "# 第 7 篇\n\n第一段，Mac 改的\n\n第二段，PC 改的\n");
 }
 
-/// A service from before 云端空间's lists (2026-12-09, or a self-hosted one not updated): no `types` in its
+/// A service from before's lists (2026-12-09, or a self-hosted one not updated): no `types` in its
 /// space, no route for the lists, and a history/clear that clears everything whatever the body says.
 struct OldService { cleared: std::sync::Mutex<Vec<Option<Vec<u8>>>> }
 
@@ -1350,14 +1350,14 @@ fn an_older_service_is_asked_only_what_it_can_do() {
         assert!(api::unsupported(&api.clear("l", &what).unwrap_err()));
     }
     assert!(old.cleared.lock().unwrap().is_empty());
-    // 清除全部历史版本 is the old request, and goes through
+    //is the old request, and goes through
     api.clear_history("l").unwrap();
     assert_eq!(*old.cleared.lock().unwrap(), vec![None]);
 }
 
 /// Sync turned on while the cloud has a folder of the same name, nobody asked (local::recognize): the same
 /// folder by its marker, joined whatever the files; one that holds mostly the same files, joined; another,
-/// uploaded as `Notes (2)`. 和云端那个分开 (`Some("")`) sends a joined one up again as a new folder.
+/// uploaded as `Notes (2)`.(`Some("")`) sends a joined one up again as a new folder.
 #[test]
 fn a_folder_of_the_same_name_is_recognized_or_uploaded_apart() {
     let cloud = Arc::new(FakeCloud::new());
@@ -1387,7 +1387,7 @@ fn a_folder_of_the_same_name_is_recognized_or_uploaded_apart() {
     assert_ne!(dl, lib);
     let names: Vec<String> = a.api().libraries().unwrap().into_iter().map(|l| l.name).collect();
     assert!(names.contains(&"Notes".to_string()) && names.contains(&"Notes (2)".to_string()), "{names:?}");
-    // 和云端那个分开: off, then up again as a new one; the cloud's stays
+    //: off, then up again as a new one; the cloud's stays
     turn_off(&b.home, "k").unwrap();
     let apart = b.on(Some(""));
     assert!(apart.library != lib && apart.library != dl && !apart.merge);
@@ -1410,7 +1410,7 @@ fn folders_alike_by_most_of_their_files() {
     assert!(alike(&t, &own, &tree(10, 6)));
 }
 
-/// 设置 › 同步 lists a folder here and the cloud's copy of it once (local::pair): the same marker → paired; no
+///›lists a folder here and the cloud's copy of it once (local::pair): the same marker → paired; no
 /// marker but mostly the same files → paired; another folder of the same name → not (shown in both places);
 /// each cloud folder to one folder here at most.
 #[test]
@@ -1537,8 +1537,8 @@ impl Escrow for MapEscrow {
 /// Nothing asked of the person (cloud-e2ee.md §6.1–6.3, user 2026-12-10): with the service at
 /// `default`, the first computer sets the keys up by itself and its new folder is encrypted; a
 /// second device on the same Apple ID gets them from the system's sync (through the escrow key,
-/// which the others then see it came by); a third without it asks, and a tap of 允许 (with the four
-/// digits) on the first lets it in. No device keeps a recovery key; 导出恢复码 makes a new one,
+/// which the others then see it came by); a third without it asks, and a tap of(with the four
+/// digits) on the first lets it in. No device keeps a recovery key;makes a new one,
 /// and the one before stops working.
 #[test]
 fn keys_come_with_nothing_asked() {
@@ -1588,7 +1588,7 @@ fn keys_come_with_nothing_asked() {
     assert_eq!(added, c.id);
     assert_eq!(*aui.0.lock().unwrap(), *cui.0.lock().unwrap(), "both screens showed the same digits");
     c.home.keep_unlocked(uc);
-    // 导出恢复码: a new code each time, the one before refused.
+    //: a new code each time, the one before refused.
     let first = a.home.new_recovery_code(&a.api()).unwrap();
     let second = c.home.new_recovery_code(&c.api()).unwrap();
     assert_ne!(first, second);
@@ -1600,7 +1600,7 @@ fn keys_come_with_nothing_asked() {
     assert_eq!(c.files()["计划.md"], "只给自己看-91ac");
 }
 
-/// The browser's 允许 (`Asking`): stepped, never blocking, the same messages and checks as
+/// The browser's(`Asking`): stepped, never blocking, the same messages and checks as
 /// `request`. Allowed, both screens show the same digits and the keys open the folder; the other
 /// device's `no:` ends it here; a reveal changed on the way doesn't match the commitment, and the
 /// holder shares nothing.
@@ -1886,7 +1886,7 @@ fn keys_without_their_anchor_dont_unlock() {
     a.home.keep(&KeptKeys { device: dk.encode().to_string(), trusted: None }).unwrap();
     let a = Pc { home: Home::at(&a.home.data, AT), ..a };
     assert!(matches!(a.home.unlocked(&a.api()), Err(Error::Locked(m)) if m == LOST));
-    // Let in again (restored from the escrow, where a test before put one, or waiting for 允许), never set up anew or unlocked with the old keys.
+    // Let in again (restored from the escrow, where a test before put one, or waiting for, never set up anew or unlocked with the old keys.
     let k = a.home.ensure_keys(&a.api(), &dev).unwrap();
     assert!(k == Keys::NeedsDevice || k == Keys::Ready, "{k:?}");
     assert!(a.home.device_keys().is_none_or(|n| n.sign_hex() != dk.sign_hex()), "the old keys aren't used");
@@ -1897,7 +1897,7 @@ fn cloud_log_genesis_count(pc: &Pc) -> usize {
     crate::remote::cloud::e2ee::account::KeyService::key_log(&pc.api(), 0).unwrap().iter().filter(|(_, b)| b.contains("genesis")).count()
 }
 
-/// 设置 › 同步's 云同步 switch (12-14): off keeps the session and the links (turned on, it goes on where it
+///›'sswitch (12-14): off keeps the session and the links (turned on, it goes on where it
 /// stopped); signing out or in turns it on again, ready for the next sign-in.
 #[test]
 fn the_sync_switch_keeps_the_session_and_the_links() {

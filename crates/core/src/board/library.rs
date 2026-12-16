@@ -1,4 +1,4 @@
-//! The local library (素材库). Port of Excalidraw `data/library.ts`
+//! The local library. Port of Excalidraw `data/library.ts`
 //! (`mergeLibraryItems`, `isUniqueItem`, `distributeLibraryItemsOnSquareGrid`),
 //! `data/restore.ts` (`restoreLibraryItems`), `data/blob.ts`
 //! (`parseLibraryJSON`), `data/json.ts` (`serializeLibraryAsJSON`, written by

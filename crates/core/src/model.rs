@@ -49,7 +49,7 @@ pub struct Marks {
     /// Inline object (equation, button, mention, ...). Each object is one
     /// U+FFFC in the text.
     pub inline: Option<Inline>,
-    /// 评论: the ids of the threads (`Document::comments`) this text is the
+    ///: the ids of the threads (`Document::comments`) this text is the
     /// anchor of, sorted, no repeats (`<span comment-ids>`).
     pub comments: Vec<String>,
 }
@@ -67,7 +67,7 @@ pub struct Inline {
 pub enum InlineKind {
     /// `<latex>`: its LaTeX source.
     Equation(String),
-    /// `<source>` in a paragraph (文本视图); the card it becomes as a block.
+    /// `<source>` in a paragraph; the card it becomes as a block.
     File(FileBlock),
     Button(InlineButton),
     Reminder(InlineReminder),
@@ -138,7 +138,7 @@ impl Inline {
     }
 }
 
-/// 按钮 (`<button action src background-color>文字</button>`).
+///(`<button action src background-color></button>`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct InlineButton {
     pub text: String,
@@ -184,9 +184,9 @@ impl InlineButton {
     }
 }
 
-/// 日期提醒 (`<time>`); times are unix ms. DocxXML 里没有全天标记
-/// （模型里有 `isWholeDay`）：我们写 `is-whole-day`；没有这个属性、
-/// 且到期时间是本地 23:59 的提醒，也按全天处理。
+///(`<time>`); times are unix ms. DocxXML
+///`isWholeDay`）：`is-whole-day`；
+///23:59
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InlineReminder {
     pub expire: i64,
@@ -196,14 +196,14 @@ pub struct InlineReminder {
 }
 
 impl InlineReminder {
-    /// `LL` and, unless whole-day, `sep` + `LT` ("2026年10月23日，14:00").
+    /// `LL` and, unless whole-day, `sep` + `LT` ("2026102314:00").
     pub fn label(&self, sep: &str) -> String {
         let (y, m, d, h, mi) = crate::time::civil(self.expire.max(0) as u64 / 1000);
         if self.whole_day { format!("{y}年{m}月{d}日") } else { format!("{y}年{m}月{d}日{sep}{h:02}:{mi:02}") }
     }
 }
 
-/// @文档 a mention (`<cite type="doc" doc-id file-type>`).
+/// @a mention (`<cite type="doc" doc-id file-type>`).
 /// The title is kept as its text, for exports and for a document that is
 /// gone; the live title comes from the library.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -444,14 +444,14 @@ impl TableCell {
 pub struct Table {
     pub col_widths: Vec<f32>,
     pub header_rows: usize,
-    /// The first column is a header column (标题列).
+    /// The first column is a header column.
     pub header_col: bool,
-    /// 表注: one free-text line above the table, never numbered.
+    ///: one free-text line above the table, never numbered.
     pub caption: Option<String>,
     /// A full rows × columns grid; slots hidden under a merged cell hold
     /// [`TableCell::covered`] (DocxXML simply omits them).
     pub rows: Vec<Vec<TableCell>>,
-    /// Columns set not to wrap (自动换行 off): their text keeps to one line, cut with an ellipsis.
+    /// Columns set not to wrapoff): their text keeps to one line, cut with an ellipsis.
     /// Empty when every column wraps, else one per column (`repair` keeps it so).
     pub nowrap: Vec<bool>,
 }
@@ -469,7 +469,7 @@ impl Table {
         self.nowrap.get(c) == Some(&true)
     }
 
-    /// Sets 自动换行 for columns `cols`.
+    /// Setsfor columns `cols`.
     pub fn set_nowrap(&mut self, cols: impl IntoIterator<Item = usize>, nowrap: bool) {
         self.nowrap.resize(self.ncols(), false);
         for c in cols { if let Some(x) = self.nowrap.get_mut(c) { *x = nowrap; } }
@@ -801,7 +801,7 @@ pub enum BlockKind {
         bg: Option<ColorName>,
         border: Option<ColorName>,
         text_color: Option<ColorName>,
-        /// Read from Markdown's `> [!tip]+ 标题`: the type as written and its folding sign
+        /// Read from Markdown's `> [!tip]+`: the type as written and its folding sign
         /// (`tip+`), written back so; DocxXML `md-type`. The title is the first paragraph, bold.
         md: Option<String>,
     },
@@ -827,23 +827,23 @@ pub enum BlockKind {
     Grid,
     /// One column of a grid; children hold content.
     Column { ratio: f32 },
-    /// 子页面列表 (`<sub-page-list/>`): lists the document's child pages.
+    ///(`<sub-page-list/>`): lists the document's child pages.
     SubPageList,
-    /// 倒计时 (an add-on block; `<countdown …/>` is ours).
+    ///(an add-on block; `<countdown …/>` is ours).
     Countdown(Countdown),
-    /// 视频或文件 (`<source>`, or `<figure view-type><source/></figure>`).
+    ///(`<source>`, or `<figure view-type><source/></figure>`).
     File(FileBlock),
-    /// 画板 (`<whiteboard type="excalidraw">`): an Excalidraw scene, shared
+    ///(`<whiteboard type="excalidraw">`): an Excalidraw scene, shared
     /// between undo snapshots until it changes.
     Board(std::sync::Arc<crate::whiteboard::Board>),
-    /// 数据表 (`<datatable src=…/>`): a view onto a `.sqlite` file; the data
+    ///(`<datatable src=…/>`): a view onto a `.sqlite` file; the data
     /// lives in the file, the page only says which one.
     DataTable(crate::table::TableRef),
     /// Any element we don't model; kept verbatim for round-tripping.
     Raw { tag: String, xml: String },
 }
 
-/// 设置 › 编辑 › 代码块自动换行: whether a code block made now (typed, inserted, pasted, imported,
+///››: whether a code block made now (typed, inserted, pasted, imported,
 /// read from a Markdown file, which can't say) wraps its long lines. One a document already keeps
 /// says for itself.
 static CODE_WRAP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -861,7 +861,7 @@ thread_local! { static CODE_WRAP_HERE: std::cell::Cell<bool> = const { std::cell
 pub fn code_wrap() -> bool { CODE_WRAP_HERE.with(|c| c.get()) }
 
 impl BlockKind {
-    /// A new code block in `lang`, wrapping as 设置 says (`code_wrap`).
+    /// A new code block in `lang`, wrapping assays (`code_wrap`).
     pub fn code(lang: impl Into<String>) -> BlockKind {
         BlockKind::Code { lang: lang.into(), caption: None, wrap: code_wrap(), show_code: false, raw: false, lines: true }
     }
@@ -896,7 +896,7 @@ impl BlockKind {
         matches!(self, BlockKind::Bullet | BlockKind::Ordered { .. } | BlockKind::Todo { .. })
     }
 
-    /// Blocks the handle menu's 颜色 can give a background (the
+    /// Blocks the handle menu'scan give a background (the
     /// `background_color` block style).
     pub fn takes_bg(&self) -> bool {
         matches!(
@@ -914,11 +914,11 @@ pub struct Countdown {
     pub duration: f64,
     /// Unix ms the countdown started; 0: never set (shows 00:00:00:00).
     pub start: u64,
-    /// 倒计时结束时显示气泡提醒.
+    ///.
     pub notify: bool,
     /// One of `COUNTDOWN_COLORS`.
     pub color: String,
-    /// 选择具体日期 (else 输入倒计时时长).
+    ///(else.
     pub by_date: bool,
     /// The settings dialog's last values: days, hours, minutes, seconds.
     pub dhms: [u32; 4],
@@ -938,14 +938,14 @@ pub struct FileBlock {
     pub view: FileView,
 }
 
-/// 卡片视图 / 预览视图 (文本视图 is an inline `<source>` in a paragraph).
+////is an inline `<source>` in a paragraph).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FileView {
     Card,
     Preview,
 }
 
-/// 红 / 橙 / 黄 / 绿 / 蓝 / 紫 / 灰; orange is the default.
+/////////; orange is the default.
 pub const COUNTDOWN_COLORS: [&str; 7] = ["#F76964", "#FF8800", "#FFC60A", "#62D256", "#4E83FD", "#935AF6", "#BBBFC4"];
 
 impl Default for Countdown {
@@ -988,13 +988,13 @@ pub struct Block {
     /// Collapsed (`folded="true"`): hides children, and for a heading its
     /// section too.
     pub folded: bool,
-    /// 评论 on the whole block, for blocks without text a comment could mark
+    ///on the whole block, for blocks without text a comment could mark
     /// (an image, a code block, a board …): thread ids, sorted (`comment-ids`).
     pub comments: Vec<String>,
 }
 
 impl Block {
-    /// A line of only `[TOC]`, Typora's 目录 (either case): drawn as the page's headings, kept as it is.
+    /// A line of only `[TOC]`, Typora's(either case): drawn as the page's headings, kept as it is.
     pub fn is_toc(&self) -> bool {
         self.kind == BlockKind::Text && self.children.is_empty() && self.text.text.trim().eq_ignore_ascii_case("[toc]") && self.text.runs.iter().all(|r| r.marks == Marks::default())
     }
@@ -1047,20 +1047,20 @@ impl Block {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Document {
     pub title: RichText,
-    /// 文档图标: an emoji shown before the title (file-level, not undone).
+    ///: an emoji shown before the title (file-level, not undone).
     pub icon: Option<String>,
     pub cover: Option<Cover>,
     pub blocks: Vec<Block>,
-    /// 属性: the front matter's YAML, its lines between the `---`s (`props`).
+    ///: the front matter's YAML, its lines between the `---`s (`props`).
     /// None: the page has no say — a Markdown file keeps what it has on disk;
     /// `Some("")`: none.
     pub props: Option<String>,
-    /// 评论: the discussion threads, oldest first (`comments.rs`). Their anchors
+    ///: the discussion threads, oldest first (`comments.rs`). Their anchors
     /// are in the text (`Marks::comments`, `Block::comments`).
     pub comments: Vec<crate::comments::Thread>,
 }
 
-/// 封面: a local image plus `offset_ratio_x/y` (0 = centred).
+///: a local image plus `offset_ratio_x/y` (0 = centred).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Cover {
     pub src: String,
@@ -1081,7 +1081,7 @@ impl Default for Document {
     }
 }
 
-/// An @文档 mention: the document it points at, the block holding it, and
+/// An @mention: the document it points at, the block holding it, and
 /// that block's text as plain runs (`Some(id)`: a mention, shown with the
 /// target's live title).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -1122,7 +1122,7 @@ impl Document {
     }
 
     /// Plain text of the whole document (for search and snippets).
-    /// Its tags: its 属性's `tags`, then the `#标签` in its text (code and
+    /// Its tags: its's `tags`, then the `#` in its text (code and
     /// links aside), each once (`props::tags`, `props::body_tags`).
     pub fn tags(&self) -> Vec<String> {
         let mut out = self.props.as_deref().map(crate::props::tags).unwrap_or_default();
@@ -1238,15 +1238,15 @@ impl Document {
         changed
     }
 
-    /// The 日期提醒 in the document.
+    /// Thein the document.
     pub fn reminders(&self) -> Vec<InlineReminder> {
         let mut out = vec![];
         self.for_each_block(|b| out.extend(b.text.runs.iter().filter_map(|r| r.marks.inline.as_ref().and_then(Inline::reminder)).copied()));
         out
     }
 
-    /// Its @文档 mentions, one per (target, block): the block's position in
-    /// `for_each_block` order and its text, for 反向引用.
+    /// Its @mentions, one per (target, block): the block's position in
+    /// `for_each_block` order and its text, for.
     pub fn doc_links(&self) -> Vec<DocLink> {
         let mut out: Vec<DocLink> = vec![];
         let mut ord = 0;
@@ -1351,7 +1351,7 @@ mod tests {
         assert_eq!(t.widths_in(700.), vec![100., 160., 100.], "a sized table keeps its widths");
     }
 
-    /// 自动换行 follows its column through inserts, deletes and moves, and an all-wrapping table keeps none.
+    ///follows its column through inserts, deletes and moves, and an all-wrapping table keeps none.
     #[test]
     fn nowrap_follows_its_column() {
         let mut t = grid(2, 3);

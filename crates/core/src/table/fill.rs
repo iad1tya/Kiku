@@ -1,7 +1,7 @@
-//! 填充柄 (#599): the selection's corner dragged down or up over more rows. Each column goes on
-//! from what it holds, as Excel, WPS and 飞书's sheets do: numbers by their step (one number by
+//!(#599): the selection's corner dragged down or up over more rows. Each column goes on
+//! from what it holds, as Excel, WPS and's sheets do: numbers by their step (one number by
 //! 1), dates by theirs (one date by a day; the same day of evenly spaced months by months), text
-//! ending in a number by that number (第1章 → 第2章, keeping 001's width), weekdays and months by
+//! ending in a number by that number1→2, keeping 001's width), weekdays and months by
 //! their names; anything else, and every column with `Fill::Copy`, is repeated as it is.
 
 use super::model::*;
@@ -100,7 +100,7 @@ fn month_len(y: i64, m: u32) -> u32 {
     match m { 2 => if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 { 29 } else { 28 }, 4 | 6 | 9 | 11 => 30, _ => 31 }
 }
 
-/// Names of one list (周一, 二月 …), each the next after the one before: on round the list.
+/// Names of one list,, each the next after the one before: on round the list.
 fn names(ts: &[&str], n: usize, up: bool) -> Option<Vec<String>> {
     LISTS.iter().find_map(|list| {
         let at: Vec<usize> = ts.iter().map(|t| list.iter().position(|x| x == &t.trim())).collect::<Option<_>>()?;
@@ -112,8 +112,8 @@ fn names(ts: &[&str], n: usize, up: bool) -> Option<Vec<String>> {
     })
 }
 
-/// Text with a number in it, the same around it each time (第1章, A-007): the last number goes on by
-/// its step (1 for one cell; 往上 down by 1), kept as wide as it was written (007 → 008).
+/// Text with a number in it, the same around it each time1, A-007): the last number goes on by
+/// its step (1 for one cell;down by 1), kept as wide as it was written (007 → 008).
 fn numbered(ts: &[&str], n: usize, up: bool) -> Option<Vec<String>> {
     let parts: Vec<(&str, &str, &str)> = ts.iter().map(|t| split_number(t)).collect::<Option<_>>()?;
     let (pre, _, post) = parts[0];

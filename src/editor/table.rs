@@ -1,4 +1,4 @@
-//! 表格 (table blocks) on screen: the row and column bars with their insert
+//!(table blocks) on screen: the row and column bars with their insert
 //! pins, column resizing and moving lines. The operations themselves are
 //! `table_ops.rs`.
 
@@ -39,7 +39,7 @@ pub struct TableUi {
     /// Lines being moved, as carried with the pointer (worked out as it moves: the bars' places
     /// are cleared before the table is drawn).
     pub lift: Option<Lift>,
-    /// A table whose empty 表注 was asked for (表格菜单 › 添加标题), and whether its field has had the
+    /// A table whose emptywas asked for›, and whether its field has had the
     /// caret yet: the line shows till the caret has been in it and left (render.rs).
     pub caption_open: Option<(BlockId, bool)>,
     /// The pointer is on the toolbar's delete button: what would go turns red.
@@ -82,19 +82,19 @@ pub enum Drag {
     /// once the pointer is more than 2px from `from`; a press that never
     /// moves selects just `line`.
     Move { table: BlockId, cols: bool, line: usize, a: usize, b: usize, from: Point<Pixels>, at: Point<Pixels>, started: bool, drop: Option<TableDrop> },
-    /// 填充柄 (#599): the selected range's corner dragged; `to` the slot the cells would carry on to
+    ///(#599): the selected range's corner dragged; `to` the slot the cells would carry on to
     /// (down or up first, else right or left; None while the pointer is still over the range).
     Fill { table: BlockId, to: Option<(usize, usize)> },
 }
 
-/// The last 填充柄 drop, while nothing has changed since: its options button fills the same cells the other way.
+/// The lastdrop, while nothing has changed since: its options button fills the same cells the other way.
 #[derive(Clone, Copy)]
 pub struct Filled {
     pub before: CellSel,
     pub to: (usize, usize),
     pub mode: fdl_core::table::fill::Fill,
     pub generation: u64,
-    /// Its menu (复制单元格 / 填充序列) is open.
+    /// Its menu/ is open.
     pub menu: bool,
 }
 
@@ -248,7 +248,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// Mouse down on a line's grip (shown on its bar segment while hovered, as the 数据表's row
+    /// Mouse down on a line's grip (shown on its bar segment while hovered, as the's row
     /// handle and Feishu's): that line (or the selected lines it is one of) is picked up at once to
     /// move; a press that never moves just selects it.
     fn grip_down(&mut self, table: BlockId, cols: bool, i: usize, p: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
@@ -318,7 +318,7 @@ impl Editor {
         }
     }
 
-    /// Where a 填充柄 drag over `p` would fill to: the axis the pointer has gone further out along
+    /// Where adrag over `p` would fill to: the axis the pointer has gone further out along
     /// (rows first on a tie), the far edge of the range kept on the other.
     fn fill_target(&self, table: BlockId, p: Point<Pixels>) -> Option<(usize, usize)> {
         let (_, g) = self.core.cell_range().filter(|(t, _)| *t == table)?;
@@ -329,7 +329,7 @@ impl Editor {
         Some(if dr >= dc { (r, g.right) } else { (g.bottom, c) })
     }
 
-    /// The cells a 填充柄 drag to `to` would write, beside the range `g`.
+    /// The cells adrag to `to` would write, beside the range `g`.
     pub(super) fn fill_region(g: CellRange, to: (usize, usize)) -> Option<CellRange> {
         let (r, c) = to;
         Some(if r > g.bottom { CellRange { top: g.bottom + 1, bottom: r, ..g } } else if r < g.top { CellRange { top: r, bottom: g.top - 1, ..g } }
@@ -520,7 +520,7 @@ impl Editor {
     }
 }
 
-/// 填充柄: the small square on the selected cells' bottom right corner (the crosshair over it),
+///: the small square on the selected cells' bottom right corner (the crosshair over it),
 /// over the cells round it; after a drop, its options button beside it and, open, its menu.
 fn fill_knob(table: BlockId, filled: Option<Filled>, cx: &mut Context<Editor>) -> AnyElement {
     use fdl_core::table::fill::Fill;
@@ -670,13 +670,13 @@ impl R<'_> {
             Some(Drag::Move { table, cols, started: true, drop, .. }) if *table == id => Some((*cols, *drop)),
             _ => None,
         };
-        // 填充柄: the cells a drag of the range's corner would fill, framed dashed round them all
+        //: the cells a drag of the range's corner would fill, framed dashed round them all
         let filling = match (&ed.tables.drag, range) { (Some(Drag::Fill { table, to: Some(to) }), Some(g)) if *table == id => Editor::fill_region(g, *to), _ => None };
         let corner = range.filter(|_| !ed.read_only && self.focused && !danger && moving.is_none() && sel.is_some_and(|s| s.kind == CellSelKind::Range))
             .filter(|_| ed.tables.drag.as_ref().is_none_or(|d| matches!(d, Drag::Fill { .. })))
             .map(|g| (g.bottom, g.right));
         // Only cells selected as cells have it (one cell too: Esc in a cell, #705): never the cell the
-        // caret types in, which read as a stray blue dot (user report 2026-12-14, as 飞书). The 数据表
+        // caret types in, which read as a stray blue dot (user report 2026-12-14, as. The
         // keeps its own on the selected cell.
         let filled = ed.tables.filled.filter(|f| f.before.table == id && f.generation == ed.core.generation && ed.tables.drag.is_none());
         let caret_in = !ed.core.in_block_mode() && ed.core.cell_of(ed.core.sel.head.block).is_some_and(|c| c.0 == id);
@@ -734,7 +734,7 @@ impl R<'_> {
             grid = grid.child(canvas(move |b, _, _| st.grid.set(b), |_, _, _, _| {}).absolute().top_0().left_0().size_full());
         }
 
-        // Lines being moved ride the pointer over the rest (as the 数据表's rows and columns do): drawn
+        // Lines being moved ride the pointer over the rest (as the's rows and columns do): drawn
         // last, carried along the table, opaque (the pinned header row's would show through), with a shadow under them.
         let lift = ed.tables.lift.filter(|l| l.table == id && ed.tables.drag.is_some());
         let (mut lifted, mut head_lifted): (Vec<AnyElement>, Vec<AnyElement>) = (vec![], vec![]);
@@ -751,7 +751,7 @@ impl R<'_> {
                 cell.bg.as_ref().and_then(|x| theme::block_bg(&x.0)).or(header.then(Theme::table_header))
             };
             let table_r = theme::style().num("table.radius");
-            // 自动换行 off and not being typed in: the whole text on hover once the ellipsis cut it
+            //off and not being typed in: the whole text on hover once the ellipsis cut it
             let nowrap = cs == 1 && t.nowrap(c) && !(caret_in && ed.core.cell_of(ed.core.sel.head.block).is_some_and(|x| x.1 == r && x.2 == c));
             let cut_tip = nowrap.then(|| {
                 fn walk(bs: &[Block], ids: &mut Vec<BlockId>, text: &mut Vec<String>) { for b in bs { ids.push(b.id); if !b.text.is_empty() { text.push(b.text.text.replace('\n', " ")); } walk(&b.children, ids, text); } }
@@ -792,7 +792,7 @@ impl R<'_> {
                     .when_some(bg, |d, c| d.bg(c))
                     .when(selected && moving.is_some() && carried.is_none(), |d| d.opacity(0.8))
                     .when_some(carried, |d, (cols, off)| d.map(|d| if cols { d.left(off) } else { d.top(off) }).bg(bg.unwrap_or_else(Theme::bg_body)))
-                    // 自动换行 off: one row a line, cut with an ellipsis; the cell being typed in wraps, so all of it can be edited
+                    //off: one row a line, cut with an ellipsis; the cell being typed in wraps, so all of it can be edited
                     .child(self.blocks(&cell.blocks, Env { width: w - if crate::settings::feishu() { 17. } else { 21. }, nowrap, ..env }, cx))
                     .when(selected && !danger, |d| d.child(div().absolute().inset_0().bg(Theme::selection())))
                     .when_some(filling.filter(|g| g.contains(r, c)), |d, g| d.child(div().absolute().inset_0().border_dashed().border_color(Theme::primary())
@@ -844,7 +844,7 @@ impl R<'_> {
             }
         };
         // Only where the pointer is: a round "+" centred at (cx, cy) of its zone, growing from its centre
-        // (scale 0 → 1, 0.15s), as 飞书's table does. Nothing marks the other insert points.
+        // (scale 0 → 1, 0.15s), as's table does. Nothing marks the other insert points.
         let plus = |cx0: f32, cy0: f32, k: u64| {
             const D: f32 = 16.;
             div().absolute().rounded_full().bg(Theme::primary_500()).flex().items_center().justify_center()
@@ -1087,11 +1087,11 @@ impl R<'_> {
             }
         });
         let (scroll, bar) = ed.tables.hscroll.borrow_mut().entry(id).or_insert_with(|| (ScrollHandle::new(), Default::default())).clone();
-        // 表注: one centred line above the table, as wide as the grid, like an
+        //: one centred line above the table, as wide as the grid, like an
         // image description under its image. Inline formulas render unless the
         // field is being typed in. An empty one takes no room: clicking into the
-        // table or picking its rows moves nothing (as 飞书, Notion and Google Docs,
-        // user report 2026-12-14); 表格菜单 › 添加标题 opens it, and it stays
+        // table or picking its rows moves nothing (as, Notion and Google Docs,
+        // user report 2026-12-14);›opens it, and it stays
         // while its field has the caret.
         let caption_text = t.caption.as_deref().unwrap_or_default();
         let caption_active = !ed.read_only && (ed.caption_is_editing(id) || ed.tables.caption_open.is_some_and(|(o, _)| o == id));

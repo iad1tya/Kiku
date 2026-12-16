@@ -1,4 +1,4 @@
-//! Where each card of a 瀑布流 goes: every card at its column's width and its own shape, put
+//! Where each card of agoes: every card at its column's width and its own shape, put
 //! under the column that ends highest so far, in order; so the columns end about level and the
 //! order still reads left to right, top to bottom.
 
@@ -17,7 +17,7 @@ pub(crate) struct Layout {
 }
 
 /// As many columns as fit at least `target` wide in `width`, `gap` between columns and between
-/// cards: as the 宫格 counts them, so a column only widens from `target` until one more fits,
+/// cards: as thecounts them, so a column only widens from `target` until one more fits,
 /// never shrinks below it.
 pub(crate) fn columns(width: f32, target: f32, gap: f32) -> (usize, f32) {
     let cols = (((width + gap) / (target + gap)).floor() as usize).max(1);
@@ -25,7 +25,7 @@ pub(crate) fn columns(width: f32, target: f32, gap: f32) -> (usize, f32) {
 }
 
 /// `ratios`: each card's width / height.
-/// As many columns as fit at least `target` wide, stretched to fill the width, as 宫格's cards do.
+/// As many columns as fit at least `target` wide, stretched to fill the width, as's cards do.
 pub(crate) fn layout(ratios: &[f32], width: f32, target: f32, gap: f32) -> Layout {
     let (cols, col_w) = columns(width, target, gap);
     let col_w = col_w.floor();

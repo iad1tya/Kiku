@@ -1,4 +1,4 @@
-//! What `quiet log / show / diff / blame / revert / restore --at` and the 版本历史
+//! What `quiet log / show / diff / blame / revert / restore --at` and the
 //! drawer do with a folder's history (docs/design/history-and-sync.md §4), in one
 //! place: over any [`Past`] (the cloud's history now, the folder's own objects
 //! with §5). The callers parse, print, sync; nothing here prints.
@@ -41,7 +41,7 @@ pub fn with_ext(root: &Path, rel: &str) -> String {
     EXTS.iter().map(|e| format!("{rel}.{e}")).find(|r| root.join(r).exists()).unwrap_or_else(|| rel.to_string())
 }
 
-/// A time: `2h`, `30m`, `3d`, `1w` ago, `yesterday`/`昨天`, `15:00` today, or a date (`2026-12-08 15:00`). Milliseconds.
+/// A time: `2h`, `30m`, `3d`, `1w` ago, `yesterday`/``, `15:00` today, or a date (`2026-12-08 15:00`). Milliseconds.
 pub fn when(s: &str) -> Option<u64> {
     let now = crate::time::now_ms();
     let s = s.trim();
@@ -67,7 +67,7 @@ pub fn who_of(c: &Commit, path: &str) -> String { named(c, |ps| ps.iter().any(|p
 fn named(c: &Commit, mine: impl Fn(&[String]) -> bool) -> String {
     let mut w: Vec<String> = crate::writers::parse(&c.message).into_iter().filter(|l| mine(&l.2)).map(|l| l.0).collect();
     w.dedup();
-    // the person the device's saves were by (你的资料): for 你, or for the device alone
+    // the person the device's saves were by: for, or for the device alone
     if let Some(p) = crate::writers::person(&c.message) {
         if w.is_empty() { w.push(p.to_string()) } else { for x in w.iter_mut().filter(|x| *x == crate::writers::YOU) { *x = p.to_string() } }
         w.dedup();
@@ -292,7 +292,7 @@ mod tests {
 
     fn page(blocks: &[&str]) -> String { crate::docxml::serialize(&crate::model::Document { blocks: blocks.iter().map(|t| crate::model::Block::text(t)).collect(), ..Default::default() }) }
 
-    /// 你的资料's name on a commit (`Quiet-Person:`): it names the device's saves, and stands for 你 beside an agent.
+    ///'s name on a commit (`Quiet-Person:`): it names the device's saves, and stands forbeside an agent.
     #[test]
     fn a_person_names_their_saves() {
         let c = |m: &str| Commit { id: "a".into(), time_ms: 1, author: String::new(), device: "d".into(), device_name: "Mac".into(), message: m.into() };

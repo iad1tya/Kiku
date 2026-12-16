@@ -1,4 +1,4 @@
-//! 评论 from the CLI (docs/design/comments.md 6): list a page's or a folder's
+//!from the CLI (docs/design/comments.md 6): list a page's or a folder's
 //! threads, start one on a block or a phrase in it (or the whole page), reply,
 //! edit a reply, solve, reopen, delete. Each goes through `editor::Core`, as
 //! the app's buttons do; a Markdown page's go to its sidecar at commit.

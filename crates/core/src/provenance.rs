@@ -56,7 +56,7 @@ impl Actor {
         Actor::new(kind, name)
     }
 
-    /// Who wrote, as the bar of a merged change names them: the agent's name, 「命令行」
+    /// Who wrote, as the bar of a merged change names them: the agent's name, 「
     /// when the CLI runs on its own (the app words these in the interface's language).
     pub fn writer_name(&self) -> String {
         match self.kind {

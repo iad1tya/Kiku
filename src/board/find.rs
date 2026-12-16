@@ -9,9 +9,9 @@
 //!   names; the focus goes to the first match in view, and a match that
 //!   isn't wholly in view (or is too small to read) is brought into it.
 //! - ↓ / ↩ the next match, ↑ / ⇧↩ the one before (⇧↩ is ours), around the
-//!   ends; a click on a row focuses it. The count reads "2 / 5 个结果".
+//!   ends; a click on a row focuses it. The count reads "2 / 5".
 //!   Esc (in the field or on the canvas) closes it; so does its ✕.
-//! - The results: 画框 then 文本, each row a few words around the match, the
+//! - The results:then, each row a few words around the match, the
 //!   query in bold. The scene changing while it is open searches again.
 //! - The window's library search, opening a board for a hit in its text,
 //!   opens this with the query and the first match focused (`find_on_open`).
@@ -207,7 +207,7 @@ fn preview(m: &SearchMatch, qlen: usize) -> (String, std::ops::Range<usize>) {
 }
 
 /// The panel on the right: the title and ✕, the field, the count and its
-/// arrows (or 无匹配项), the results.
+/// arrows (or, the results.
 pub(crate) fn panel(me: &BoardView, window: &mut Window, cx: &mut Context<BoardView>) -> Option<AnyElement> {
     let s = me.search.as_ref()?;
     let g = design::geo();

@@ -1,4 +1,4 @@
-//! 设置 › 通用 › 你的资料: the picture and the name (`profile`), and the dialog a picked picture
+//!››: the picture and the name (`profile`), and the dialog a picked picture
 //! is cut round in — dragged to place, zoomed by the slider or the wheel, the circle what is kept.
 
 use crate::app::Workspace;
@@ -35,7 +35,7 @@ impl AvatarCrop {
 }
 
 impl Workspace {
-    /// 你的资料's card: 头像 (picked and cut here, or the account's, or the initial) and 昵称.
+    ///'s card:(picked and cut here, or the account's, or the initial) and.
     pub(crate) fn profile_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let name = crate::profile::name();
         let own = crate::profile::own_picture();
@@ -95,7 +95,7 @@ impl Workspace {
         ]
     }
 
-    /// 选择图片…: a picture from this computer, then the dialog to cut it round.
+    ///: a picture from this computer, then the dialog to cut it round.
     pub(crate) fn pick_avatar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         #[cfg(not(target_family = "wasm"))]
         {

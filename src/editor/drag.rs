@@ -361,7 +361,7 @@ impl Editor {
         let size = union.map_or(size(px(0.), px(0.)), |b| b.size);
         // The card starts as the blocks' slot: where they are, PAD wider.
         let card = union.map_or(at, |b| point(b.left() - px(PAD), b.top()));
-        // The card carries the full handle: a narrow one's grip (分栏) is its right end.
+        // The card carries the full handle: a narrow one's grip is its right end.
         let handle = self.handle_rect(id, false).map_or(point(px(-48. - PAD), px(0.)), |h| point(h.right() - px(42.), h.top()) - card);
         let run = self.run_of(&ids);
         // The margin that goes with them: below them (above the block

@@ -77,10 +77,10 @@ pub(super) enum Reveal {
     Keep(BlockId, f32, f32),
 }
 
-/// How long 放大 / 缩小 takes to reach its size.
+/// How long/takes to reach its size.
 const ZOOM_SECS: f32 = 0.16;
 
-/// 放大 / 缩小 on its way: the body size glides `from` → `to` (pt), easing out, `now` being
+////on its way: the body size glides `from` → `to` (pt), easing out, `now` being
 /// what the last frame drew, and the line being read held where it was each frame.
 #[derive(Clone, Copy)]
 pub(crate) struct ZoomAnim {
@@ -176,15 +176,15 @@ pub(super) struct Env {
     pub quote: bool,
     /// Width of the text column this subtree lays out in (0 in table cells).
     pub width: f32,
-    /// In a table column whose 自动换行 is off (and not being typed in): each line kept to one row,
+    /// In a table column whoseis off (and not being typed in): each line kept to one row,
     /// cut with an ellipsis.
     pub nowrap: bool,
 }
 
 const TEXT_PLACEHOLDER: &str = "输入“/”快速插入内容";
-/// 打字机模式 holds the caret's line this far down the page (0.5: the middle).
+///holds the caret's line this far down the page (0.5: the middle).
 pub(super) const TYPEWRITER_LINE: f32 = 0.5;
-/// 段落聚焦: the other paragraphs' opacity, and how long a change of paragraph eases (s).
+///: the other paragraphs' opacity, and how long a change of paragraph eases (s).
 const FOCUS_DIM: f32 = 0.3;
 const FOCUS_FADE: f32 = 0.15;
 
@@ -381,7 +381,7 @@ impl R<'_> {
                 col = col.child(self.ed.slot_el());
             }
             // Nested rows are drawn here rather than by `render_item`, so the
-            // 版本历史 tint has to be applied on this wrapper.
+            //tint has to be applied on this wrapper.
             let el = div()
                 .mt(px(gap))
                 .when_some(self.ed.mark_fill(list[i].id), |d, fill| d.rounded(px(3.)).bg(fill))
@@ -808,7 +808,7 @@ impl R<'_> {
         let g = SharedString::from(format!("code-{}", id.0));
         let st = theme::style();
         let (code_size, code_line, radius) = (theme::doc_len(st.num("pre.size")), theme::doc_len(st.num("pre.line")), st.num("pre.radius"));
-        // 显示行号 off on this block: no gutter, the code at the plain padding.
+        //off on this block: no gutter, the code at the plain padding.
         let gutter_w = if st.flag("pre.numbers") && code_lines(b) { GUTTER_W } else { 0. };
         // SF Mono 13 on a 20pt line.
         let spec = TextSpec {
@@ -1127,7 +1127,7 @@ impl R<'_> {
 /// Code blocks: SF Mono 13 / 20, a 36pt line-number gutter.
 const GUTTER_W: f32 = 36.;
 
-/// A code block's 显示行号 (on unless turned off in its menu).
+/// A code block's(on unless turned off in its menu).
 fn code_lines(b: &Block) -> bool {
     !matches!(b.kind, BlockKind::Code { lines: false, .. })
 }
@@ -1156,7 +1156,7 @@ impl R<'_> {
             }
         };
         let below = below || code_too;
-        // 放大查看 (#614): the viewer the images open in, to zoom and pan; in the
+        //(#614): the viewer the images open in, to zoom and pan; in the
         // diagram's top right on hover, as a picture's toolbar shows.
         let g = SharedString::from(format!("code-{}", id.0));
         let expand = shown.clone().map(|d| {
@@ -1225,7 +1225,7 @@ impl R<'_> {
 }
 
 impl Editor {
-    /// 隐藏图表 / 显示图表 on a Mermaid block: a saved property, like 自动换行.
+    ////on a Mermaid block: a saved property, like.
     fn toggle_diagram(&mut self, id: BlockId, window: &mut Window, cx: &mut Context<Self>) {
         self.core.checkpoint(core::EditKind::Other);
         if let Some(b) = self.core.block_mut(id)
@@ -1264,7 +1264,7 @@ impl Editor {
         (self.info, crate::settings::doc_info()).hash(&mut h);
         (crate::settings::title_mode(), self.title_hidden()).hash(&mut h);
         let mut keys = vec![h.finish()];
-        // The space below the last block changes with 打字机模式 and the page's height.
+        // The space below the last block changes withand the page's height.
         let links = self.links_key() ^ (self.below_h.to_bits() as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ self.page_comments_key().rotate_left(17);
         // Rows whose look depends on editor state, not the document.
         let mut nonces = self.grid_overrides();
@@ -1332,7 +1332,7 @@ impl Editor {
                 });
             }
         }
-        // 阅读位置: the document reopens where it was left. Applied here, after
+        //: the document reopens where it was left. Applied here, after
         // the rows are known, because the item count is what `scroll_to` clamps
         // against.
         if let Some((ix, y)) = self.restore_top.take()
@@ -1344,7 +1344,7 @@ impl Editor {
         self.item_keys = keys;
     }
 
-    /// 外观 › 标题 隐藏 (#558) leaves the title out while it has text and the caret is elsewhere.
+    ///›(#558) leaves the title out while it has text and the caret is elsewhere.
     pub(super) fn title_hidden(&self) -> bool {
         crate::settings::title_mode() == 2 && !self.core.doc.title.is_empty() && self.core.sel.head.block != TITLE
     }
@@ -1401,7 +1401,7 @@ impl Editor {
                 if tf != theme::body_font() { spec.font = Some(tf); }
                 cover = self.cover_el(window, cx);
                 let bars = self.cloud_bars_el(None, false, cx);
-                // 外观 › 标题 隐藏 (#558): the page keeps its top margin and the icon; the title comes back with the caret.
+                //›(#558): the page keeps its top margin and the icon; the title comes back with the caret.
                 if self.title_hidden() {
                     div().relative().group("doc-header").children(bars.map(|b| div().pt(px(16.)).child(b))).pt(px(if crate::theme::compact(f32::from(window.viewport_size().width)) { 20. } else if crate::settings::feishu() { 48. } else { 52. }))
                         .children(self.header_entries(window, cx)).children(self.doc_icon_el(cx).map(|ic| div().pb(px(8.)).child(ic)))
@@ -1461,7 +1461,7 @@ impl Editor {
                 let Some(b) = list.get(bi) else { return div().into_any_element() };
                 let depth = outer.len();
                 let (ltr_d, rtl_d) = indents[depth];
-                // 版本历史 显示改动: this block is new or was rewritten here.
+                //: this block is new or was rewritten here.
                 if let Some(fill) = self.mark_fill(b.id) { bgs.push((depth, fill)) }
                 r.flat = flattens(b).then_some(b.id);
                 let ends = |d: usize| !matches!(self.items.get(ix + 1), Some(Item::Block { path: next, .. }) if next.starts_with(&path[..=d]));
@@ -1532,15 +1532,15 @@ impl Editor {
         }
     }
 
-    /// 打字机模式 applies: the caret is a caret in an editable page, not a
+    ///applies: the caret is a caret in an editable page, not a
     /// selection, a word the input method is composing, or a mouse drag.
     pub(super) fn typewriter_on(&self) -> bool {
         crate::settings::typewriter() && !self.read_only && self.marked.is_none() && !self.dragging
             && self.core.block_sel.is_none() && self.core.sel.is_collapsed()
     }
 
-    /// 放大 / 缩小 from `pt` to `next`: the text glides there (`tick_zoom`) and the line being
-    /// read stays where it is. A caret on the page keeps its height (in 打字机模式 the middle);
+    ////from `pt` to `next`: the text glides there (`tick_zoom`) and the line being
+    /// read stays where it is. A caret on the page keeps its height (inthe middle);
     /// otherwise the line in the page's middle does. A step taken while one glides goes on from
     /// where that one is, holding the same line.
     pub fn start_zoom(&mut self, pt: f32, next: f32) {
@@ -1585,7 +1585,7 @@ impl Editor {
         (h > 0.).then(|| (ix, (y - top) / h, y))
     }
 
-    /// A frame of 放大 / 缩小: the size this frame draws at, the top row scaled with it before the
+    /// A frame of/: the size this frame draws at, the top row scaled with it before the
     /// rows are laid out and the held line put back exactly once they are (`apply_reveal`).
     fn tick_zoom(&mut self, window: &mut Window) {
         let Some(mut a) = self.zoom_anim else { return };
@@ -1605,15 +1605,15 @@ impl Editor {
         a.now = pt;
         if let Some(r) = a.hold {
             self.reveal = Some((r, 0));
-            // 打字机模式: on the middle at once, not a glide.
+            //: on the middle at once, not a glide.
             self.tw_snap = matches!(r, Reveal::Caret);
         }
         self.zoom_anim = (t < 1.).then_some(a);
         window.request_animation_frame();
     }
 
-    /// 放大 / 缩小's percentage in the note's corner.
-    /// A pinch over the note, as `amount` steps of 放大 (up) or 缩小: whole steps go to the window's ZoomInText / ZoomOutText, as ⌘+ and ⌘− do; a part
+    ////'s percentage in the note's corner.
+    /// A pinch over the note, as `amount` steps of(up) or: whole steps go to the window's ZoomInText / ZoomOutText, as ⌘+ and ⌘− do; a part
     /// waits for the rest of the gesture, and turning back starts afresh (group report).
     pub(super) fn zoom_gesture(&mut self, amount: f32, window: &mut Window, cx: &mut App) {
         if amount == 0. { return }
@@ -1652,7 +1652,7 @@ impl Editor {
         format!("unit {unit} off {} x {:.1} y {:.1} goal {:?} next {next:?}", h.offset, at.0, at.1, self.goal_x.map(f32::from))
     }
 
-    /// 段落聚焦: the rows that stay clear, first to last (the title is row 0):
+    ///: the rows that stay clear, first to last (the title is row 0):
     /// the caret's, or every one the selection spans. `None` dims nothing.
     fn lit_rows(&self) -> Option<(usize, usize)> {
         if !crate::settings::paragraph_focus() || self.read_only { return None }
@@ -1664,8 +1664,8 @@ impl Editor {
         Some((a.min(b), a.max(b)))
     }
 
-    /// 段落聚焦's opacity for row `ix`, easing over `FOCUS_FADE` from the rows
-    /// lit before (丰富 motion; 克制 switches at once).
+    ///'s opacity for row `ix`, easing over `FOCUS_FADE` from the rows
+    /// lit beforemotion;switches at once).
     fn item_opacity(&self, ix: usize) -> f32 {
         let Some(now) = self.lit else { return 1. };
         let at = |r: (usize, usize)| if (r.0..=r.1).contains(&ix) { 1. } else { FOCUS_DIM };
@@ -1679,7 +1679,7 @@ impl Editor {
         }
     }
 
-    /// Follows the selection to the rows 段落聚焦 keeps clear (before the list
+    /// Follows the selection to the rowskeeps clear (before the list
     /// draws). Turning it on or off eases too: off is every row lit.
     fn sync_lit(&mut self, window: &mut Window) {
         const ALL: (usize, usize) = (0, usize::MAX);
@@ -1695,7 +1695,7 @@ impl Editor {
         if self.lit == Some(ALL) { self.lit = None }
     }
 
-    /// The space below the last block: 200px, or with 打字机模式 half the page,
+    /// The space below the last block: 200px, or withhalf the page,
     /// so the last line can come up to the middle too; more where the comment
     /// cards reach further down (`CommentUi::room`). Read before the list
     /// draws (its state is borrowed while it does) and kept in `below_h`.
@@ -1762,7 +1762,7 @@ impl Editor {
             return;
         };
         let margin = px(40.);
-        // 打字机模式: a caret (not a selection, nor a word being composed) keeps
+        //: a caret (not a selection, nor a word being composed) keeps
         // its line in the middle; a line taller than the page reveals as usual.
         let tw = matches!(req, Reveal::Caret) && self.typewriter_on() && t.size.height <= view.size.height - margin * 2.;
         let d = match req {
@@ -1778,7 +1778,7 @@ impl Editor {
             Reveal::At(y) => t.top() - (view.top() + px(y)),
             Reveal::Keep(_, share, y) => t.top() + t.size.height * share - (view.top() + px(y)),
             // The find box covers the top right of the page.
-            // 打字机模式 brings a find hit to the middle too, where the caret will write.
+            //brings a find hit to the middle too, where the caret will write.
             Reveal::Find(_) if crate::settings::typewriter() && !self.read_only => t.center().y - (view.top() + view.size.height * TYPEWRITER_LINE),
             Reveal::Find(_) if t.top() >= view.top() + px(250.) && t.bottom() <= view.bottom() - margin => px(0.),
             Reveal::Find(_) => t.top() - (view.top() + view.size.height / 2.),
@@ -1791,13 +1791,13 @@ impl Editor {
         let held = tw && still >= 3;
         // The caret's line is (or is on its way to) the middle: a resize keeps it there.
         if matches!(req, Reveal::Caret) { self.tw_centred = tw; }
-        // A window resize, the sidebar or 专注模式 reflowed the page: no glide.
+        // A window resize, the sidebar orreflowed the page: no glide.
         let snap = std::mem::take(&mut self.tw_snap);
         if d == px(0.) || held {
             self.glide = None;
         } else {
-            // 丰富 glides there (the rest of the way shrinks by e^(−t/60ms),
-            // re-aimed each frame as the text moves); 克制 jumps, and so does a
+            //glides there (the rest of the way shrinks by e^(−t/60ms),
+            // re-aimed each frame as the text moves);jumps, and so does a
             // jump of more than a page (a big paste, undo far away).
             let step = match tw && crate::settings::motion_high() && !snap && d.abs() <= view.size.height {
                 true => {
@@ -1842,7 +1842,7 @@ impl Editor {
         let origin0 = self.content_origin.get();
         let zoom_badge = self.zoom_badge_el(window);
         let place = self.place_el(cx);
-        // 框选's box: the blocks' selected fill, edged.
+        //'s box: the blocks' selected fill, edged.
         let marquee = self.marquee_box().map(|b| {
             let o = self.rel(b.origin);
             div().absolute().left(o.x).top(o.y).w(b.size.width).h(b.size.height).rounded(px(2.)).bg(Theme::block_selected().opacity(0.5)).border_1().border_color(Theme::block_selected())
@@ -1853,7 +1853,7 @@ impl Editor {
         if std::mem::take(&mut self.autoscroll) && self.reveal.is_none() {
             self.reveal = Some((Reveal::Caret, 0));
         }
-        // 打字机模式: a page resized (the window, the sidebar, 专注模式) under a
+        //: a page resized (the window, the sidebar, under a
         // centred caret keeps its line in the middle, at once.
         let size = window.viewport_size();
         if self.tw_size.replace(size).is_some_and(|was| was != size) && self.tw_centred && self.typewriter_on() && self.reveal.is_none() {
@@ -1963,7 +1963,7 @@ impl Editor {
                 }
                 window.set_ime_active(!(ime_off && window.is_window_active()));
                 // A pinch over the note zooms its text, as ⌘+ / ⌘− do, and never scrolls it: `PINCH_STEP`
-                // of a pinch is one step (a board or a 数据库 in front keeps its own). ⌘-wheel only scrolls:
+                // of a pinch is one step (a board or ain front keeps its own). ⌘-wheel only scrolls:
                 // zooming on it surprised people (group report, 2026-12-04).
                 const PINCH_STEP: f32 = 0.08;
                 let e = entity.clone();
@@ -2079,7 +2079,7 @@ impl Editor {
                     });
                 }
                 if cover_grab {
-                    // 调整图片位置 follows the pointer outside the cover.
+                    //follows the pointer outside the cover.
                     let e = entity.clone();
                     window.on_mouse_event(move |ev: &MouseMoveEvent, phase, _, cx| {
                         if phase == DispatchPhase::Bubble {
@@ -2176,19 +2176,19 @@ impl Editor {
                     .id("editor-page")
                     .size_full()
                     // The note's own labels (list numbers, captions) keep the
-                    // platform face; the menus over it follow 界面字体.
+                    // platform face; the menus over it follow.
                     .font_family(theme::DOC_UI_FONT)
                     .cursor(CursorStyle::IBeam)
                     .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
                     .on_mouse_down(MouseButton::Right, cx.listener(Self::on_right_click))
-                    // Off the page (the sidebar, the 评论 pane, out of the window): no move
+                    // Off the page (the sidebar, thepane, out of the window): no move
                     // reaches the editor, so the handle would stay where the pointer last was.
                     .on_hover(cx.listener(|ed, on: &bool, window, cx| if !*on { ed.hover_left(window.mouse_position(), cx) }))
                     .on_drag_move(cx.listener(Self::file_drag_move))
                     .on_drop(cx.listener(Self::drop_files))
                     .child(list(self.list.clone(), cx.processor(Self::render_item)).size_full()),
             )
-            // the page's scrollbar over the 评论 pane's right edge, at the window's (飞书)
+            // the page's scrollbar over thepane's right edge, at the window's
             .children(comments)
             .child(self.page_scrollbar())
             .children(file_line)
@@ -2238,7 +2238,7 @@ impl Editor {
             if self.focus.is_focused(window) && let Some(b) = self.board_view() { b.update(cx, |b, cx| b.focus(window, cx)); }
             return div().size_full().children(self.board_el()).into_any_element();
         }
-        // The 自定义 picker goes with the colour panel it opened in.
+        // Thepicker goes with the colour panel it opened in.
         if self.custom_pick.is_some() && !matches!(self.menu, Some(Menu::Color | Menu::Block { sub: Some(super::view::BlockSub::Color), .. })) {
             self.custom_pick = None;
             if self.color_field.focus_handle(cx).is_focused(window) { window.focus(&self.focus, cx); }
@@ -2250,7 +2250,7 @@ impl Editor {
             .find(|(_, (f, _))| f.read(cx).focus_handle(cx).is_focused(window))
             .map(|(id, _)| *id);
         self.caption_editing = (!self.read_only).then_some(editing).flatten();
-        // 添加标题's line closes once its field has had the caret and lost it (empty: it takes no room again).
+        //'s line closes once its field has had the caret and lost it (empty: it takes no room again).
         if let Some((o, seen)) = self.tables.caption_open {
             if editing == Some(o) { self.tables.caption_open = Some((o, true)) } else if seen { self.tables.caption_open = None }
         }
@@ -2261,7 +2261,7 @@ impl Editor {
 }
 
 impl Editor {
-    /// 版本历史 显示改动: the fill behind a block this snapshot added or
+    ///: the fill behind a block this snapshot added or
     /// rewrote. None while the toggle is off (the map itself is dropped).
     pub(super) fn mark_fill(&self, id: BlockId) -> Option<Hsla> {
         use fdl_core::changes::Change;
@@ -2271,7 +2271,7 @@ impl Editor {
         })
     }
 
-    /// 放大 / 缩小's percentage at the note's bottom right (shadcn's `Badge`), a
+    ////'s percentage at the note's bottom right (shadcn's `Badge`), a
     /// second, then it fades.
     fn zoom_badge_el(&self, window: &mut Window) -> Option<AnyElement> {
         let (pct, t0) = self.zoom_badge.as_ref()?;
@@ -2320,7 +2320,7 @@ fn divider(height: f32, color: Hsla) -> AnyElement {
         .into_any_element()
 }
 
-/// How long 放大 / 缩小's percentage stays before it fades (s).
+/// How long/'s percentage stays before it fades (s).
 const ZOOM_BADGE: f32 = 1.;
 
 impl R<'_> {

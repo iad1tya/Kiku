@@ -36,7 +36,7 @@ const FORMATS: [&str; 6] = ["jpeg", "jpg", "png", "gif", "webp", "bmp"];
 /// What a picture block can be made of: `FORMATS`, and SVG, kept as a PNG drawn from it (#648).
 fn takes(ext: &str) -> bool { FORMATS.contains(&ext) || is_svg_ext(ext) }
 
-/// The extensions 插入图片's picker offers: `FORMATS` and SVG.
+/// The extensions's picker offers: `FORMATS` and SVG.
 pub(super) const PICKABLE: [&str; 7] = ["jpeg", "jpg", "png", "gif", "webp", "bmp", "svg"];
 
 fn is_svg_ext(ext: &str) -> bool { matches!(ext, "svg" | "svg+xml") }
@@ -46,7 +46,7 @@ fn is_image_name(p: &Path) -> bool {
     p.extension().and_then(|s| s.to_str()).is_some_and(|e| takes(&e.to_ascii_lowercase()))
 }
 
-/// Text that is one SVG document and nothing else (ChatGPT's 复制 on an SVG code block).
+/// Text that is one SVG document and nothing else (ChatGPT'son an SVG code block).
 pub(super) fn is_svg_text(t: &str) -> bool {
     let t = t.trim();
     let body = t.strip_prefix("<?xml").and_then(|r| r.split_once("?>")).map_or(t, |(_, r)| r.trim_start());
@@ -151,13 +151,13 @@ enum Remote {
 /// Where an image's pixels come from this frame.
 enum Src {
     Local(PathBuf),
-    /// A local path that doesn't exist (`文件不存在`).
+    /// A local path that doesn't exist (``).
     Missing,
     /// A remote image still downloading.
     Pending,
     /// A remote image that couldn't be fetched, or a cloud token.
     Failed,
-    /// A remote image not fetched: 设置 turned downloads off.
+    /// A remote image not fetched:turned downloads off.
     Blocked,
 }
 
@@ -205,7 +205,7 @@ struct Lightbox {
     need_fit: bool,
     /// Quarter turns counter-clockwise.
     rot: u8,
-    /// The last toggle went to 原始尺寸.
+    /// The last toggle went to.
     orig: bool,
     opened: Instant,
     closing: Option<Instant>,
@@ -228,7 +228,7 @@ struct Lightbox {
     /// The note had the keyboard's focus when the viewer opened, and takes it back.
     refocus: bool,
     /// A Mermaid block's diagram shown instead of the images (`ids` is that block
-    /// alone): no turning, no other pictures, 下载 saves the SVG.
+    /// alone): no turning, no other pictures,saves the SVG.
     diagram: Option<crate::mermaid::Diagram>,
 }
 
@@ -313,7 +313,7 @@ thread_local! {
 static DECODERS: std::sync::LazyLock<async_lock::Semaphore> = std::sync::LazyLock::new(|| {
     async_lock::Semaphore::new(std::thread::available_parallelism().map_or(2, |n| n.get() / 2).clamp(2, 4))
 });
-/// More decoders while a 瀑布流 is on screen (`boost_decoders`): the cores but two, 10 at
+/// More decoders while ais on screen (`boost_decoders`): the cores but two, 10 at
 /// most in all. A PNG shrinks row by row as it decodes, so each holds little.
 static EXTRA: std::sync::LazyLock<async_lock::Semaphore> = std::sync::LazyLock::new(|| {
     let n = std::thread::available_parallelism().map_or(2, |n| n.get());
@@ -336,7 +336,7 @@ static TINY: std::sync::Mutex<Option<HashMap<Arc<Path>, (Arc<RenderImage>, Hsla,
 const TINY_MAX: usize = 4000;
 const TINY_SIDE: u32 = 24;
 /// A tiny picture not drawn for this long leaves the atlases (its pixels stay here). Tiles a few
-/// pixels a side, one per picture a 瀑布流 showed, sat beside the big ones in every texture and
+/// pixels a side, one per picture ashowed, sat beside the big ones in every texture and
 /// kept each from being freed when its big picture went: 2 GB of textures after scrolling
 /// through 3,000 pictures, against under 300 MB without them.
 const TINY_IN_ATLAS: Duration = Duration::from_secs(2);
@@ -427,7 +427,7 @@ pub fn picture(path: &Path, long: f32) -> Img {
     match PICTURES.with(|p| p.get().cloned()) { Some(e) => im.image_cache(&e).load_visible_only(), None => im }
 }
 
-/// `picture`, loaded whenever it is laid out, on screen or not: a 瀑布流's cards just past the
+/// `picture`, loaded whenever it is laid out, on screen or not: a's cards just past the
 /// view decode before they come into it.
 pub fn picture_eager(path: &Path, long: f32) -> Img {
     let cap = cap(long * SCALE.with(|s| s.get()));
@@ -449,10 +449,10 @@ pub fn board_picture(path: &Path, long: f32, window: &mut Window, cx: &mut App) 
     e.update(cx, |c, cx| c.load(&Resource::Uri(uri), window, cx))?.ok()
 }
 
-/// The extra decoders run for the next second: a 瀑布流 asks each frame it is drawn.
+/// The extra decoders run for the next second: aasks each frame it is drawn.
 pub fn boost_decoders() { BOOST.store(ms() + 1000, Ordering::Relaxed); }
 
-/// Which pictures a view wants first, lowest first (a 瀑布流: those on screen, nearest the
+/// Which pictures a view wants first, lowest first (a: those on screen, nearest the
 /// middle, then those coming). Replaces the last ranking.
 pub fn rank_pictures(ranks: HashMap<Arc<Path>, u32>) { *RANKS.lock().unwrap() = Some(ranks); }
 
@@ -774,7 +774,7 @@ impl DocImages {
                     continue
                 }
                 // What it holds in the atlas, by its size: a hollowed picture has no pixels left
-                // here, and counted as nothing it never pushed the cache past its cap (a 瀑布流
+                // here, and counted as nothing it never pushed the cache past its cap (a
                 // scrolled through 3,000 pictures kept 2 GB of textures).
                 let size = match &s.image {
                     Some(Ok(im)) => (0..im.frame_count().max(1)).map(|i| { let z = im.size(i); z.width.0.max(0) as usize * z.height.0.max(0) as usize * 4 }).sum(),
@@ -956,7 +956,7 @@ impl ImageUi {
             if self.dims.borrow().contains_key(&p) || p.fs_exists() {
                 return Src::Local(p);
             }
-            // 设置 › 网络与隐私: with downloads off, only an image the user
+            //›: with downloads off, only an image the user
             // retried is fetched.
             if !crate::settings::prefs().remote_images && !self.retried.contains_key(src) {
                 return Src::Blocked;
@@ -1020,7 +1020,7 @@ fn cut_middle(s: &str, keep: usize) -> String {
     out
 }
 
-/// The nearest folder of `p` that is there: what 在访达中显示 opens for an
+/// The nearest folder of `p` that is there: whatopens for an
 /// image that is missing.
 fn nearest_dir(p: &Path) -> Option<PathBuf> {
     p.ancestors().skip(1).find(|d| !d.as_os_str().is_empty() && d.fs_is_dir()).map(Path::to_path_buf)
@@ -1098,8 +1098,8 @@ fn loading_el() -> AnyElement {
 }
 
 /// The error box: its content depends on the box size. A quiet fill in a
-/// hairline, crisp corners, 13pt secondary text and a link-coloured 点击重试.
-/// `missing`: the file a missing image was looked for at, shown under 文件不存在
+/// hairline, crisp corners, 13pt secondary text and a link-coloured.
+/// `missing`: the file a missing image was looked for at, shown under
 /// when there is room (#544).
 fn error_el(w: f32, h: f32, missing: Option<&Path>, blocked: bool, border: Hsla, retry: Option<Rc<dyn Fn(&mut App)>>) -> AnyElement {
     let text = |s: &'static str| div().text_size(px(13.)).line_height(px(24.)).my(px(4.)).child(s);
@@ -1677,7 +1677,7 @@ impl Editor {
         }
     }
 
-    /// 重置图片: back to the whole image at the same zoom.
+    ///: back to the whole image at the same zoom.
     fn reset_crop(&mut self, id: BlockId, cx: &mut Context<Self>) {
         self.img.crop = None;
         let Some(BlockKind::Image { crop, .. }) = self.core.kind_of(id) else { return };
@@ -1804,7 +1804,7 @@ impl Editor {
 
     // ---- toolbar
 
-    /// 裁剪 · 重置图片 | 添加描述 | 左 · 中 · 右 | 复制 above the selected image.
+    ///|||above the selected image.
     pub(super) fn image_toolbar(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let focused = self.focus.is_focused(window);
         let id = match &self.img.crop {
@@ -1907,7 +1907,7 @@ impl Editor {
             ("itb-right", "align-right", crate::settings::text("右对齐"), Align::Right),
         ];
         // A phone held upright has no room for all three beside the sizes: one button showing the side
-        // it is on, each press the next (左 → 中 → 右); the sizes leave out 25%, and 在文件中显示 goes.
+        // it is on, each press the next→→; the sizes leave out 25%, andgoes.
         let tight = !row && !cropping && f32::from(viewport.size.width) < 480.;
         if tight {
             let at = sides.iter().position(|s| s.3 == align).unwrap_or(1);
@@ -1980,10 +1980,10 @@ impl Editor {
             );
             widths.extend([tw::SEPARATOR, tw::BUTTON]);
         }
-        // #544: where the file is — 复制图片路径 (the whole path in its tip, a press copies it) and
-        // 在访达中显示, two icons (晚茶与夏: the path written out was the widest thing on the bar for
+        // #544: where the file is —(the whole path in its tip, a press copies it) and
+        //, two icons: the path written out was the widest thing on the bar for
         // an action seldom used); for a missing image, where it was looked for and the nearest
-        // folder that is there. A web picture: 复制链接 only.
+        // folder that is there. A web picture:only.
         let copy_btn = |id: &'static str, text: String, tip: String, done: &'static str| {
             btn(id, "link").tip_label(tip, crate::ui::TipSide::Above)
                 .on_mouse_down(MouseButton::Left, cx.listener(move |e, _, window, cx| {
@@ -2054,7 +2054,7 @@ impl Editor {
         Some(at(self.rel(point(px(x), px(y))), Anchor::TopLeft, bar))
     }
 
-    /// 添加描述 / 编辑描述: shows the description and puts the caret in it.
+    ////: shows the description and puts the caret in it.
     pub(super) fn edit_caption(&mut self, id: BlockId, window: &mut Window, cx: &mut Context<Self>) {
         if self.img.crop.is_some() {
             self.save_crop(false, window, cx);
@@ -2333,7 +2333,7 @@ impl Editor {
         }));
     }
 
-    /// 下载: saves the shown (cropped) image.
+    ///: saves the shown (cropped) image.
     fn lb_download(&mut self, cx: &mut Context<Self>) {
         let Some(lb) = &self.img.lightbox else { return };
         if let Some(d) = &lb.diagram {
@@ -2802,11 +2802,11 @@ impl Editor {
         self.insert_files(paths, target, side, window, cx);
     }
 
-    /// A new picture (dropped, pasted or picked) takes 设置 › 编辑 › 插入图片的默认宽度: its own
-    /// size (no wider than the page), or 25 / 50 / 75 / 100% of the page's width; and 插入图片的对齐方式.
+    /// A new picture (dropped, pasted or picked) takes››: its own
+    /// size (no wider than the page), or 25 / 50 / 75 / 100% of the page's width; and.
     pub(super) fn size_new_image(&self, b: &mut Block) {
         if !matches!(b.kind, BlockKind::Image { .. }) { return }
-        // 插入图片的对齐方式 (#606): centred unless set to the left.
+        //(#606): centred unless set to the left.
         if crate::settings::prefs().image_align == "left" { b.align = Align::Left }
         let BlockKind::Image { width, share, .. } = &mut b.kind else { return };
         let page = self.content_width();
@@ -2949,7 +2949,7 @@ pub(super) fn note_pasted_page(urls: &[String], page: Option<String>) {
 }
 
 /// The Referers a picture is fetched with, in turn (#626): the page it was copied from, else its own
-/// site (`https://host/`: WordPress and 公众号-style hotlink guards take their own site), then none
+/// site (`https://host/`: WordPress and-style hotlink guards take their own site), then none
 /// (hosts that take only an empty one).
 fn referers(url: &str) -> Vec<Option<String>> {
     let page = PAGES.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(u, _)| u == url).map(|(_, p)| p.clone());
@@ -2967,7 +2967,7 @@ fn referers(url: &str) -> Vec<Option<String>> {
 
 impl Editor {
     /// Queues pasted web images for download now (not only once scrolled
-    /// to) and adopts any already cached. With 网络图片 turned off they stay
+    /// to) and adopts any already cached. Withturned off they stay
     /// links; a failed download too.
     pub(super) fn adopt_pasted(&mut self, urls: Vec<String>, cx: &mut Context<Self>) {
         if urls.is_empty() || !crate::settings::prefs().remote_images { return }
@@ -3056,7 +3056,7 @@ fn adopt_file(cached: &Path) -> Option<PathBuf> {
     store_image(&bytes, ext).ok()
 }
 
-/// Some image hosts refuse requests that don't look like a browser — 知乎's
+/// Some image hosts refuse requests that don't look like a browser —'s
 /// zhimg.com answers `curl/8.x` with 403 before it even looks at the path — so
 /// the fetch goes out with a browser's User-Agent.
 /// Remote pictures fetched at once; the others wait their turn.
@@ -3066,7 +3066,7 @@ const BROWSER_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleW
 
 /// The longest one picture takes, every Referer and retry together (#683): each try had a minute of its own, and
 /// curl waits as long as a busy host's Retry-After says, so a few pictures spun on and the rest waited behind them.
-/// Past it a picture is 加载失败, with its 重试.
+/// Past it a picture is, with its.
 const FETCH_FOR: std::time::Duration = std::time::Duration::from_secs(90);
 
 /// `url` into `dest`, with each of `refs` in turn until one works or `within` is over.
@@ -3523,7 +3523,7 @@ mod tests {
         assert_eq!(super::referers("http://a.b:8080?x=1"), [Some("http://a.b:8080/".to_string()), None]);
     }
 
-    /// A missing picture's long path keeps its two ends; 在访达中显示 finds the nearest folder there (#544).
+    /// A missing picture's long path keeps its two ends;finds the nearest folder there (#544).
     #[test]
     fn image_path_cut_in_the_middle() {
         assert_eq!(super::cut_middle("abcdef", 6), "abcdef");

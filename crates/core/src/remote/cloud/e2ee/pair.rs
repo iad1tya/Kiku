@@ -7,7 +7,7 @@
 //! - Typed code (`7-tiger-ocean-lamp`): SPAKE2 over the code; the service gets one online
 //!   guess per pairing, and a pairing takes one attempt.
 //!
-//! - Allow (`Request` / `Answer`): the new device asks, a device with the keys taps 允许. No
+//! - Allow (`Request` / `Answer`): the new device asks, a device with the keys taps. No
 //!   secret is shared, so the four digits are what keeps the service out: the newcomer first
 //!   commits to its key (a hash), so a service in between can't try keys until the digits match.
 //!

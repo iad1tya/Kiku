@@ -1,8 +1,8 @@
-//! `board-state <label>`: one log line of the open 画板's state for
+//! `board-state <label>`: one log line of the open's state for
 //! tools/harness/board_keys.py, board_canvas.py and board_text_tool.py (the
 //! tool, the viewport, the selection, the line editor, the right-click menu;
 //! the texts, the text tool's hover, the cursor, the text being edited; the
-//! last element's box, 显示提示, the cursor hint, the unlock popup's id,
+//! last element's box,, the cursor hint, the unlock popup's id,
 //! whether the view is off the content and the scroll bars; for
 //! board_wrap.py each selected element's corners; the element links:
 //! board_links.py; the laser, the eye dropper, each element's background and

@@ -4,7 +4,7 @@
   {
    "id": "xiaolai",
    "family": "Xiaolai",
-   "zh": "小赖手写体",
+   "zh": "",
    "en": "Xiaolai",
    "group": "cjk",
    "class": "kai",
@@ -26,7 +26,7 @@
   {
    "id": "lxgw-wenkai",
    "family": "LXGW WenKai",
-   "zh": "霞鹜文楷",
+   "zh": "",
    "en": "LXGW WenKai",
    "group": "cjk",
    "class": "kai",
@@ -54,7 +54,7 @@
   {
    "id": "zhuque-fangsong",
    "family": "Zhuque Fangsong (technical preview)",
-   "zh": "朱雀仿宋",
+   "zh": "",
    "en": "Zhuque Fangsong",
    "group": "cjk",
    "class": "song",
@@ -75,7 +75,7 @@
   {
    "id": "lxgw-wenkai-screen",
    "family": "LXGW WenKai Screen",
-   "zh": "霞鹜文楷 屏幕阅读版",
+   "zh": "",
    "en": "LXGW WenKai Screen",
    "group": "cjk",
    "class": "kai",
@@ -97,7 +97,7 @@
   {
    "id": "noto-serif-sc",
    "family": "Noto Serif SC",
-   "zh": "思源宋体",
+   "zh": "",
    "en": "Source Han Serif SC",
    "group": "cjk",
    "class": "song",
@@ -298,7 +298,7 @@
   {
    "id": "maple-mono-cn",
    "family": "Maple Mono CN",
-   "zh": "Maple Mono 中文版",
+   "zh": "Maple Mono",
    "en": "Maple Mono CN",
    "group": "mono",
    "class": "mono",

@@ -1,5 +1,5 @@
-//! The sidebar sliding open and shut (#583): with 外观 › 动画 on 丰富 only, and never when the system asks for
-//! less motion; 克制, the default, shows and hides it at once. The page takes its new width in the first frame
+//! The sidebar sliding open and shut (#583): with›ononly, and never when the system asks for
+//! less motion;, the default, shows and hides it at once. The page takes its new width in the first frame
 //! and then glides to its place with the sidebar's edge, so a long document is laid out once, not every frame.
 
 use crate::app::Workspace;
@@ -46,7 +46,7 @@ impl Workspace {
     }
 }
 
-/// The system's 减弱动态效果 (macOS 辅助功能, Windows' 动画效果 turned off, a browser's prefers-reduced-motion).
+/// The system's(macOS, Windows'turned off, a browser's prefers-reduced-motion).
 /// Linux desktops have no one place for it: false there.
 pub fn reduce_motion() -> bool {
     #[cfg(target_os = "macos")]

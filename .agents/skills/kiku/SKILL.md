@@ -1,12 +1,12 @@
 ---
 name: kiku
-description: Read, search, edit and organize the user's Kiku notes library (documents, Markdown notes, boards, databases — 数据库) with the `kiku-cli` command line tool. Use it whenever a task touches the user's notes or knowledge base — "my notes", "my library", "Kiku", 笔记, 笔记库, 文档库, 知识库, 周报, 会议纪要, 待办, 数据库 — to find or summarize something in them, write a new note, update or reorganize existing ones, collect todos, query or fill a data table, draw a diagram on a board, or read, answer and resolve the comments the user left on a document (评论, 批注, "address my comments", "处理批注"). Edit the library through `kiku-cli`, not by writing its files directly.
+description: Read, search, edit and organize the user's Kiku notes library (documents, Markdown notes, boards, databases) with the `kiku-cli` command line tool. Use it whenever a task touches the user's notes or knowledge base — "my notes", "my library", "Kiku", weekly reports, meeting notes, todos, databases — to find or summarize something in them, write a new note, update or reorganize existing ones, collect todos, query or fill a data table, draw a diagram on a board, or read, answer and resolve comments left on a document ("address my comments"). Edit the library through `kiku-cli`, not by writing its files directly.
 ---
 
 # Kiku: the user's notes library
 
 Kiku keeps notes as plain files in the folders the user opened in it:
-`.xml` documents, `.md` notes, `.excalidraw` boards and `.sqlite` 数据库. The
+`.xml` documents, `.md` notes, `.excalidraw` boards and `.sqlite` databases. The
 user edits them in the app; you work on the same files with `kiku-cli`, which
 keeps them valid, rewrites links when a document moves, keeps every replaced
 text as a version, and refuses to overwrite a change made since you read.
@@ -15,7 +15,7 @@ text as a version, and refuses to overwrite a change made since you read.
 
 Run `kiku-cli version`. If it is not found, it ships inside the Kiku app:
 
-- **macOS**: ask the user to click Settings › Agent › Install Command (设置 › Agent › 安装命令行工具; Agent Connector in 0.2.0) in
+- **macOS**: ask the user to click Settings › Agent › Install Command in
   Kiku (it links `kiku-cli` into `~/.local/bin`), or do it yourself:
   `mkdir -p ~/.local/bin && ln -sf /Applications/Kiku.app/Contents/MacOS/kiku-cli ~/.local/bin/kiku-cli`
   (the app may be in `~/Applications` instead). If `~/.local/bin` is not on
@@ -48,37 +48,37 @@ kiku-cli folders add PATH                 put a folder in the app's sidebar (whe
 kiku-cli open DOC#REF                     show the user a document in the app, at that block
 ```
 
-Paths start at a top folder's name (`Kiku.md/工作/周报`, extension optional);
+Paths start at a top folder's name (`Kiku/Work/Weekly Report`, extension optional);
 a title only one document has works too. New content is Markdown;
 `[[path or title]]` links another document. Reads print the document's
 **rev**: pass it back with `--expect-rev REV` when you write. Every write
 takes `--dry-run`. Use `kiku-cli run` instead of many commands when the steps
 do not need your judgement in between.
 
-**数据库.** Rows have ids (`r12`); values are text as the app shows them and
+**Databases.** Rows have ids (`r12`); values are text as the app shows them and
 are written as if pasted.
 
 ```
-kiku-cli table 书单                                      tables, views, fields and rows
-kiku-cli table 书单 --view 在读 --where '评分 >= 8' --sort 评分:desc --fields 书名,评分
-kiku-cli table 书单 --group 状态 --stats --as md         grouped, with each column's 统计
-kiku-cli table add 书单 --set 书名=三体 --set 状态=在读
-kiku-cli table update 书单 --where '状态 = 想读' --set 状态=在读 --dry-run
-kiku-cli table delete 书单 r12
-kiku-cli table field add 书单 评分 --type rating          fields, views, tables: kiku-cli help table
+kiku-cli table Books                                       tables, views, fields and rows
+kiku-cli table Books --view Reading --where 'Rating >= 8' --sort Rating:desc --fields Title,Rating
+kiku-cli table Books --group Status --stats --as md        grouped, with each column's stats
+kiku-cli table add Books --set Title=Dune --set Status=Reading
+kiku-cli table update Books --where 'Status = ToRead' --set Status=Reading --dry-run
+kiku-cli table delete Books r12
+kiku-cli table field add Books Rating --type rating        fields, views, tables: kiku-cli help table
 ```
 
-**评论 (comments) and 批注.** The user selects words in Kiku and comments
+**Comments.** The user selects words in Kiku and comments
 on them; you read the open comments, make the change each asks for, reply
 under your own name and resolve it:
 
 ```
-kiku-cli comments 周报                    open comments: id, the block ref, the words, every reply
-kiku-cli comments --in 项目               every document's in a folder (none: the whole library); --status all
-kiku-cli read 周报#2~xs96                 the block a comment is on (refs are in the listing)
-kiku-cli comment reply 周报 cl9w7ikg5flx2 '已改：补上了延误原因' --author Claude
-kiku-cli comment solve 周报 cl9w7ikg5flx2 --author Claude
-kiku-cli comment 周报#2 '这个数字有出处吗？' --quote 两周 --author Claude   a comment of your own on those words
+kiku-cli comments WeeklyReport            open comments: id, the block ref, the words, every reply
+kiku-cli comments --in Projects           every document's in a folder (none: the whole library); --status all
+kiku-cli read WeeklyReport#2~xs96         the block a comment is on (refs are in the listing)
+kiku-cli comment reply WeeklyReport cl9w7ikg5flx2 'Updated: added delay reason' --author Claude
+kiku-cli comment solve WeeklyReport cl9w7ikg5flx2 --author Claude
+kiku-cli comment WeeklyReport#2 'Source for this number?' --quote "two weeks" --author Claude   a comment of your own on those words
 ```
 
 Always pass `--author` with your own name (Claude, Codex…), so the user can

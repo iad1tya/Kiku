@@ -1,4 +1,4 @@
-//! 发版自检: `quiet_md --self-test <empty dir> [report.json]` checks a shipped
+//!: `quiet_md --self-test <empty dir> [report.json]` checks a shipped
 //! build end to end. Unlike `devtools` (FDL_SCRIPT, development builds only) it
 //! takes no script: the scenarios are compiled in, so a release can run them
 //! and nothing else. See tools/harness/README.md › Release self-test.
@@ -29,7 +29,7 @@ const TIMEOUT_ENV: &str = "QUIET_MD_SELF_TEST_TIMEOUT";
 /// Words the scenarios look for; unique enough not to occur in the guides.
 const TITLE: &str = "Self-test 自检";
 const BODY: &str = "Quick brown fox 敏捷的狐狸 selftestneedle";
-/// What 复制为 Markdown makes of that document.
+/// WhatMarkdown makes of that document.
 const MARKDOWN: &str = "# Self-test 自检\n\nQuick brown fox 敏捷的狐狸 selftestneedle\n";
 
 /// This run's launch (1 or 2), when it is one.
@@ -278,7 +278,7 @@ impl Run {
 
     // ---- the scenarios
 
-    /// An empty library is seeded with 开始指南, and the window draws.
+    /// An empty library is seeded with, and the window draws.
     async fn first_launch(&mut self) -> Step {
         self.until("the guides in the list", 30, |w, _, _| !w.entries.is_empty()).await?;
         let root = crate::store::Store::active_dir();
@@ -311,7 +311,7 @@ impl Run {
         Ok(())
     }
 
-    /// 复制为 Markdown of the whole document, through the system clipboard
+    ///Markdown of the whole document, through the system clipboard
     /// (put back afterwards).
     async fn copy_markdown(&mut self) -> Step {
         let kept = self.cx.update(|cx| cx.read_from_clipboard());
@@ -374,7 +374,7 @@ impl Run {
         Ok(())
     }
 
-    /// 移到回收站, then 恢复: the file leaves its place and comes back.
+    ///, then: the file leaves its place and comes back.
     async fn trash_restore(&mut self) -> Step {
         let id = self.ws(|w, _, _| w.entries.iter().find(|e| e.body.contains("importedfilemarker")).map(|e| e.id.clone()))?.ok_or("no imported file")?;
         let file = self.file_of(&id)?;
@@ -392,7 +392,7 @@ impl Run {
         Ok(())
     }
 
-    /// The folder page in front deleted (子目录 Sub, its page in it): the folder it was in shows
+    /// The folder page in front deletedSub, its page in it): the folder it was in shows
     /// after, not another top-level folder (the web went to the first row's).
     async fn delete_open_folder(&mut self) -> Step {
         let parent = self.carry.folder.clone();
@@ -409,7 +409,7 @@ impl Run {
         Ok(())
     }
 
-    /// 新建 › 画板 opens into the board, which draws.
+    ///›opens into the board, which draws.
     async fn board(&mut self) -> Step {
         self.ws(|w, window, cx| w.create_board(None, window, cx))?;
         self.until("the board to open", 10, |w, _, cx| w.editor.as_ref().is_some_and(|e| { let e = e.read(cx); e.board_file && e.board_open() })).await?;
@@ -430,7 +430,7 @@ impl Run {
         }
     }
 
-    /// 检查更新 against a local server: the manifest is read and validated,
+    ///against a local server: the manifest is read and validated,
     /// the package downloads at once, and the release key turns down its
     /// signature (made with a throwaway key, which does verify it), so nothing
     /// is staged.

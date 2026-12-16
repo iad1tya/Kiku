@@ -1,4 +1,4 @@
-//! 本机对象库 (docs/design/history-and-sync.md §5.1): a top-level folder's own history,
+//!(docs/design/history-and-sync.md §5.1): a top-level folder's own history,
 //! in the objects cloud sync uses (`remote::cloud::object`: the same kinds, encodings
 //! and ids), kept in the folder itself at `.quiet/objects/` so it goes wherever the
 //! folder goes (a copy, iCloud, Dropbox).
@@ -46,7 +46,7 @@ pub struct HeadFile {
     /// Paths written since the head, to go into the next commit.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub pending: BTreeSet<String>,
-    /// 命名版本: commit → name.
+    ///: commit → name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub names: BTreeMap<Sha, String>,
     /// When the head was last written (ms): `due` paces commits by it.
@@ -59,11 +59,11 @@ pub struct HeadFile {
     /// The line the old per-page snapshots (`.quiet/history/`) were imported into (`import`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub import: Option<Sha>,
-    /// 删除版本: versions hidden here, `<commit>:<path>` (`hide`). Their contents go when no kept
+    ///: versions hidden here, `<commit>:<path>` (`hide`). Their contents go when no kept
     /// version uses them any more (`prune`).
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub hidden: BTreeSet<String>,
-    /// Versions kept on purpose (保存当前版本, the present a restore keeps, a text read or about to be
+    /// Versions kept on purpose, the present a restore keeps, a text read or about to be
     /// rewritten), `<commit>:<path>`: listed even while one is the file as it is.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub saved: BTreeSet<String>,
@@ -384,7 +384,7 @@ impl Objects {
         })
     }
 
-    /// 命名版本: `commit` gets `name` (None takes it away), in this device's file.
+    ///: `commit` gets `name` (None takes it away), in this device's file.
     pub fn name(&self, commit: &str, name: Option<&str>) -> Result<()> {
         self.locked(|| {
             let mut h = self.head_file(None);
@@ -534,7 +534,7 @@ impl Objects {
         })
     }
 
-    /// 空间回收 (history-and-sync.md §5.3): the versions kept are each file's newest `limit` (not
+    ///(history-and-sync.md §5.3): the versions kept are each file's newest `limit` (not
     /// hidden), every device's named versions, every device's head as it is and what each device has
     /// noted but not yet committed (the files on disk); past `budget` bytes, the oldest of the first
     /// kind go too. A content goes only when no version kept uses it (one content may be several
@@ -623,7 +623,7 @@ impl Objects {
         Ok(freed)
     }
 
-    /// 删除版本: the version of `path` that `commit` made is no longer listed, on any device. Its
+    ///: the version of `path` that `commit` made is no longer listed, on any device. Its
     /// contents stay while another version uses them (two pages alike, a version changed back);
     /// `prune` takes them when none kept does.
     pub fn hide(&self, commit: &str, path: &str) -> Result<()> {
@@ -654,14 +654,14 @@ impl Objects {
 }
 
 /// Recording as the library writes (`writers::flush` reports each batch): which folders keep one
-/// (`enable`, from the store: 设置 › 版本历史 on), and when a batch becomes a commit.
+/// (`enable`, from the store:›on), and when a batch becomes a commit.
 #[cfg(not(target_family = "wasm"))]
 mod live {
     use super::*;
     use crate::provenance::ActorKind;
     use std::sync::Mutex;
 
-    /// The folders recording, each with its 保留份数 (`Settings::history_limit`) and when it was last pruned.
+    /// The folders recording, each with its(`Settings::history_limit`) and when it was last pruned.
     static ON: Mutex<Vec<(PathBuf, usize, u64)>> = Mutex::new(Vec::new());
     /// How often a folder's space is reclaimed while it's open (`Objects::prune`).
     const PRUNE_EVERY_MS: u64 = 60 * 60_000;
@@ -867,7 +867,7 @@ mod live {
 
     /// Sync is about to write over `path` (in the folder), whose contents here are `here`: they're a
     /// commit of this device's first (with whatever else waits to be one), so another device's change
-    /// taken in, or a clash that went to the later write, leaves this one in 版本历史.
+    /// taken in, or a clash that went to the later write, leaves this one in.
     pub fn before_sync(root: &Path, path: &str, here: &[u8]) {
         if !on(root) || !recorded(path) { return }
         let o = store(root);
@@ -876,7 +876,7 @@ mod live {
     }
 
     /// A clash sync settled by this device's later write: the other device's version (`theirs`) is a
-    /// commit, then this one's (`here`) over it, so 版本历史 lists theirs to take back.
+    /// commit, then this one's (`here`) over it, solists theirs to take back.
     pub fn lost_to_sync(root: &Path, path: &str, theirs: &[u8], here: &[u8]) {
         if !on(root) || !recorded(path) { return }
         let o = store(root);
@@ -902,7 +902,7 @@ pub use live::{asked, before_sync, budget, close, enable, flushed, keep, lost_to
 #[cfg(all(test, not(target_family = "wasm")))]
 pub use live::snapshots;
 
-/// What a folder's history starts from, from its store: its 保留份数 and its pages (id → path
+/// What a folder's history starts from, from its store: itsand its pages (id → path
 /// in the folder), for the old snapshots under `.quiet/history/<id>/`.
 pub struct Setup { pub limit: usize, pub pages: std::collections::HashMap<String, String> }
 #[cfg(target_family = "wasm")]
@@ -924,7 +924,7 @@ pub fn close(_root: &Path) {}
 #[cfg(target_family = "wasm")]
 pub fn keep(_root: &Path, _previous: &[u8]) {}
 
-/// The bytes the object store in `quiet_dir` takes (设置 › 版本历史's 历史占用).
+/// The bytes the object store in `quiet_dir` takes›'s.
 pub fn usage(quiet_dir: &Path) -> u64 {
     fn walk(p: &Path) -> u64 {
         let Ok(rd) = crate::vfs::read_dir(p) else { return 0 };
@@ -933,7 +933,7 @@ pub fn usage(quiet_dir: &Path) -> u64 {
     walk(&quiet_dir.join(DIR))
 }
 
-/// 清除本机历史版本: the whole store, every device's line (#611).
+///: the whole store, every device's line (#611).
 pub fn clear(quiet_dir: &Path) -> Result<()> {
     match crate::vfs::remove_dir_all(quiet_dir.join(DIR)) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e).context("清除本机历史失败"),

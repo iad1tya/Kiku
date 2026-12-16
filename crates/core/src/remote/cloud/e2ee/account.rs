@@ -145,7 +145,7 @@ pub fn recover_with_password(svc: &dyn KeyService, password: &str, device: Devic
 
 /// The first time, on one device: the account's first root key, the recovery key that signs the
 /// genesis, and this device on the log. The recovery key is returned for showing (the CLI prints
-/// it) and never kept: the app drops it and offers 导出恢复码 later, which makes a new one.
+/// it) and never kept: the app drops it and offerslater, which makes a new one.
 pub fn setup(svc: &dyn KeyService, device: DeviceKeys, name: &str) -> Result<(Unlocked, RecoveryKey)> {
     if !svc.key_log(0)?.is_empty() { return fail("end-to-end encryption is set up on this account already: unlock it with another device or the recovery key") }
     let rk = RecoveryKey::generate();
@@ -267,7 +267,7 @@ impl Unlocked {
         Ok(())
     }
 
-    /// A new recovery key, for 导出恢复码: boxed every root key, brought onto the log with its own
+    /// A new recovery key, for: boxed every root key, brought onto the log with its own
     /// signature, the one before turned off. Shown once, never kept: the code shown last is the only one that works.
     pub fn new_recovery_key(&mut self, svc: &dyn KeyService) -> Result<RecoveryKey> {
         let rk = RecoveryKey::generate();
@@ -542,7 +542,7 @@ fn welcome_in(svc: &dyn KeyService, u: &mut Unlocked, mb: &mut Mailbox, base: su
     }
 }
 
-/// The new devices asking to be let in (`request`), to show 允许 for.
+/// The new devices asking to be let in (`request`), to showfor.
 pub fn pending(svc: &dyn KeyService) -> Result<Vec<String>> {
     let mut out = vec![];
     for id in svc.pair_list()? {
@@ -567,7 +567,7 @@ pub fn allow(svc: &dyn KeyService, u: &mut Unlocked, id: &str, ui: &dyn PairUi) 
 }
 
 #[cfg(not(target_family = "wasm"))]
-/// On the new device: asks the account's devices to let it in (they show 允许 and four digits) and
+/// On the new device: asks the account's devices to let it in (they showand four digits) and
 /// waits until one does ([`Asking`], step after step).
 pub fn request(svc: &dyn KeyService, device: DeviceKeys, name: &str, ui: &dyn PairUi) -> Result<Unlocked> {
     let mut a = Asking::start(svc, device, name)?;
@@ -596,7 +596,7 @@ pub fn request(svc: &dyn KeyService, device: DeviceKeys, name: &str, ui: &dyn Pa
     out
 }
 
-/// The new device's side of 允许 one step at a time, for where nothing may block (the browser):
+/// The new device's side ofone step at a time, for where nothing may block (the browser):
 /// [`Asking::start`] opens the request, [`Asking::step`] reads the mailbox once and goes as far as
 /// it can, [`Asking::confirm`] answers the digits. The same messages and checks as [`request`],
 /// which loops on it: its keys go to the other device only after a yes, a `no:` or the same message
@@ -607,7 +607,7 @@ enum Stage { Key(super::pair::Request), Reply(super::pair::Newcomer), Digits(sup
 
 /// Where a request stands after a step.
 pub enum Asked {
-    /// Waiting for a device with the keys (to tap 允许, then to answer).
+    /// Waiting for a device with the keys (to tap, then to answer).
     Waiting,
     /// The four digits to show beside the other device's; answer with [`Asking::confirm`].
     Digits(String),
@@ -628,7 +628,7 @@ impl Asking {
     /// The pairing's id: what the devices with the keys list (`pending`), and the QR code carries.
     pub fn id(&self) -> &str { &self.ib.id }
 
-    /// Whether a device with the keys hasn't answered yet (only someone tapping 允许 moves it on).
+    /// Whether a device with the keys hasn't answered yet (only someone tappingmoves it on).
     pub fn unanswered(&self) -> bool { matches!(self.stage, Stage::Key(_)) }
 
     /// Tells the other device it's off (the digits didn't match, the person gave up) and closes the mailbox.

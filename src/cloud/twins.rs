@@ -44,13 +44,13 @@ pub(crate) fn pairs(links: &[Link], synced: &[Link], names: &HashMap<String, Str
 }
 
 /// Whether `rel` (in the folder left here) is the app's own and not anything the person wrote: its
-/// records (`.quiet/` but the 回收站 and 评论, which are pages and words), thumbnails, system litter.
+/// records (`.quiet/` but theand, which are pages and words), thumbnails, system litter.
 fn own(rel: &str) -> bool {
     let name = rel.rsplit('/').next().unwrap_or(rel);
     if matches!(name, ".DS_Store" | "Thumbs.db" | "desktop.ini" | ".guides-pending") || name.ends_with(".tmp") { return true }
     if rel == ".assets/thumbs" || rel.starts_with(".assets/thumbs/") { return true }
     match rel.strip_prefix(".quiet") {
-        // the folder itself is walked: its 回收站 and 评论 count
+        // the folder itself is walked: itsandcount
         Some("") => false,
         Some(r) if r.starts_with('/') => !(r.starts_with("/trash/") || r == "/trash" || r.starts_with("/comments/") || r == "/comments"),
         _ => false,
@@ -149,7 +149,7 @@ mod tests {
     }
 
     /// Only a folder whose every file the cloud's has as it is (or a guide as seeded) is the same;
-    /// a word changed, a file or an empty folder only here, a page in its 回收站: both stay.
+    /// a word changed, a file or an empty folder only here, a page in its: both stay.
     #[test]
     fn a_folder_is_the_cloud_ones_only_when_nothing_would_be_lost() {
         let (here, cloud) = (temp("here"), temp("cloud"));
@@ -176,7 +176,7 @@ mod tests {
         vfs::write(&guide, [was.as_slice(), b" "].concat()).unwrap();
         assert!(matches!(compare(&here, &cloud), Twin::Differs(v) if v.len() == 1));
         vfs::write(&guide, &was).unwrap();
-        // A file only here; an empty folder only here; a page in the 回收站.
+        // A file only here; an empty folder only here; a page in the.
         w(&here, "新.md", b"n");
         assert_eq!(compare(&here, &cloud), Twin::Differs(vec!["新.md".into()]));
         vfs::remove_file(here.join("新.md")).unwrap();
@@ -185,7 +185,7 @@ mod tests {
         vfs::remove_dir_all(here.join("只在这里")).unwrap();
         w(&here, ".quiet/trash/x/old.md", b"deleted page");
         assert_eq!(compare(&here, &cloud), Twin::Differs(vec![".quiet/trash/x/old.md".into()]));
-        // The cloud's 回收站 has it too: nothing lost.
+        // The cloud'shas it too: nothing lost.
         w(&cloud, ".quiet/trash/x/old.md", b"deleted page");
         assert_eq!(compare(&here, &cloud), Twin::Same);
         for d in [here, cloud] { let _ = vfs::remove_dir_all(d); }

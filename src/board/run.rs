@@ -53,7 +53,7 @@ pub fn run(me: &mut BoardView, a: BoardAction, window: &mut Window, cx: &mut Con
         BoardAction::ExportImage => return super::chrome::export::open(me, window, cx),
         BoardAction::SaveToDisk => return super::chrome::export::save_scene(me, window, cx),
         BoardAction::LoadScene => return super::chrome::export::pick_scene(me, window, cx),
-        // `actionToggleTheme`: the app's 外观 (its own ⌘⇧D handler). Through the window, which hands it on
+        // `actionToggleTheme`: the app's(its own ⌘⇧D handler). Through the window, which hands it on
         // once this click is over: `cx.dispatch_action` wants the window at once, while the click holds it.
         BoardAction::ToggleAppearance => { window.dispatch_action(Box::new(crate::app::ToggleDarkMode), cx); return; }
         _ => {}

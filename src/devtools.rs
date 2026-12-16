@@ -11,11 +11,11 @@
 //!   activate (make the window key; takes focus) | quit |
 //!   pick <path>[|<path>...] (answers the next file dialog instead of showing it)
 //!   row <title> | rrow <title> | hoverrow <title> (click, right-click or hover the sidebar row
-//!   with that title: 我的文档, a document or folder, 设置, a page in 设置's list…, or
-//!   the menu item (`design::MenuItem`: the + menu's 画板, a board's right-click menu); the
+//!   with that title:, a document or folder,, a page in's list…, or
+//!   the menu item (`design::MenuItem`: the + menu's, a board's right-click menu); the
 //!   topmost if several; no row shown by that title ends the run with exit code 3) |
-//!   anchor <name> (click the middle of a tracked control, e.g. `create-sidebar`: 我的文档's "+",
-//!   `doc-font-picker` / `ui-font-picker`: 外观's font lists, `font-del-<id>`: a downloaded font's delete) |
+//!   anchor <name> (click the middle of a tracked control, e.g. `create-sidebar`:'s "+",
+//!   `doc-font-picker` / `ui-font-picker`:'s font lists, `font-del-<id>`: a downloaded font's delete) |
 //!   window <n> (the steps after it play in the n-th window, 0 the main one, in the order they opened) |
 //!   windows <n> (that many windows are open; else the run ends with exit code 3) |
 //!   caret (logs `caret <y> of <height> at <top>`: the caret line's middle on the page, the page's top in the window) |
@@ -25,9 +25,9 @@
 //!   frame (logs `frame <w> <h> sidebar <open> <width>`: the window's size and its sidebar) |
 //!   url <quietmd://…> | url @<file> (a link handed over as `quiet open` hands one, or the one in that file; logs the block selected after it) |
 //!   origin board | origin window (the points of the mouse and file steps after it count from the open
-//!   画板's top-left corner, or again from the window's; no board open ends the run with exit code 3)
-//!   board-state <label> (logs the open 画板's tool, viewport, selection, line editor and menu, and its canvas aids) |
-//!   board-focus (logs the open 画板's tool, popup, dialogs and where the keys are) |
+//!'s top-left corner, or again from the window's; no board open ends the run with exit code 3)
+//!   board-state <label> (logs the open's tool, viewport, selection, line editor and menu, and its canvas aids) |
+//!   board-focus (logs the open's tool, popup, dialogs and where the keys are) |
 //!   filedrag x y <path>[|<path>...] / filedrop x y / fileleave (files dragged in from the Finder) |
 //!   downat / dragat / upat / moveat <name> [fx fy] (down, dragto, up or move at `fx fy` of a tracked
 //!   control's or sidebar row's size from its top-left; default its middle)
@@ -406,7 +406,7 @@ pub fn start(window: &mut Window, cx: &mut App) {
                     eprintln!("devtools: spot {} {}", rest.trim(), at.unwrap_or_else(|| "none".into()));
                     continue
                 }
-                // `die`: ends the app at once, without 退出's hooks, as a crash or a kill does.
+                // `die`: ends the app at once, without's hooks, as a crash or a kill does.
                 "die" => { eprintln!("devtools: die"); std::process::exit(0) }
                 // `native-cursors`: has the platform make its cursor for every style (GPUI's debug state
                 // matches each against the current one) and logs `native-cursors ok`; a cursor the
@@ -472,8 +472,8 @@ pub fn start(window: &mut Window, cx: &mut App) {
                     }
                     continue
                 }
-                // `update`: 检查更新 at once, waits up to a minute for the package to be staged, logs
-                // `update-restart epoch-ms <ms>` and restarts into it as the 重启 button does
+                // `update`:at once, waits up to a minute for the package to be staged, logs
+                // `update-restart epoch-ms <ms>` and restarts into it as thebutton does
                 // (tools/perf/update_restart.py times what follows from outside).
                 "update" => {
                     cx.update(|cx| if matches!(crate::update::state(cx), crate::update::State::Idle | crate::update::State::Failed(_)) { crate::update::check(true, cx) });
@@ -750,7 +750,7 @@ pub fn start(window: &mut Window, cx: &mut App) {
                 let drop = cmd == "filedrop";
                 cx.update(|cx| {
                     let handle = cx.windows().into_iter().find_map(|w| w.downcast::<crate::app::Workspace>()).unwrap();
-                    // an open 画板 takes the drop itself (its canvas `on_drop`)
+                    // an opentakes the drop itself (its canvas `on_drop`)
                     let board = handle.update(cx, |ws, _, cx| ws.editor.as_ref().and_then(|e| e.read(cx).board_view())).ok().flatten();
                     if let (Some(b), Some(p), true) = (board.as_ref(), paths.as_ref(), drop) {
                         FILE_DRAG.lock().unwrap().take();
@@ -985,7 +985,7 @@ impl Drop for Span {
 pub fn span(what: &'static str) -> Option<Span> { frames_on().then(|| Span(what, Instant::now())) }
 
 /// Put inside a (relative) control to click by `anchor <name>`, where the app keeps no anchor
-/// of its own (外观's font pickers, a downloaded font's delete button).
+/// of its own's font pickers, a downloaded font's delete button).
 pub fn anchor_probe(name: impl Into<SharedString>) -> Option<AnyElement> { probe(&ANCHORS, name.into()) }
 
 /// The middle of the control `anchor_probe` named `name` in this frame.
@@ -1559,7 +1559,7 @@ fn run(cmd: &str, rest: &str, window: &mut Window, cx: &mut App) {
         "pick" => *PICK.lock().unwrap() = Some(rest.trim().split('|').map(std::path::PathBuf::from).collect()),
         // `deskshot name margin`: the window as it sits on screen, with
         // `margin` pt of whatever is below it (a wallpaper backdrop for the
-        // 开始指南 screenshots) and the system's own corners and shadow.
+        //screenshots) and the system's own corners and shadow.
         #[cfg(target_os = "macos")]
         "deskshot" => {
             let mut it = rest.split_whitespace();

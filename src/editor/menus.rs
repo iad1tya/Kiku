@@ -193,9 +193,9 @@ pub fn markdown_ok(kind: SlashKind) -> bool {
     !matches!(kind, SlashKind::File | SlashKind::Grid | SlashKind::Callout | SlashKind::Button | SlashKind::Reminder | SlashKind::Countdown | SlashKind::Board | SlashKind::DataTable)
 }
 
-/// Whether a basic-group item shows in the icon grid. 文本 shows only where
-/// the new block isn't already a text line (在下方添加, "/" after text), and
-/// 任务 takes its place on an empty line; 任务 and 高亮块 also sit in 常用, so
+/// Whether a basic-group item shows in the icon grid.shows only where
+/// the new block isn't already a text line, "/" after text), and
+///takes its place on an empty line;andalso sit in, so
 /// a filtered list keeps just those copies.
 pub fn basic_visible(kind: SlashKind, grid: bool, with_text: bool) -> bool {
     match kind {
@@ -222,8 +222,8 @@ pub fn basic_tip(kind: SlashKind) -> (Option<&'static str>, Option<&'static str>
     }
     .unwrap_or((None, None))
 }
-/// 平铺 (编辑 › 插入菜单样式, `settings::insert_tiles`): the "/" menu before anything is typed and the "+" panel, every item at
-/// once in columns by family (思源's layout, 2026-12-10). Each kind appears once; a filtered list stays
+///›, `settings::insert_tiles`): the "/" menu before anything is typed and the "+" panel, every item at
+/// once in columns by family's layout, 2026-12-10). Each kind appears once; a filtered list stays
 /// the single column.
 pub struct TileGroup {
     pub title: &'static str,
@@ -294,8 +294,8 @@ pub fn tile_columns(groups: &[Vec<usize>], cols: usize) -> Vec<std::ops::Range<u
 
 /// Rank: item prefix > group prefix > item contains > group contains; ties
 /// keep table order. Returns indices into `SLASH_ITEMS`.
-/// 拼音 of the characters the menu's labels use, and only those (hand-written: no table of every
-/// character in the app): a label reads as one word, 表格 as `biaoge`, so `biao` and `biaog` find it
+///of the characters the menu's labels use, and only those (hand-written: no table of every
+/// character in the app): a label reads as one word,as `biaoge`, so `biao` and `biaog` find it
 /// while an input method still composes them. A new label's characters go here (a test checks).
 const PINYIN: &[(char, &str)] = &[
     ('一', "yi"), ('三', "san"), ('二', "er"), ('五', "wu"), ('亮', "liang"), ('代', "dai"), ('件', "jian"),
@@ -308,7 +308,7 @@ const PINYIN: &[(char, &str)] = &[
     ('隔', "ge"), ('频', "pin"), ('题', "ti"), ('高', "gao"),
 ];
 
-/// A label in 拼音, lowercase (`表格` → `biaoge`); None when a character isn't in `PINYIN`.
+/// A label in, lowercase (`` → `biaoge`); None when a character isn't in `PINYIN`.
 fn pinyin(label: &str) -> Option<String> {
     label.chars().map(|c| if c.is_ascii() { Some(c.to_ascii_lowercase().to_string()) } else { PINYIN.iter().find(|(k, _)| *k == c).map(|(_, p)| p.to_string()) }).collect()
 }
@@ -348,7 +348,7 @@ pub struct TurnItem {
     pub action: &'static str,
     pub icon: &'static str,
     pub keys: Option<&'static str>,
-    /// Tooltip: "名称 (keys)" and a "Markdown: …" line.
+    /// Tooltip: "(keys)" and a "Markdown: …" line.
     pub tip: &'static str,
     pub md: Option<&'static str>,
     pub kind: fn() -> BlockKind,
@@ -372,11 +372,11 @@ pub const TURN_ITEMS: &[TurnItem] = &[
 /// Which variant of the handle menu a block gets.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MenuShape {
-    /// Text, headings, lists, todos, quotes: full grid, 缩进和对齐, 颜色.
+    /// Text, headings, lists, todos, quotes: full grid,,.
     Text,
-    /// Code blocks: grid without 高亮块, indent only.
+    /// Code blocks: grid without, indent only.
     Code,
-    /// Callouts: grid acts on the content (no 代码块 / 引用), indent only.
+    /// Callouts: grid acts on the content (no/, indent only.
     Callout,
     /// Dividers, images, grids…: indent only.
     Other,
@@ -412,8 +412,7 @@ pub fn heading(level: u8) -> BlockKind {
     BlockKind::Heading { level, seq_auto: false }
 }
 
-/// 两端对齐只提供给有自己正文的段落：文档标题、标题、表格单元格和引用容器
-/// （自己无文本、DocxXML 不记它的对齐）不提供。
+///DocxXML
 pub fn justify_offered(core: &Core, id: BlockId) -> bool {
     id != TITLE
         && !core.is_in_table(id)
@@ -490,8 +489,8 @@ mod tests {
         for g in TILES { for k in g.kinds { assert_eq!(SLASH_ITEMS[item_of(*k)].kind, *k) } }
     }
 
-    /// Every label reads in 拼音 (a new label's characters are in `PINYIN`), and a prefix of it finds
-    /// the item as the input method composes it: `biao`, `biaog` → 表格, `fenl` → 分栏, `daoji` → 倒计时.
+    /// Every label reads in(a new label's characters are in `PINYIN`), and a prefix of it finds
+    /// the item as the input method composes it: `biao`, `biaog` →, `fenl` →, `daoji` →.
     #[test]
     fn slash_pinyin_prefix() {
         for it in SLASH_ITEMS {
@@ -511,7 +510,7 @@ mod tests {
         assert_eq!(SLASH_ITEMS[r[0]].label, "表格");
         let r = filter_slash("cy");
         assert!(r.iter().all(|i| SLASH_ITEMS[*i].group == 1));
-        // 子页面列表 left the menu with folders (pages no longer hold pages).
+        //left the menu with folders (pages no longer hold pages).
         assert_eq!(r.len(), 10);
         assert!(filter_slash("zzz").is_empty());
         assert_eq!(SLASH_ITEMS[filter_slash("djs")[0]].label, "倒计时");
@@ -519,8 +518,6 @@ mod tests {
         assert_eq!(SLASH_ITEMS[r[0]].label, "有序列表");
     }
 
-    /// 两端对齐的入口只出现在有自己正文的段落上：标题与表格单元格跳过，
-    /// 引用容器自己不提供，引用里的段落和列表体仍可两端对齐。
     #[test]
     fn justify_only_on_plain_body_paragraphs() {
         let c = Core::new(crate::docxml::parse(

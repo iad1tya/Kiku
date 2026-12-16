@@ -65,7 +65,7 @@ pub fn look_again() {
 }
 
 /// Before the folder at `path` is renamed or moved away: on Windows an open handle on it or on a
-/// folder inside it stops that (os error 5, a top-level folder's 重命名 and a twin put away failed
+/// folder inside it stops that (os error 5, a top-level folder'sand a twin put away failed
 /// from 0.2.2 to 0.2.3), so every watch on the main thread drops its streams that hold one. They
 /// come back at the next look (`look_again`, which the caller sends once it's done, moved or not).
 pub fn let_go(path: &Path) { if cfg!(windows) { drop_under(path) } }

@@ -1,5 +1,5 @@
 //! What the web client keeps of the person's own state across a reload, which the desktop keeps
-//! on disk: the settings folder (`Store::settings_dir`: 偏好设置, shortcuts, emoji, the window's
+//! on disk: the settings folder (`Store::settings_dir`:, shortcuts, emoji, the window's
 //! settings, themes), which in the browser lives in memory outside the folders the sync worker
 //! keeps, and the window as it was left (the folders open in the sidebar, the page, folder,
 //! settings page or trash in front). Both go to localStorage a moment after they change, and as the page goes; the
@@ -53,7 +53,7 @@ struct Window {
     #[serde(default)] folded: [bool; 3],
     #[serde(default = "yes")] sidebar_open: bool,
     /// "doc" with `current`, "folder" with `folder`, "settings" (on `page`) or "trash" over `from`
-    /// (what 返回 goes back to, "doc" or "folder"); anything else opens as a first visit does.
+    /// (whatgoes back to, "doc" or "folder"); anything else opens as a first visit does.
     #[serde(default)] view: String,
     #[serde(default)] page: String,
     #[serde(default)] from: String,
@@ -137,7 +137,7 @@ pub fn tick(cx: &mut App) {
                 if w.restore_tabs(true, window, cx) { cx.notify(); return }
                 let has = |id: &str| w.entries.iter().any(|e| e.id == id);
                 let over = matches!(saved.view.as_str(), "settings" | "trash");
-                // Settings and the trash open over the page 返回 goes back to.
+                // Settings and the trash open over the pagegoes back to.
                 match (if over { saved.from.as_str() } else { saved.view.as_str() }, saved.current, saved.folder) {
                     ("doc", Some(id), _) if has(&id) && w.current.as_deref() != Some(&id) => { w.try_open(&id, window, cx); }
                     ("folder", _, Some(id)) if has(&id) && w.folder_current.as_deref() != Some(&id) => { w.open_folder(&id, window, cx); }

@@ -1,5 +1,5 @@
 //! Every change to a base is an `Op`. Applying one returns the ops that undo
-//! it, so 撤销 / 重做 are two stacks of op groups (`Doc`), and what was
+//! it, so/are two stacks of op groups (`Doc`), and what was
 //! touched is noted in `Dirty` for the file writer (`sqlite::save`).
 
 use super::field;
@@ -9,9 +9,9 @@ use std::collections::{HashMap, HashSet};
 #[derive(Clone, Debug, PartialEq)]
 pub enum Op {
     /// Set cells of one table. Computed fields are not set this way. A record
-    /// whose cells change is stamped: 修改时间 now, 修改者 `Base::writer`.
+    /// whose cells change is stamped:now,`Base::writer`.
     SetCells(Vec<(RecId, FieldId, Value)>),
-    /// Put records' 修改时间 and 修改者 back (what undoing `SetCells` ends with).
+    /// Put records'andback (what undoing `SetCells` ends with).
     Stamp(Vec<(RecId, i64, Option<String>)>),
     /// Records with the row each lands on, rows ascending. A record whose
     /// `ord` doesn't fit where it lands gets a key that does (`order::repair`).
@@ -214,7 +214,7 @@ impl Table {
             Op::SetField { field, cells } => {
                 let Some(at) = self.fields.iter().position(|f| f.id == field.id) else { return vec![] };
                 let id = field.id;
-                // only the 唯一键 mark changed: `_fields` says so, the table's column stays as it is
+                // only themark changed: `_fields` says so, the table's column stays as it is
                 let mark_only = cells.is_none() && FieldOpts { unique: field.opts.unique, ..self.fields[at].opts.clone() } == field.opts && Field { opts: field.opts.clone(), ..self.fields[at].clone() } == field;
                 let old = std::mem::replace(&mut self.fields[at], field);
                 if mark_only { dirty.meta = true; return vec![Op::SetField { field: old, cells: None }]; }

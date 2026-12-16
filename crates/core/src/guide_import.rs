@@ -1,15 +1,15 @@
-//! 导入最新的开始指南: the guides built into this binary (`crate::guides`) as a
+//!: the guides built into this binary (`crate::guides`) as a
 //! folder of their own at a library's top, beside what is there; nothing in the
 //! library is overwritten or merged into.
 //!
 //! The guides are a library on their own (build.py): files where they go,
-//! links between them as paths relative to the file, the 数据库's 笔记 cells
+//! links between them as paths relative to the file, the'scells
 //! as paths from the table's folder, pictures and attachments under
 //! `.assets/guides/` from the library's top. Put whole into one folder, the
 //! relative paths still meet; what names `.assets/` does too, as long as the
 //! pictures are where it says. Those of an earlier copy (the first launch's
 //! guides) may be there already: the same file is used again, and when one
-//! there is another (an older picture, a 数据库 the user edited) this
+//! there is another (an older picture, athe user edited) this
 //! import's go to `.assets/guides-2/` and what names them says so.
 //!
 //! Only the files and the order come from the bundle: every entry gets an id
@@ -21,7 +21,7 @@ use super::*;
 impl Store {
     /// `files` (`guides::files`, the documents as this system reads them) into a new
     /// folder `title` at this library's top, numbered when taken, in the guides'
-    /// order. Every entry made is in the file journal (撤销 takes them back). The folder's id.
+    /// order. Every entry made is in the file journaltakes them back). The folder's id.
     pub fn import_guides(&mut self, files: &[(&str, std::borrow::Cow<'_, [u8]>)], title: &str) -> Result<String> {
         anyhow::ensure!(!self.flat, "旧格式的文档库没有真实文件夹");
         self.begin_batch()?;
@@ -39,7 +39,7 @@ impl Store {
         for id in &ids { self.record_file_change(id, None); }
         // First at the top, where a new folder shows; placed by hand there (the others numbered
         // with it, as a drag does) so a folder page's first opening has no order of its own to
-        // write: 撤销 then takes back the import, not that.
+        // write:then takes back the import, not that.
         let first = self.index.iter().filter(|(k, m)| m.parent.is_none() && !m.local() && **k != folder).min_by(|a, b| (a.1.place(), a.0).cmp(&(b.1.place(), b.0))).map(|(k, _)| k.clone());
         if let Err(e) = self.move_in_tree_with(&folder, None, first.as_deref(), self.place_by_hand) { self.warnings.push(format!("未能排列导入的指南：{e}")); }
         Ok(folder)
@@ -76,7 +76,7 @@ impl Store {
                 _ => self.write_file(&p, b)?,
             }
         }
-        // The 数据库 that name a picture (an attachment cell, an image of its own), here and among the pictures.
+        // Thethat name a picture (an attachment cell, an image of its own), here and among the pictures.
         if renamed && crate::table::sqlite::available() {
             for (n, _) in pages.iter().filter(|(n, _)| n.ends_with(".sqlite")) { crate::table::sqlite::replace_text(&top.join(n), from, &to)?; }
             for p in made.iter().filter(|p| p.extension().is_some_and(|e| e == "sqlite")) { crate::table::sqlite::replace_text(p, from, &to)?; }
@@ -141,7 +141,7 @@ mod tests {
     }
 
     /// Imported into a library that has pages of its own, twice: two folders beside them,
-    /// the second numbered, every link of each (mentions, 笔记 cells, pictures and
+    /// the second numbered, every link of each (mentions,cells, pictures and
     /// attachments) reaching a file of its own copy, as a fresh opening reads them.
     #[test]
     fn imported_guides_link_within_their_folder() {
@@ -199,7 +199,7 @@ mod tests {
                 assert!(crate::store::image_path_in(&top, &at).is_some_and(|p| p.fs_is_file()), "{}: {at} is missing", e.meta.rel);
                 pics += 1;
             }
-            // The 数据库's 笔记 cells: a guide in this folder.
+            // The'scells: a guide in this folder.
             #[cfg(not(target_family = "wasm"))]
             if e.meta.kind == crate::store::DocKind::Table {
                 use crate::table::{field, FieldType, Value};
@@ -216,9 +216,9 @@ mod tests {
         for e in docs.iter().filter(|e| e.meta.kind.is_doc() && !e.meta.markdown) { s.load(&e.id).unwrap(); }
     }
 
-    /// A library whose guide pictures were changed (an older first launch's, a 数据库
+    /// A library whose guide pictures were changed (an older first launch's, a
     /// edited): nothing of it overwritten, the new guides' pictures beside it in
-    /// `.assets/guides-2/`, and their pages (the 数据库 and 画板 too) naming those.
+    /// `.assets/guides-2/`, and their pages (theandtoo) naming those.
     #[test]
     fn other_pictures_of_the_same_name_stay() {
         let root = library();
@@ -232,7 +232,7 @@ mod tests {
         let list = s.list();
         check_folder(&mut s, &list, &a, false, "guides-2");
         let all = |dir: &Path| { let mut v = vec![]; fn walk(d: &Path, v: &mut Vec<PathBuf>) { for e in crate::vfs::read_dir(d).unwrap().flatten() { let p = e.path(); if p.fs_is_dir() { walk(&p, v) } else { v.push(p) } } } walk(dir, &mut v); v };
-        // Nothing the import wrote still names `.assets/guides/` (a 数据库's attachment, the 画板's picture).
+        // Nothing the import wrote still names `.assets/guides/` (a's attachment, the's picture).
         for p in all(&root.join("Quiet Guide")).into_iter().chain(all(&root.join(".assets/guides-2"))) {
             let bytes = crate::vfs::read(&p).unwrap();
             assert!(!bytes.windows(15).any(|w| w == b".assets/guides/"), "{} names the old pictures", p.display());
@@ -240,7 +240,7 @@ mod tests {
         crate::vfs::remove_dir_all(&root).unwrap();
     }
 
-    /// 撤销 sends the whole import to the 回收站 as one step, and 重做 brings it back.
+    ///sends the whole import to theas one step, andbrings it back.
     #[test]
     fn an_import_undoes_and_redoes() {
         let root = library();

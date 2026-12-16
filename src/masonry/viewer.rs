@@ -1,4 +1,4 @@
-//! A 瀑布流's picture viewer: the picture grows out of its card to fill the window as the
+//! A's picture viewer: the picture grows out of its card to fill the window as the
 //! page dims behind it, and shrinks back into the card on closing (into the card it is on
 //! then, if that one is in view; otherwise it fades). ← → slide the pictures past like a
 //! strip, as does a sideways swipe; the zoom, pan and keys are the document lightbox's
@@ -149,7 +149,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 原始尺寸 and back: the picture one image pixel to a point, or fitted.
+    ///and back: the picture one image pixel to a point, or fitted.
     fn picture_toggle(&mut self, window: &Window, cx: &mut Context<Self>) {
         let vp = window.viewport_size();
         let left = self.folder_page.masonry.left.get();

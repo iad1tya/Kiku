@@ -2,7 +2,7 @@
 //! going away and back. One look for the whole app, whatever the number of windows (#497):
 //! one watch over what all the windows show (`disk_watch`), each top-level folder's shape compared
 //! once, and those that changed listed again once, off the main thread (`Workspace::relist`), for
-//! every window to take. Each window's open document or 画板 is looked at for that window: a
+//! every window to take. Each window's open document oris looked at for that window: a
 //! clean editor takes in what another program (the `quiet` CLI, an agent drawing) wrote to it; a
 //! file caught half written is read again next time. What changed goes to `on_external_change`.
 use crate::app::Workspace;
@@ -160,7 +160,7 @@ async fn run(cx: &mut AsyncApp) {
             } else { soon = true }
         }
         if settled_writes { last_writes = writes(cx); }
-        // a 文件夹表 follows its pages' contents too, which change no folder's shape
+        // afollows its pages' contents too, which change no folder's shape
         cx.update(|cx| crate::table::follow_folders(cx, &mut paths));
         if changes.folders.is_empty() && changes.open_files.is_empty() { continue }
         changes.paths = paths.replace(vec![]);

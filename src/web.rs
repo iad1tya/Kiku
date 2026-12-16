@@ -236,7 +236,7 @@ pub fn main() {
 /// The web client: the worker brings the libraries (from this browser's copy, or the
 /// cloud), then the app opens on them; the editor's writes are noted from then on.
 fn cloud_main() {
-    // 偏好设置 and the window as this browser last had them, before anything reads them.
+    //and the window as this browser last had them, before anything reads them.
     crate::web_state::restore();
     wasm_bindgen_futures::spawn_local(async {
         // A first visit opens on the guides: their words are under way meanwhile.
@@ -287,7 +287,7 @@ fn take_files(files: Vec<(String, Vec<u8>)>) -> Vec<std::path::PathBuf> {
     }).collect()
 }
 
-/// Where the app saves what it is asked to (gpui_web `set_save_sink`: 导出, a table's CSV, 下载为…):
+/// Where the app saves what it is asked to (gpui_web `set_save_sink`:, a table's CSV,:
 /// a file of the page, handed to the browser as a download once written and left alone a moment.
 fn save_to(name: Option<&str>) -> Option<std::path::PathBuf> {
     static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -377,7 +377,7 @@ pub fn show_file(path: &std::path::Path, save: Option<&str>) {
             if let Ok(click) = js_sys::Reflect::get(&a, &"click".into()) && let Ok(f) = click.dyn_into::<js_sys::Function>() { let _ = f.call0(&a); }
         } else if let Some(t) = tab.or_else(|| w.open_with_url_and_target("", &target).ok().flatten()) {
             // At a path of this site ending in the file's name, kept by the service worker
-            // (web/sw.js, /view/): the tab, the PDF viewer's title and its 下载 take the name.
+            // (web/sw.js, /view/): the tab, the PDF viewer's title and itstake the name.
             // The blob link (below, where there is no service worker) left the viewer the
             // link's random name, a UUID.
             if let Some(at) = kept_for_view(&w, &blob, &name, mime.unwrap_or_default()).await { let _ = t.location().set_href(&at); let _ = web_sys::Url::revoke_object_url(&url); return }
@@ -447,7 +447,7 @@ fn run(fonts: Vec<Cow<'static, [u8]>>) {
             cx.update(|cx| { add_fonts(fonts, cx); cx.refresh_windows(); });
         }).detach();
         // Boards' and math's fonts, cover pictures (build.rs `LATE`): after the first frame too; the
-        // guides' words first (导入最新的开始指南 takes them), already here when a first visit opened on them.
+        // guides' words firsttakes them), already here when a first visit opened on them.
         cx.spawn(async |cx| {
             let _ = guides().await;
             match late_assets().await {

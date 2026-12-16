@@ -1,9 +1,9 @@
-//! 右键菜单: what a right-click in the page offers for 正文 (a selection, or
-//! the caret) and for 表格 cells.
+//!: what a right-click in the page offers for(a selection, or
+//! the caret) and forcells.
 //!
 //! Every row dispatches the action the keyboard runs — never a second
 //! implementation — so a click and a shortcut cannot drift apart. The few
-//! items with no action (table rows and columns, 转换为) call the same core
+//! items with no action (table rows and columns, call the same core
 //! operations the toolbars do.
 //!
 //! Three groups at most, destructive items last in red, no shortcut hints
@@ -143,8 +143,8 @@ fn sub_row(cx: &Context<Editor>, id: impl Into<ElementId>, icon_name: &str, labe
     row(id, icon_name, label, true, open).on_mouse_move(hover(Some(s), cx))
 }
 
-/// 拼写和语法's rows over a flagged word's menu: a grammar issue's explanation,
-/// the corrections (each replaces the word), 学习拼写 and 忽略.
+///'s rows over a flagged word's menu: a grammar issue's explanation,
+/// the corrections (each replaces the word),and.
 fn spell_rows(mut p: Panel, m: &super::proof::SpellMenu, cx: &Context<Editor>) -> Panel {
     use crate::spelling::Kind;
     use crate::design::color;
@@ -168,13 +168,13 @@ fn spell_rows(mut p: Panel, m: &super::proof::SpellMenu, cx: &Context<Editor>) -
     p.push(act_row(cx, "ctx-sp-ignore", "eye", ignore, |e, _, cx| e.spell_ignore(cx)))
 }
 
-/// 转换为's rows: 正文 through 标题 3, lists, 引用, 代码块 (by kind, not label).
+///'s rows:through3, lists,,(by kind, not label).
 fn turn_items() -> impl Iterator<Item = (usize, &'static TurnItem)> {
     TURN_ITEMS.iter().enumerate().filter(|(_, t)| !t.action.is_empty() && !matches!((t.kind)(), BlockKind::Heading { level: 4.., .. }))
 }
 
 impl Editor {
-    /// 删除评论, on commented words: the thread under the right-click gone (撤销 in its toast).
+    ///, on commented words: the thread under the right-click gonein its toast).
     fn ctx_comment_row(&self, cx: &Context<Self>) -> Option<MenuItem> {
         let id = self.cm.ctx_thread.clone()?;
         Some(danger_act(cx, "ctx-del-comment", "trash-2", crate::settings::tr("删除评论", "Delete comment"), move |e, window, cx| {
@@ -185,8 +185,8 @@ impl Editor {
     /// The right-click menu at `pos` (page coordinates).
     pub(super) fn ctx_menu(&self, pos: Point<Pixels>, kind: CtxKind, sub: Option<CtxSub>, cx: &mut Context<Self>) -> Option<AnyElement> {
         let mut p = Panel::new();
-        // The caret menu's rows, top down: 粘贴 / 粘贴为纯文本 / 全选, a rule,
-        // 插入, a rule, 转换为, 对齐, 上移块, 下移块. Each submenu hangs at its
+        // The caret menu's rows, top down://, a rule,
+        //, a rule,,,,. Each submenu hangs at its
         // own row, so these follow the same constants the panel is built from.
         let (insert_y, turn_y, align_y) = (MENU_PAD_Y + 3. * MENU_ROW_H + SEP_H, MENU_PAD_Y + 4. * MENU_ROW_H + 2. * SEP_H, MENU_PAD_Y + 5. * MENU_ROW_H + 2. * SEP_H);
 
@@ -234,7 +234,7 @@ impl Editor {
                 if kind == CtxKind::Caret {
                     p = p
                         .rule()
-                        // 转换为 / 对齐 / the two block moves: what a caret can do
+                        //// the two block moves: what a caret can do
                         // to its own paragraph.
                         .push(sub_row(cx, "ctx-turn", "type", crate::settings::text("转换为"), CtxSub::Turn, sub == Some(CtxSub::Turn)))
                         .when(!self.markdown, |p| p.push(sub_row(cx, "ctx-align", "align-left", crate::settings::text("对齐"), CtxSub::Align, sub == Some(CtxSub::Align))))
@@ -244,7 +244,7 @@ impl Editor {
                 }
             }
             CtxKind::Cell { block, row, col } => {
-                // 合并 needs the cell selection the user made: right-clicking
+                //needs the cell selection the user made: right-clicking
                 // inside it leaves it alone, so it is still there to merge.
                 // Markdown tables have no merged cells.
                 let merge = !self.markdown && self.core.cell_range().is_some_and(|(t, r)| {
@@ -273,7 +273,7 @@ impl Editor {
                         e.changed(window, cx);
                     }))
                     .rule();
-                // 自动换行: this column's, or every selected column's when it is among them
+                //: this column's, or every selected column's when it is among them
                 let cols = self.core.cell_range().filter(|(t, r)| *t == block && (r.left..=r.right).contains(&col)).map_or(col..col + 1, |(_, r)| r.left..r.right + 1);
                 let wraps = !self.core.table(block).is_some_and(|t| t.nowrap(col));
                 p = p.push(item("ctx-wrap", "wrap-text", crate::settings::text("自动换行")).switch(wraps).on_mouse_move(hover(None, cx)).on_mouse_down(MouseButton::Left, act(cx, move |e, window, cx| {
@@ -336,7 +336,7 @@ impl Editor {
                     .when(!self.markdown, |m| m.child(sub_fire(cx, CtxSub::Insert, "ctx-ins-reminder", "reminder", crate::settings::text("提醒"), k::InsertReminder))),
             )),
             (CtxKind::Caret, Some(CtxSub::Turn)) => {
-                // 正文 through 标题 3, lists, 引用, 代码块: 标题 4–9 and 高亮块
+                //through3, lists,,:4–9 and
                 // stay in the handle menu, which can hold a whole grid.
                 let mut m = sub_menu("ctx-turn-sub");
                 for (i, it) in turn_items() {

@@ -1,7 +1,7 @@
 //! The 12pt mark right of a synced top-level folder's name in the sidebar, only when it wants a look:
 //! a thin ring turning while it syncs, once that has gone on for `SETTLE` (a cloud with an arrow
 //! down on a first download), a cloud with a slash offline, an amber dot when it needs the person;
-//! a click on the dot explains, with the one thing to do, a click on the others opens 设置 › 同步.
+//! a click on the dot explains, with the one thing to do, a click on the others opens›.
 //! Up to date it shows nothing, encrypted or not (the lock went, 2026-12-12: end-to-end encryption
 //! is the default, not news on every row); hovering the row shows a cloud beside its "…" (`cloud`).
 
@@ -26,7 +26,7 @@ pub fn tip(f: &FolderSync) -> Option<String> { f.library.as_ref().map(|_| state_
 pub const SETTLE: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// The mark for folder `f`, if it shows one. `open` runs on a click on the amber dot, with where
-/// to hang the explanation; `settings` on a click on the others (设置 › 同步).
+/// to hang the explanation; `settings` on a click on the others›.
 pub fn mark(f: &FolderSync, open: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static, settings: impl Fn(&mut Window, &mut App) + 'static) -> Option<AnyElement> {
     if f.library.is_none() && !matches!(f.state, SyncState::Attention(Reason::LocalOnly)) { return None }
     let id = SharedString::from(format!("sync-mark-{}", f.key));

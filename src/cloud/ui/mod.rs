@@ -4,7 +4,7 @@
 //! version drawer (`history.rs`).
 //!
 //! The pieces are built from plain data ([`CloudStatus`] and friends) and report what the person
-//! asked for as an [`Act`] through a handler, so the 组件库 panel draws every state from made-up
+//! asked for as an [`Act`] through a handler, so thepanel draws every state from made-up
 //! data and the app routes the acts to [`super::Cloud`] and the window ([`Workspace::cloud_act`]).
 //! Words follow §0.3: nothing about commits, pushes, branches or device ids — folders, this
 //! computer, the cloud.
@@ -49,15 +49,15 @@ pub enum Act {
     SignOutDevice(String),
     /// Settings › Sync, where the account's space is (from a folder's full-space message).
     ManageAccount,
-    /// Ask, then do (云端空间: clearing history by time or by file, removing or deleting a folder for good).
+    /// Ask, then do: clearing history by time or by file, removing or deleting a folder for good).
     Ask(space::Ask),
     /// A ⋯ (or a picker) measured at `at`: its menu, hung off it; its last item in red when `danger`.
     Menu { id: SharedString, at: Bounds<Pixels>, items: Vec<(String, Act)>, danger: bool },
-    /// 云端空间: a folder's list opened, or closed when it is open (library id).
+    ///: a folder's list opened, or closed when it is open (library id).
     SpaceOpen(String),
     /// The open list shows this list, of this type, in this order.
     SpaceList(fdl_core::remote::cloud::api::SpaceList, Option<fdl_core::remote::cloud::api::SpaceType>, fdl_core::remote::cloud::api::SpaceSort),
-    /// 查看全部, then a page more.
+    ///, then a page more.
     SpaceMore,
     /// Ask, then move a folder's unused pictures and attachments out (library id; what this device found).
     CleanUnused(String),
@@ -65,22 +65,22 @@ pub enum Act {
     RestoreFile(String, String),
     /// A document in a top-level folder opened (key, path in it).
     OpenFile(String, String),
-    /// Ask, then empty a top-level folder's 回收站 (key, name); its unused assets are checked after.
+    /// Ask, then empty a top-level folder's(key, name); its unused assets are checked after.
     EmptyTrashOf(String, String),
-    /// A top-level folder's 检查未使用资源 (key).
+    /// A top-level folder's(key).
     CheckUnused(String),
-    /// A synced folder's ⋯ › 镜像到 Git 仓库… (desktop): its form under the row.
+    /// A synced folder's ⋯ ›Git(desktop): its form under the row.
     #[cfg_attr(any(target_family = "wasm", target_os = "ios", target_os = "android"), allow(dead_code))]
     Mirror(String),
-    /// End-to-end encryption: 允许, the digits, a QR code, the reminder (设置 › 同步 › 端到端加密).
+    /// End-to-end encryption:, the digits, a QR code, the reminder››.
     E2ee(super::E2eeAct),
-    /// 导出恢复码: the recovery code in a dialog, to copy.
+    ///: the recovery code in a dialog, to copy.
     Recovery,
-    /// 扫码加入 (phones): the camera, then the code joins (`crate::cloud::scan_pair`).
+    ///(phones): the camera, then the code joins (`crate::cloud::scan_pair`).
     ScanPair,
-    /// 用恢复码找回…: its dialog, the code to type.
+    ///: its dialog, the code to type.
     RecoverWords,
-    /// 恢复密码: its dialog, to turn it on or change it.
+    ///: its dialog, to turn it on or change it.
     SetPassword,
     /// Bring back a folder removed from the cloud (library id).
     Restore(String),
@@ -92,12 +92,12 @@ pub enum Act {
     DeleteAccount,
     /// Sync on or off for a top-level folder (key).
     Toggle(String, bool),
-    /// 设置 › 同步's 云同步 switch (turned off signed in: asked first, `space::Ask::SyncOff`).
+    ///›'sswitch (turned off signed in: asked first, `space::Ask::SyncOff`).
     SyncSwitch(bool),
     /// A library from the cloud into a new folder here (library id, its name): pick where.
     /// Pick where, then bring the cloud folder here (a folder that also has files of its own).
     Download(String, String),
-    /// Bring the cloud folder here, in 文稿, in one click.
+    /// Bring the cloud folder here, in, in one click.
     SyncHere(String, String),
     /// Ask, then remove the folder's library from the cloud (key, name).
     RemoveFromCloud(String, String),
@@ -106,7 +106,7 @@ pub enum Act {
     /// Pause (true) or resume a first upload or download.
     Pause(String, bool),
     SyncNow(String),
-    /// A folder's 复制同步日志: what its sync did lately, for a bug report (no document contents).
+    /// A folder's: what its sync did lately, for a bug report (no document contents).
     CopyLog(String),
     /// First sync with files on both sides: put the two together.
     Merge(String),
@@ -122,13 +122,13 @@ pub enum Act {
     Connect,
     /// Connect with this link (one offered from outside, the person said yes).
     ConnectTo(String),
-    /// 部署到 Cloudflare: its token page opened, the token then taken off the clipboard (own::watch).
+    ///Cloudflare: its token page opened, the token then taken off the clipboard (own::watch).
     StartDeploy,
     /// Cloudflare's page that makes a token with the permissions deploying needs (opened again).
     OpenTokenPage,
-    /// 已经有服务器？: the box for a connection link.
+    ///: the box for a connection link.
     ShowConnect,
-    /// 使用自己的域名…: the box for the server's address.
+    ///: the box for the server's address.
     ShowDomain,
     /// Deploy with the token (and domain) in the boxes.
     Deploy,
@@ -139,21 +139,21 @@ pub enum Act {
     UpgradeServer,
     /// Close a link shown or a failure.
     DismissSetup,
-    /// 用 Cloudflare 找回: a new key for the server at this address, made with its Cloudflare account.
+    ///Cloudflare: a new key for the server at this address, made with its Cloudflare account.
     Recover(String),
-    /// 重新连接 a server connected before: its session when still here, else where its key comes from.
+    ///a server connected before: its session when still here, else where its key comes from.
     Reconnect(String),
-    /// 存成文件…: the server's connection link, with how to use it, in a text file picked.
+    ///: the server's connection link, with how to use it, in a text file picked.
     SaveLink(String),
-    /// To one of 设置 › 同步's pages, or back to its home (None).
+    /// To one of›'s pages, or back to its home (None).
     Go(Option<page::Sub>),
     /// Open or close one of the home's folded rows.
     Fold(page::Fold),
-    /// A folder's 有冲突 (key): its one document opened at the bar, or 待确认的改动.
+    /// A folder's(key): its one document opened at the bar, or.
     Conflicts(String),
     /// A document with a conflict opened and scrolled to its first bar (key, path in the folder).
     OpenConflict(String, String),
-    /// A pick made from 待确认的改动 without opening the document (the record).
+    /// A pick made fromwithout opening the document (the record).
     Settle(PathBuf, super::Keep),
 }
 
@@ -259,7 +259,7 @@ fn file_name(p: &str) -> &str { p.rsplit(['/', '\\']).next().unwrap_or(p) }
 
 /// Why one file didn't come, in a few words.
 /// A folder that syncs with a file or a few left out (`Reason::Missing`): orange, not red — red is a folder
-/// that stopped (the user, 12-14: 「已同步 · 1 个文件没下载」).
+/// that stopped (the user, 12-14: 「1.
 pub fn missing_line(n: usize) -> String {
     format!("{} · {}", tr("已同步", "Synced"), crate::localized_count!(n, "{} 个文件没下载", "{} file not downloaded", "{} files not downloaded", n))
 }
@@ -358,8 +358,8 @@ pub fn fix_buttons(id: &str, fixes: Vec<Fix>, on: &OnAct) -> Vec<AnyElement> {
 // ---- the app's end
 
 impl Workspace {
-    /// 管理空间 opened: each synced folder here is checked for unused pictures and attachments off the
-    /// UI thread (as 检查未使用资源), so 快速释放 can say how much they take. Not on the web.
+    ///opened: each synced folder here is checked for unused pictures and attachments off the
+    /// UI thread (as, socan say how much they take. Not on the web.
     pub(crate) fn find_unused_for_space(&mut self, cx: &mut Context<Self>) {
         if crate::cloud::web_client() { return }
         let dirs = self.store.top_keys_dirs();
@@ -468,7 +468,7 @@ impl Workspace {
             }
             Act::Mirror(key) => self.open_mirror(&key, cx),
             Act::CheckUnused(key) => if let Some((_, dir)) = self.store.top_keys_dirs().into_iter().find(|(k, _)| *k == key) { self.check_unused(dir, cx) },
-            // signed out, the menu's 同步到云端 leads to signing in first
+            // signed out, the menu'sleads to signing in first
             Act::Toggle(key, on) => {
                 let s = Cloud::status(cx);
                 if on && !matches!(s.account, AccountState::SignedIn { .. }) { self.open_settings(crate::settings::Page::Sync, cx) }
@@ -502,7 +502,7 @@ impl Workspace {
             Act::UseOwn => {
                 Cloud::use_own(cx);
                 // A connection link copied before choosing this is offered straight away (not on a phone: iOS asks
-                // 允许粘贴 for any read the person didn't start with 粘贴; the link goes in the field there).
+                //for any read the person didn't start with; the link goes in the field there).
                 if !cfg!(mobile) && crate::cloud::selfhost_entries() && Cloud::status(cx).server.is_none() && let Some(t) = cx.read_from_clipboard().and_then(|c| c.text())
                     && fdl_core::remote::cloud::local::Connection::parse(t.trim()).is_some() { Cloud::offer(t.trim(), cx) }
             }
@@ -565,7 +565,7 @@ impl Workspace {
             Act::Go(sub) => {
                 self.pref_menu = None;
                 Cloud::set_view(cx, |v| v.sub = sub);
-                // 云端空间 counts the space as it opens, and what this device has unused
+                //counts the space as it opens, and what this device has unused
                 if sub == Some(page::Sub::Space) { Cloud::load_space(cx); self.find_unused_for_space(cx) }
                 self.settings_scroll.set_offset(Default::default());
             }

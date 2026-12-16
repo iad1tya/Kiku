@@ -1,4 +1,4 @@
-//! 视频或文件 (`<figure><source/></figure>`): the file card, the preview
+//!(`<figure><source/></figure>`): the file card, the preview
 //! (the first page or frame from Quick Look's thumbnailer, the inline audio
 //! player), its toolbar, and inserting picked or dropped files.
 
@@ -26,7 +26,7 @@ use crate::design::Pointer;
 
 /// `.docx-width-mode .preview-wrap:not(audio):not(video) { max-width: 818px }`.
 const PREVIEW_MAX_W: f32 = 818.;
-/// New attachments open as 预览视图 under these sizes (documents, video).
+/// New attachments open asunder these sizes (documents, video).
 const DOC_PREVIEW_MAX: u64 = 10 << 20;
 /// Cards in the page stay crisp: radius 5 with a 1pt hairline.
 const RADIUS: f32 = 5.;
@@ -67,7 +67,7 @@ pub fn kind_of(name: &str) -> Kind {
     }
 }
 
-/// What 预览视图 can show: a first page / frame, or the audio player for
+/// Whatcan show: a first page / frame, or the audio player for
 /// the formats AVFoundation plays.
 fn preview_of(name: &str) -> Option<Kind> {
     let k = kind_of(name);
@@ -383,7 +383,7 @@ fn file_block_from_path(p: &Path) -> Option<Block> {
 /// What a video's play does, on its button: the system's player.
 fn play_hint() -> &'static str { crate::settings::tr("点击用系统播放器播放", "Click to play in your video player") }
 
-/// Previews the attachment right away (the card's 预览, the video's play).
+/// Previews the attachment right away (the card's, the video's play).
 fn open_listener(p: Option<PathBuf>, cx: &mut Context<Editor>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
     cx.listener(move |e: &mut Editor, _: &MouseDownEvent, window, cx| {
         cx.stop_propagation();
@@ -750,7 +750,7 @@ impl Editor {
         .then_some(h)
     }
 
-    /// 打开: a file Quiet edits (`local_files::opens_here`) in a window of
+    ///: a file Quiet edits (`local_files::opens_here`) in a window of
     /// its own, where it is; any other as `preview_file`.
     pub(super) fn open_file(&mut self, p: Option<&Path>, cx: &mut Context<Self>) {
         match p.filter(|p| p.fs_is_file()) {
@@ -759,7 +759,7 @@ impl Editor {
         }
     }
 
-    /// 预览 (the eye, 全屏, a video's play): Quick Look, or the system's player for a video.
+    ///(the eye,, a video's play): Quick Look, or the system's player for a video.
     pub(super) fn preview_file(&mut self, p: Option<&Path>, cx: &mut Context<Self>) {
         // (a picture the web build hasn't read yet counts: it is read as it opens)
         match p.filter(|p| p.fs_is_file() || fdl_core::vfs::lazy(p)) {
@@ -786,7 +786,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// 下载: a copy where the save panel says (Downloads first).
+    ///: a copy where the save panel says (Downloads first).
     pub(super) fn download_file(&mut self, f: &FileBlock, cx: &mut Context<Self>) {
         let Some(src) = local_path(f).filter(|p| p.fs_is_file() || fdl_core::vfs::lazy(p)) else { return self.toast(crate::settings::tr("文件已移走或删除", "The file was moved or deleted"), cx) };
         // The web build: the browser saves it (to its downloads, or where it asks).
@@ -898,7 +898,7 @@ impl Editor {
 
     // ---- toolbar
 
-    /// 全屏 · 下载 | 文本视图 · 卡片视图 · 预览视图 above the selected attachment.
+    ///|above the selected attachment.
     pub(super) fn file_toolbar(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let id = self.active_file(self.focus.is_focused(window))?;
         if self.read_only || self.menu.is_some() || self.slash.is_some() || self.dragging || self.block_drag.is_some() {
@@ -989,12 +989,12 @@ impl Editor {
         Some(at(self.rel(point(px(x), px(y))), Anchor::TopLeft, bar))
     }
 
-    /// The hover card of an inline attachment: 下载 | 文本视图 · 卡片视图 ·
-    /// 预览视图, centred 4px above it.
+    /// The hover card of an inline attachment:|
+    ///, centred 4px above it.
     pub(super) fn file_card(&self, p: Pos, f: &FileBlock, cx: &mut Context<Self>) -> Option<AnyElement> {
         let r = self.probed(Probe::Button(p))?;
         let preview = previewable(&f.name);
-        // 下载 | 文本视图 卡片视图 (预览视图): the views are toggles, this one pressed
+        //|: the views are toggles, this one pressed
         let n = if preview { 3 } else { 2 };
         let (_, w) = toolbar_layout(&[&[tw::BUTTON, tw::SEPARATOR][..], &vec![tw::TOGGLE; n]].concat());
         let file = f.clone();
@@ -1044,7 +1044,7 @@ impl Editor {
 
     // ---- inserting
 
-    /// 视频或文件: the picked files become attachments at the caret.
+    ///: the picked files become attachments at the caret.
     pub(super) fn pick_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let picked = crate::devtools::take_pick();
         let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: true, prompt: Some(crate::settings::text("插入视频或文件").into()), extensions: None }));

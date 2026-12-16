@@ -1,5 +1,5 @@
-//! 所有评论 (comments.md 6): every thread in a folder, or a top-level folder, by document — the
-//! last touched first — in a dialog; 未解决 / 已解决 / 全部 above. A row opens its document with the
+//!(comments.md 6): every thread in a folder, or a top-level folder, by document — the
+//! last touched first — in a dialog;//above. A row opens its document with the
 //! thread picked in the column (`Editor::show_comment`).
 
 use crate::app::Workspace;
@@ -13,7 +13,7 @@ use std::collections::HashSet;
 pub struct CommentsPage {
     pub name: String,
     pub docs: Vec<DocThreads>,
-    /// 0 未解决, 1 已解决, 2 全部.
+    /// 0, 1, 2.
     pub filter: usize,
     pub scroll: ScrollHandle,
 }
@@ -55,7 +55,7 @@ pub fn rows(doc: &fdl_core::model::Document) -> Vec<Row> {
 fn shown(r: &Row, filter: usize) -> bool { match filter { 0 => !r.solved, 1 => r.solved, _ => true } }
 
 impl Workspace {
-    /// 所有评论 of the folder `scope` (a row id; `None`: everything open).
+    ///of the folder `scope` (a row id; `None`: everything open).
     pub(crate) fn open_comments_page(&mut self, scope: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         self.row_menu = None;
         self.doc_menu = false;

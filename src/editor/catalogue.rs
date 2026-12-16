@@ -1,5 +1,5 @@
-//! 文档目录: the heading outline at the top left of the page (or the top right:
-//! 外观 › 文档大纲, #518), and the page margins that make room for it.
+//!: the heading outline at the top left of the page (or the top right:
+//!›, #518), and the page margins that make room for it.
 
 use super::core::{SectionPlace, TITLE};
 use super::render::{TOP, flattens, visible_with_gaps};
@@ -22,7 +22,7 @@ const GAP: f32 = PAD;
 const COMPACT_PAD: f32 = 20.;
 /// CATALOGUE_MAX_UNFOLD_WIDTH: the widest outline; longer headings end in an ellipsis.
 const UNFOLD: f32 = 236.5;
-/// The narrowest outline (the 展开目录 button and a short heading).
+/// The narrowest outline (thebutton and a short heading).
 const CAT_MIN: f32 = 88.;
 /// The measured width is rounded up to this step, so typing in a heading seldom changes the layout.
 const CAT_STEP: f32 = 20.;
@@ -52,9 +52,9 @@ pub enum CatMode {
     None,
     /// The list is shown in the left margin, this wide.
     Pinned(f32),
-    /// Only the 展开目录 button.
+    /// Only thebutton.
     Unpinned,
-    /// The margin can't hold the opened list: it floats over the text as an opaque panel (飞书's narrow outline).
+    /// The margin can't hold the opened list: it floats over the text as an opaque panel's narrow outline).
     Forced,
 }
 
@@ -66,7 +66,7 @@ pub struct PageLayout {
     /// Width of the text column.
     pub content: f32,
     pub cat: CatMode,
-    /// The outline sits in the right margin (外观 › 文档大纲 右侧).
+    /// The outline sits in the right margin›.
     pub right: bool,
 }
 
@@ -201,7 +201,7 @@ pub fn entries(doc: &Document) -> Vec<CatEntry> {
     let mut levels: Vec<u8> = raw.iter().map(|r| r.2).collect();
     levels.sort();
     levels.dedup();
-    // The 文档图标 leads the title entry.
+    // Theleads the title entry.
     let lead = |s: Option<String>, (text, rich): (String, Option<RichText>)| match s {
         Some(s) => (format!("{s} {text}"), rich.map(|r| { let mut t = RichText::plain(format!("{s} ")); t.append(&r); t })),
         None => (text, rich),
@@ -330,7 +330,7 @@ fn rich_cut(e: &CatEntry, rich: &RichText, strong: bool, avail: f32, window: &mu
 }
 
 impl Editor {
-    /// The text column's max width: a theme sets 标准 (max-width); 较宽 / 全宽 stay.
+    /// The text column's max width: a theme sets(max-width);/stay.
     pub(super) fn column_max(&self) -> Option<f32> {
         match self.page_width.unwrap_or_else(crate::settings::page_width) {
             crate::store::PageWidth::Standard => Some(crate::editor_theme::style().num("page.width")),
@@ -382,10 +382,10 @@ impl Editor {
         if self.cat_width.0 != Some(key) {
             self.cat_width = (Some(key), self.measure_catalogue(window));
         }
-        // 评论's column takes its room from the right of the page first.
+        //'s column takes its room from the right of the page first.
         let column = if self.comment_column() { super::comments::COLUMN } else { 0. };
         let o = f32::from(self.pane_size().width) - column;
-        // 外观 › 文档大纲 off, or 专注模式: as a document without headings, no outline and no button
+        //›off, or: as a document without headings, no outline and no button
         let p = crate::settings::prefs();
         let shown = !p.hide_outline && !self.focus_mode && !self.cat_entries.is_empty();
         let pinned = if crate::theme::compact(o) { self.cat_float } else { self.cat_pinned };
@@ -578,7 +578,7 @@ impl Editor {
                 .when(list_w.is_none(), |d| d.w(px(42.)).h(px(PIN_H)).pt_0())
                 // Glass over the text: the popover's face, translucent, with its ring and drop, so
                 // the list reads as a layer above the page, not as text over text.
-                // Opaque (飞书's): text showing through at 5% read as text over text in the dark.
+                // Opaque's): text showing through at 5% read as text over text in the dark.
                 // The ring at least one device pixel, which 0.5pt is not on a 1x screen.
                 .when(floating, |d| {
                     let mut sh = crate::design::shadow::popover();
@@ -611,7 +611,7 @@ impl Editor {
                 .child(div().id("outline-panel").absolute().top_0().right_0().h_full().w(px(w)).pt(px(top + 12.)).pb(px(bottom)).pl(px(8.))
                     .bg(Theme::bg_body()).shadow(crate::design::shadow::dialog()).occlude().cursor(CursorStyle::Arrow)
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    // Named, as a panel is: 目录.
+                    // Named, as a panel is:.
                     .child(div().h(px(44.)).pl(px(24.)).flex().items_center().text_size(px(17.)).font_weight(FontWeight::SEMIBOLD).text_color(Theme::text())
                         .child(crate::settings::tr("目录", "Outline")))
                     // Clipped under the header: a scrolled row doesn't show above it.

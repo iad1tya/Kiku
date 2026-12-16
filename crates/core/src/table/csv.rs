@@ -100,7 +100,7 @@ fn separator(text: &str) -> char {
 
 /// CSV (or TSV) text as a new table, not yet in `base` (which hands out its
 /// ids). The first row names the columns; each column's type is guessed
-/// from its cells, and 单选 columns get their options.
+/// from its cells, andcolumns get their options.
 pub fn import(base: &mut Base, name: &str, text: &str) -> Table {
     let mut rows = parse(text, separator(text));
     rows.retain(|r| r.iter().any(|c| !c.trim().is_empty()));

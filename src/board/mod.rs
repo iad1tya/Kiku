@@ -1,4 +1,4 @@
-//! 画板 view: the full-window board over the document (or a standalone
+//!view: the full-window board over the document (or a standalone
 //! `.excalidraw` file), after Excalidraw's `components/App.tsx`. The model,
 //! geometry, editing algorithms and history are `fdl_core::board`
 //! (re-exported here, so `crate::board::scene` etc. name the core modules);
@@ -57,7 +57,7 @@ use viewport::{Canvas, Viewport};
 pub use keys::{bind_keys, bind_late_keys};
 
 pub enum BoardEvent {
-    /// 退出 / Esc with nothing left to cancel: back to the document (or out
+    //// Esc with nothing left to cancel: back to the document (or out
     /// of the file).
     Close,
     /// The elements or the canvas state a file keeps changed (a committed step): save.
@@ -68,7 +68,7 @@ pub enum BoardEvent {
     /// A link of the board that leads out of it (`links::open`): a `quietmd://` link
     /// (another board, document or folder) or a relative one, for the window to follow.
     OpenLink(String),
-    /// 问 Codex (an agent's panel): the selected elements, for the page to quote with where they are.
+    ///Codex (an agent's panel): the selected elements, for the page to quote with where they are.
     Ask(Vec<crate::agent_panel::BoardItem>),
 }
 
@@ -163,7 +163,7 @@ pub struct BoardView {
     /// (change nonce, length) they are for (`canvas::content_bounds`).
     pub(crate) content: RefCell<Option<((i64, usize), Option<[f64; 4]>)>>,
     /// `scrolledOutside`: there are elements but none shows (the painter
-    /// tells after each paint); the 滚动回到内容 button shows.
+    /// tells after each paint); thebutton shows.
     pub(crate) scrolled_outside: bool,
     /// The chrome's view (made on the first render).
     chrome: Option<Entity<chrome::ChromeView>>,

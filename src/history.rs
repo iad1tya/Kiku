@@ -1,7 +1,7 @@
-//! 版本历史: a drawer on the right while the page itself shows the chosen
-//! snapshot in place, read-only — the Google Docs / 飞书 shape. The drawer is
+//!: a drawer on the right while the page itself shows the chosen
+//! snapshot in place, read-only — the Google Docs /shape. The drawer is
 //! the index (grouped by day, with the size of each change); the page is the
-//! preview; 显示改动 tints the blocks that version added or rewrote.
+//! preview;tints the blocks that version added or rewrote.
 //!
 //! Nothing here writes the previewed text back: the editor is put in reading
 //! mode (`Editor::set_preview`) and `flush` refuses while a preview is up.
@@ -25,7 +25,7 @@ pub type Past = std::sync::Arc<fdl_core::history_ops::Hist>;
 #[cfg(target_family = "wasm")]
 pub type Past = ();
 
-/// 撤回这一轮 / 撤回这次改动 are offered: the desktop, where the folder's history is read here.
+////are offered: the desktop, where the folder's history is read here.
 const UNDO: bool = cfg!(not(any(target_family = "wasm", mobile)));
 
 /// The drawer sits inside the note, flush with its right edge.
@@ -36,9 +36,9 @@ pub struct HistoryView {
     pub id: String,
     pub versions: Vec<Version>,
     pub selected: Option<String>,
-    /// 显示改动: tint the blocks this version added or rewrote.
+    ///: tint the blocks this version added or rewrote.
     pub marks: bool,
-    /// 仅看命名版本.
+    ///.
     pub named_only: bool,
     /// `+lines −lines` per snapshot, against the one before it.
     pub delta: HashMap<String, (usize, usize)>,
@@ -54,16 +54,16 @@ pub struct HistoryView {
     pub authors: HashMap<String, (String, Option<String>)>,
     /// Rounds shown version by version.
     pub expanded: HashSet<String>,
-    /// An undo that met later edits: (the round's, the commit) — 仍然撤回 does it anyway.
+    /// An undo that met later edits: (the round's, the commit) —does it anyway.
     pub blocked: Option<(bool, String)>,
-    /// The folder's own history instead of a page's (a top-level folder's 版本历史): `history_folder`.
+    /// The folder's own history instead of a page's (a top-level folder's: `history_folder`.
     #[cfg_attr(target_family = "wasm", allow(dead_code))]
     pub folder: Option<Folder>,
     /// The cloud version to show once the list is read, by commit (a folder's change, one of its files opened).
     pub pending: Option<String>,
 }
 
-/// A top-level folder's 版本历史: its changes newest first, each with who made it and the files it touched.
+/// A top-level folder's: its changes newest first, each with who made it and the files it touched.
 #[cfg_attr(target_family = "wasm", allow(dead_code))]
 pub struct Folder {
     pub key: String,
@@ -96,7 +96,7 @@ impl Row<'_> {
 }
 
 /// The editor state before the preview began — document, caret, selection and
-/// undo stack — so 返回当前 is exact.
+/// undo stack — sois exact.
 pub struct Preview {
     pub core: Core,
     pub reading: bool,
@@ -109,14 +109,14 @@ pub struct VersionRename {
     _subs: Vec<Subscription>,
 }
 
-/// Whether a top-level folder's menus offer 版本历史 (`history_folder`): the desktop, for a folder that
+/// Whether a top-level folder's menus offer(`history_folder`): the desktop, for a folder that
 /// syncs (its history is the cloud's until the folder keeps its own, history-and-sync.md §5).
 pub(crate) fn folder_history_offered(key: &str, cx: &App) -> bool {
     UNDO && cx.has_global::<crate::cloud::Cloud>() && crate::cloud::Cloud::folder(key, cx).is_some()
 }
 
 impl Workspace {
-    /// A top-level folder's 版本历史 (never offered on the web).
+    /// A top-level folder's(never offered on the web).
     pub(crate) fn folder_history(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
         #[cfg(not(target_family = "wasm"))]
         self.open_folder_history(key, window, cx);
@@ -147,7 +147,7 @@ pub(crate) fn hhmm(secs: u64) -> String {
     format!("{h:02}:{mi:02}")
 }
 
-/// `+12 行 −3 行`, or the note that this is the earliest snapshot.
+/// `+12−3`, or the note that this is the earliest snapshot.
 fn delta_text(name: &str, delta: &HashMap<String, (usize, usize)>) -> String {
     let text = match delta.get(name).copied() {
         None => crate::settings::tr("最早的一份", "Earliest").to_string(),
@@ -219,7 +219,7 @@ impl Workspace {
     }
 
     /// Show a snapshot in the page, read-only. The first call remembers what
-    /// the editor held so 返回当前 can put it back untouched.
+    /// the editor held socan put it back untouched.
     pub fn preview_version(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
         let _ = window;
         let Some(h) = self.history.as_ref() else { return };
@@ -302,7 +302,7 @@ impl Workspace {
         }
     }
 
-    /// Flip 显示改动 without reloading the page: only the tints change.
+    /// Flipwithout reloading the page: only the tints change.
     pub fn toggle_history_marks(&mut self, cx: &mut Context<Self>) {
         let Some(h) = self.history.as_mut() else { return };
         h.marks = !h.marks;
@@ -333,7 +333,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 保存当前版本: bypasses the interval; identical text still adds nothing.
+    ///: bypasses the interval; identical text still adds nothing.
     pub fn save_version_now(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.flush(cx) { return }
         let Some(h) = self.history.as_ref() else { return };
@@ -361,8 +361,8 @@ impl Workspace {
                 delta.insert(v.name.clone(), fdl_core::diff::counts(&lines));
             }
         }
-        // Only follow a version if the page was already showing one: 保存当前
-        // 版本 from the live document must leave the user on the live document.
+        // Only follow a version if the page was already showing one:
+        //from the live document must leave the user on the live document.
         let was_previewing = self.preview.is_some();
         let target = keep
             .filter(|k| versions.iter().any(|v| &v.name == k))
@@ -392,8 +392,8 @@ impl Workspace {
     }
 
     /// In an agent's panel: another program (the agent, through the `quiet` CLI) changed the open
-    /// document and the editor took it in. 撤销 writes back what the editor held before, as
-    /// 版本历史 › 恢复 would (versions are kept only every so often, so not the newest of them).
+    /// document and the editor took it in.writes back what the editor held before, as
+    ///›would (versions are kept only every so often, so not the newest of them).
     #[cfg(target_family = "wasm")]
     pub(crate) fn offer_undo_external(&mut self, id: &str, before: crate::model::Document, cx: &mut Context<Self>) {
         if !fdl_core::vfs::mirrored() { return }
@@ -404,9 +404,9 @@ impl Workspace {
     }
 
     fn restore_to(&mut self, id: &str, name: &str, window: &mut Window, cx: &mut Context<Self>) {
-        // a 数据库 writes as it is edited: nothing of the present may be pending when its file is replaced
+        // awrites as it is edited: nothing of the present may be pending when its file is replaced
         let table = self.is_table(id);
-        // a build without 数据库 leaves its file as it is
+        // a build withoutleaves its file as it is
         if table { if let Some(ed) = self.editor.clone() { ed.update(cx, |e, cx| e.commit_tables(cx)); } crate::table::flush_all(cx); }
         let doc = match self.store.restore_version(id, name) {
             Ok(d) => d,
@@ -460,8 +460,8 @@ impl Workspace {
         }
         match self.store.version_document(&id, &name) {
             Ok(mut doc) => {
-                // Name the copy after *which* snapshot it is: a bare "副本" or
-                // "的历史版本" says nothing when several exist side by side.
+                // Name the copy after *which* snapshot it is: a bare "" or
+                // "" says nothing when several exist side by side.
                 let (label, ms) = meta.unwrap_or_default();
                 let tag = label.unwrap_or_else(|| match ms { 0 => String::new(), ms => hhmm(ms / 1000) });
                 let base = crate::settings::display_title(&doc.title.text);
@@ -487,7 +487,7 @@ impl Workspace {
         self.refresh_history(window, cx);
     }
 
-    /// 命名版本: the row turns into an input; Enter or clicking away saves.
+    ///: the row turns into an input; Enter or clicking away saves.
     pub fn start_version_rename(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(label) = self.history.as_ref().and_then(|h| h.versions.iter().find(|v| v.name == name)).map(|v| v.label.clone().unwrap_or_default()) else { return };
         let field = cx.new(|cx| {
@@ -567,9 +567,9 @@ impl Workspace {
         )
     }
 
-    /// The 版本历史 drawer: a floating card like the app's other panels (popover surface, 13pt text,
-    /// rows as menu rows). Header: title, count, 全部 / 已命名; then the versions by day; at the foot,
-    /// 保存当前版本 and, for the version being previewed, 另存副本 and 删除.
+    /// Thedrawer: a floating card like the app's other panels (popover surface, 13pt text,
+    /// rows as menu rows). Header: title, count,/; then the versions by day; at the foot,
+    ///and, for the version being previewed,and.
     pub(crate) fn render_history(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let h = self.history.as_ref()?;
         #[cfg(not(target_family = "wasm"))]
@@ -581,7 +581,7 @@ impl Workspace {
         let visible: Vec<&Version> = locals.into_iter().filter(|v| !h.named_only || v.label.is_some()).collect();
         let mut rows: Vec<AnyElement> = vec![];
         let mut day: Option<(i64, u32, u32)> = None;
-        // the snapshots kept here and (not under 已命名) the cloud's versions, newest first, strictly by time
+        // the snapshots kept here and (not under the cloud's versions, newest first, strictly by time
         let mut listed: Vec<Row> = visible.into_iter().map(Row::Local).chain(clouds.into_iter().filter(|_| !h.named_only).map(Row::Cloud)).collect();
         listed.sort_by_key(|r| std::cmp::Reverse(r.ms()));
         // An agent's round saved several times in a row: one row, opened to show each.
@@ -659,7 +659,7 @@ impl Workspace {
         }
         let count = h.versions.iter().filter(|v| v.label.is_some()).count();
         let has_sel = selected.is_some();
-        // 全部 / 已命名: a segmented control
+        ///: a segmented control
         let tab = |id: &'static str, text: String, on: bool| Segment::new(id, text).selected(on);
         let header = div().flex_none().pt(px(14.)).pb(px(8.)).px(px(14.)).flex().flex_col().gap(px(10.))
             .child(div().flex().items_center().gap(px(8.))
@@ -711,7 +711,7 @@ impl Workspace {
                 .bottom(px(8. + f32::from(window.insets().safe_area.bottom))).w(px(DRAWER_W))
                 .flex().flex_col().overflow_hidden()
                 .child(header)
-                // A round edited again since is no failure: a notice (amber dot) with 仍然撤回; anything else, red.
+                // A round edited again since is no failure: a notice (amber dot) with; anything else, red.
                 .children(h.error.clone().map(|e| div().flex_none().mx(px(14.)).mb(px(6.)).child(if h.blocked.is_some() {
                     crate::design::Notice::new(crate::settings::tr("之后对这几段的修改会丢掉，历史里还能找回", "Later edits to these blocks are dropped; they stay in the history")).title(e).plain()
                         .action(Button::outline("history-undo-anyway").sized(ButtonSize::Tool).label(crate::settings::tr("仍然撤回", "Undo anyway"))
@@ -727,7 +727,7 @@ impl Workspace {
     }
 }
 
-/// A cloud version's row in the 版本历史 drawer: its time, then who (a round's head says how many saves and
+/// A cloud version's row in thedrawer: its time, then who (a round's head says how many saves and
 /// has a chevron, `Some(open)`), lit when selected; `member`: one save of an opened round, under its head.
 pub(crate) fn cloud_row(id: impl Into<ElementId>, time: String, text: String, on: bool, member: bool, chevron: Option<bool>) -> Stateful<Div> {
     div().id(id).flex_none().mx(px(dmenu::PAD)).h(px(36.)).px(px(8.)).when(member, |d| d.pl(px(24.)))
@@ -742,7 +742,7 @@ pub(crate) fn cloud_row(id: impl Into<ElementId>, time: String, text: String, on
         .when_some(chevron, |d, open| d.child(crate::design::icon(if open { "chevron-down" } else { "chevron-right" }, 12., Theme::text_caption())))
 }
 
-/// A folder's change in its 版本历史 drawer: the time, who, and the file it touched or how many.
+/// A folder's change in itsdrawer: the time, who, and the file it touched or how many.
 pub(crate) fn change_row(id: impl Into<ElementId>, time: String, who: String, what: String, on: bool) -> Stateful<Div> {
     div().id(id).flex_none().mx(px(dmenu::PAD)).h(px(48.)).px(px(8.))
         .flex().flex_row().items_center().gap(px(10.)).rounded(px(crate::design::G.menu_row_r))
@@ -819,7 +819,7 @@ impl Workspace {
         }).detach();
     }
 
-    /// The page's 版本历史 with the cloud version of `commit` shown, once the cloud's list is read.
+    /// The page'swith the cloud version of `commit` shown, once the cloud's list is read.
     #[cfg_attr(target_family = "wasm", allow(dead_code))]
     pub fn open_history_at(&mut self, id: &str, commit: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.open_history(id, window, cx);
@@ -869,7 +869,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 恢复此版本 on a cloud version: back to the live page, then the version written over it as one edit.
+    ///on a cloud version: back to the live page, then the version written over it as one edit.
     fn restore_cloud(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(doc) = self.preview.as_ref().and(self.editor.as_ref()).map(|ed| ed.read(cx).core.doc.clone()) else { return };
         self.close_history(cx);
@@ -879,9 +879,9 @@ impl Workspace {
         self.show_toast_kind(crate::editor_ui::ToastKind::Success, crate::settings::tr("已恢复到所选版本", "Restored that version"), cx);
     }
 
-    /// 撤回这一轮 / 撤回这次改动 on the selected cloud version: what it changed in this page undone,
+    ////on the selected cloud version: what it changed in this page undone,
     /// later edits kept (history_ops::revert, as `quiet revert`); written back as one edit, so ⌘Z takes it back.
-    /// Where later edits touch the same blocks nothing is written until 仍然撤回 (`take`).
+    /// Where later edits touch the same blocks nothing is written until(`take`).
     #[cfg(not(target_family = "wasm"))]
     pub fn undo_cloud(&mut self, round: bool, take: bool, window: &mut Window, cx: &mut Context<Self>) {
         use fdl_core::history_ops as ops;
@@ -926,7 +926,7 @@ impl Workspace {
     #[cfg(target_family = "wasm")]
     pub fn undo_cloud(&mut self, _round: bool, _take: bool, _window: &mut Window, _cx: &mut Context<Self>) {}
 
-    /// 仍然撤回: the blocked undo again, later edits to those blocks dropped (they stay in the history).
+    ///: the blocked undo again, later edits to those blocks dropped (they stay in the history).
     pub fn undo_anyway(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some((round, commit)) = self.history.as_mut().and_then(|h| h.blocked.take()) else { return };
         if let Some(h) = self.history.as_mut() { h.selected = Some(format!("{CLOUD}{commit}")); h.error = None; }
@@ -937,7 +937,7 @@ impl Workspace {
 /// Who made a cloud version as the drawer names them: the writers a commit records (in Chinese, as
 /// `provenance` words them) in the interface's language, an agent by its own name, the device after.
 /// A name set into Chinese text: a space on each side that meets a Latin letter or digit
-/// (「Claude Code 的一轮」, 「命令行的一轮」); as it is in other languages.
+/// (「Claude Code, 「; as it is in other languages.
 pub(crate) fn spaced(name: &str) -> String {
     if crate::settings::english() { return name.to_string() }
     let latin = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphanumeric());
@@ -945,7 +945,7 @@ pub(crate) fn spaced(name: &str) -> String {
 }
 
 /// `who` (as `history_ops::who_of` words it) for a commit this computer made: without the device,
-/// which every row would repeat; 你 when the device was all it said. By name as well as id: a cloud
+/// which every row would repeat;when the device was all it said. By name as well as id: a cloud
 /// session kept apart (`QUIET_CLOUD_HOME`) has an id of its own on the same computer.
 #[cfg(not(target_family = "wasm"))]
 pub(crate) fn here(c: &fdl_core::git_export::Commit, who: String) -> String {

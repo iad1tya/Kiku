@@ -93,14 +93,12 @@ export async function check(env: Env, email: string, code: unknown): Promise<voi
   fail("unauthorized", EMAIL_CODE_WRONG);
 }
 
-const subject = (code: string) => `${code} 是你的 Kiku 验证码 · Your Kiku code`;
+const subject = (code: string) => `${code}KikuYour Kiku code`;
 
-const text = (code: string) => `你的 Kiku 登录验证码：
-
+const text = (code: string) => `Kiku
     ${code}
 
-10 分钟内有效，只能用一次。如果不是你本人在登录，忽略这封邮件即可。
-
+10
 Your Kiku sign-in code:
 
     ${code}
@@ -113,10 +111,10 @@ Kiku · https://quiet.md
 const html = (code: string) => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"></head>
 <body style="margin:0;padding:0;background:#ffffff">
 <div style="max-width:480px;margin:0 auto;padding:40px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;color:#1f2329;font-size:15px;line-height:1.6">
-<p style="margin:0 0 4px">你的 Kiku 登录验证码</p>
+<p style="margin:0 0 4px">Kiku</p>
 <p style="margin:0 0 20px;color:#646a73">Your Kiku sign-in code</p>
 <p style="margin:0 0 24px;font-size:32px;line-height:1.2;font-weight:600;letter-spacing:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">${code}</p>
-<p style="margin:0 0 4px">10 分钟内有效，只能用一次。如果不是你本人在登录，忽略这封邮件即可。</p>
+<p style="margin:0 0 4px">10</p>
 <p style="margin:0 0 32px;color:#646a73">It works once, for 10 minutes. If you didn't try to sign in, you can ignore this email.</p>
 <p style="margin:0;font-size:13px;color:#8f959e"><a href="https://quiet.md" style="color:#8f959e">Kiku</a></p>
 </div></body></html>`;

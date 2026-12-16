@@ -1,6 +1,6 @@
 //! A phone's navigation, as `UINavigationController` keeps it: a top-level
 //! folder's page at the root, a folder's page and a document pushed on top. A pushed page has
-//! 「‹ 上一级」 at its top left, named after the page it goes back to, and a
+//! 「‹at its top left, named after the page it goes back to, and a
 //! swipe from the screen's leading edge takes it back, the page following
 //! the finger and the gesture cancellable halfway (the platform decides,
 //! `BackGestureEvent`). The pages under it are the ones visited; a page
@@ -122,8 +122,8 @@ impl Workspace {
     }
 
     /// The system's back on a phone's browser (Android's back, Safari's edge swipe: both reach the
-    /// page as the browser's 后退, nav_history.rs), as the native app's goes: the open drawer shuts,
-    /// a 设置 page goes back to the list and the list to the page it was opened over, a pushed page to
+    /// page as the browser's, nav_history.rs), as the native app's goes: the open drawer shuts,
+    /// apage goes back to the list and the list to the page it was opened over, a pushed page to
     /// the one under it. False when there is nothing to go back to here (the browser may leave).
     #[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
     pub(crate) fn phone_back(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
@@ -139,7 +139,7 @@ impl Workspace {
         false
     }
 
-    /// 「‹ 上一级」: the chevron on the drawer's icon column, the page it goes back to beside it.
+    /// 「‹: the chevron on the drawer's icon column, the page it goes back to beside it.
     pub(crate) fn back_button(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let target = self.back_target()?;
         let name = self.nav_name(&target);

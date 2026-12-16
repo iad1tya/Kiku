@@ -1,5 +1,5 @@
-//! 按钮 (`<button>`): an inline object painted by `RichTextElement`, with
-//! a hover popover (编辑) and the 按钮设置 panel.
+//!(`<button>`): an inline object painted by `RichTextElement`, with
+//! a hover popover and thepanel.
 
 use crate::editor_theme::{c, craft};
 use gpui::*;
@@ -101,7 +101,7 @@ pub fn metrics(size: f32, weight: FontWeight) -> (f32, f32, FontWeight, bool) {
     (fs, lh, FontWeight::SEMIBOLD, true)
 }
 
-// ---- UI: hover popover, 按钮设置 panel, clicks
+// ---- UI: hover popover,panel, clicks
 
 use super::core::{EQUATION, Pos, Selection};
 use super::link::is_link_input;
@@ -126,7 +126,7 @@ const MAX_TEXT: usize = 200;
 /// The type submenu of the slash / "+" menu: the menu's padding, its
 /// label and two rows (`design::menu`).
 pub const TYPE_MENU_H: f32 = dmenu::PAD + dmenu::LABEL_H + dmenu::ROW_H * 2. + dmenu::PAD;
-/// The actions a new button can take (关注文档更新 needs the cloud).
+/// The actions a new button can takeneeds the cloud).
 pub const ACTIONS: [ButtonAction; 2] = [ButtonAction::OpenLink, ButtonAction::DuplicatePage];
 
 fn action_icon(a: ButtonAction) -> &'static str {
@@ -143,7 +143,7 @@ pub(super) struct Panel {
     preview: InlineButton,
     text_err: Option<&'static str>,
     link_err: bool,
-    /// The 执行操作 list is open.
+    /// Thelist is open.
     drop: bool,
 }
 
@@ -159,7 +159,7 @@ pub(super) struct BtnUi {
     panel: Option<Panel>,
     text: Entity<TextField>,
     url: Entity<TextField>,
-    /// The 执行操作 select (its list hangs under it).
+    /// Theselect (its list hangs under it).
     select: Rc<Cell<Option<Bounds<Pixels>>>>,
 }
 
@@ -298,7 +298,7 @@ impl Editor {
         } else {
             self.btn.target
         };
-        // A 日期提醒's card waits longer.
+        // A's card waits longer.
         let delay = match want {
             Some(p) if self.core.reminder_at(p).is_some() => super::reminder::show_delay(),
             Some(_) => SHOW_DELAY,
@@ -334,7 +334,7 @@ impl Editor {
         }
     }
 
-    /// `.button-popover`: 编辑, centred 4px above the button.
+    /// `.button-popover`:, centred 4px above the button.
     fn button_card(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let at_ = self.btn.card?;
         if self.read_only || self.menu.is_some() || !self.core.sel.is_collapsed() {
@@ -365,7 +365,7 @@ impl Editor {
         Some(at(self.rel(point(r.center().x - px(w / 2.), r.top() - px(4.))), Anchor::BottomLeft, el))
     }
 
-    // ---- 按钮设置
+    // ----
 
     pub(super) fn insert_new_button(&mut self, action: ButtonAction, window: &mut Window, cx: &mut Context<Self>) {
         if self.markdown { return; }
@@ -609,7 +609,7 @@ impl Editor {
         Some(at(self.rel(pos), corner, el))
     }
 
-    /// The popover and the 执行操作 list.
+    /// The popover and thelist.
     pub(super) fn button_layers(&self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut out: Vec<AnyElement> = self.button_card(window, cx).into_iter().collect();
         let Some(p) = self.btn.panel.as_ref().filter(|p| p.drop && matches!(self.menu, Some(Menu::Button { .. }))) else { return out };
@@ -643,7 +643,7 @@ impl Editor {
         out
     }
 
-    /// 选择按钮类型: the slash / "+" menu's submenu of 按钮.
+    ///: the slash / "+" menu's submenu of.
     pub(super) fn button_type_menu(&self, cx: &mut Context<Self>) -> Stateful<Div> {
         // A menu with a small title; kept in a plain box so it pairs with
         // the size picker in the slash menu.

@@ -1,7 +1,7 @@
-//! 置顶's rows dragged into an order of their own (`fdl_core::pins`), as the tree's rows are
+//!'s rows dragged into an order of their own (`fdl_core::pins`), as the tree's rows are
 //! (`sidebar_drag`): a press opens the page unless it moves, the row lifts and follows the
 //! pointer up and down, the others make room, and the drop writes the moved pin's key alone
-//! (the first among pins from before 置顶 had an order places them all). One ⌘Z puts it back.
+//! (the first among pins from beforehad an order places them all). One ⌘Z puts it back.
 
 use crate::app::Workspace;
 use crate::sidebar_drag::{Fade, Spring, faded, row_face};
@@ -15,7 +15,7 @@ const PITCH: f32 = crate::sidebar::ROW_H + crate::sidebar::ROW_GAP;
 
 pub(crate) struct PinDrag {
     id: String,
-    /// 置顶's order when it was picked up.
+    ///'s order when it was picked up.
     order: Vec<String>,
     start: Point<Pixels>,
     at: Point<Pixels>,
@@ -51,7 +51,7 @@ fn aside(i: usize, from: usize, to: usize) -> f32 {
 }
 
 impl Workspace {
-    /// A press on a 置顶 row: a click opens it (`finish_pin_click`), a drag moves it.
+    /// A press on arow: a click opens it (`finish_pin_click`), a drag moves it.
     pub(crate) fn arm_pin_drag(&mut self, id: &str, at: Point<Pixels>, cx: &mut Context<Self>) {
         let order: Vec<String> = fdl_core::pins::sorted(self.entries.iter()).into_iter().map(|e| e.id.clone()).collect();
         let Some(from) = order.iter().position(|x| x == id) else { return };
@@ -78,7 +78,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// The press let go without moving: the click a 置顶 row always was.
+    /// The press let go without moving: the click arow always was.
     pub(crate) fn finish_pin_click(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(id) = self.folder_drag.pins.active.as_ref().filter(|d| !d.started).map(|d| d.id.clone()) else { return };
         self.folder_drag.pins.active = None;
@@ -138,7 +138,7 @@ impl Workspace {
         out
     }
 
-    /// A 置顶 row in place: its laid-out place recorded, moved aside by `off`, hidden while it is the one held.
+    /// Arow in place: its laid-out place recorded, moved aside by `off`, hidden while it is the one held.
     pub(crate) fn pin_row(&self, id: &str, off: f32, row: impl IntoElement) -> Div {
         let laid = self.folder_drag.pins.laid.clone();
         let key = id.to_string();

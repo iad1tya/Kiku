@@ -1,8 +1,8 @@
-//! 倒计时 block: four coloured digit boxes
-//! (天 时 分 秒) under a translucent "wave" that drains with the time left.
-//! Hovering shows 设置 (opens 倒计时设置) and 颜色 (a seven-swatch picker).
-//! The dialog sets either a length (输入倒计时时长) or an end
-//! (选择具体日期); the block stores the length and its start, as a
+//!block: four coloured digit boxes
+//! under a translucent "wave" that drains with the time left.
+//! Hovering shows(opens and(a seven-swatch picker).
+//! The dialog sets either a length or an end
+//!; the block stores the length and its start, as a
 //! `{duration, startTime}` record.
 
 use super::render::R;
@@ -125,7 +125,7 @@ pub(super) struct CdUi {
     hover: Option<BlockId>,
     palette: Option<BlockId>,
     palette_gen: u64,
-    /// Pointer over the 颜色 button / over the picker.
+    /// Pointer over thebutton / over the picker.
     palette_in: [bool; 2],
     pub(super) dialog: Option<Dialog>,
     fields: [Entity<TextField>; 4],
@@ -441,7 +441,7 @@ impl Editor {
     }
 
     /// Redraws on-screen countdowns when a digit changes, and shows
-    /// 倒计时已结束 when one reaches zero.
+    ///when one reaches zero.
     /// False once no countdown was drawn for a while: the tick stops until one is drawn again.
     fn tick_countdowns(&mut self, cx: &mut Context<Self>) -> bool {
         let now = crate::time::now_ms();
@@ -470,7 +470,7 @@ impl Editor {
         true
     }
 
-    // ---- 倒计时设置
+    // ----
 
     pub(super) fn open_countdown(&mut self, id: BlockId, window: &mut Window, cx: &mut Context<Self>) {
         let Some(BlockKind::Countdown(c)) = self.core.block(id).map(|b| b.kind.clone()) else { return };
@@ -615,7 +615,6 @@ impl Editor {
         };
         let open = d.drop;
 
-        // 输入倒计时时长
         let mut items = div().mt(px(12.)).flex();
         for i in 0..4 {
             let active = open == Some(Drop::Dur(i));
@@ -654,7 +653,6 @@ impl Editor {
             .child(title(!by_date, crate::settings::text("输入倒计时时长")))
             .child(items);
 
-        // 选择具体日期
         let (y, m, dd) = d.date;
         let (h, mi) = d.time;
         let text = |key: &'static str, s: String, on: bool| {

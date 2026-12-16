@@ -1,12 +1,12 @@
-//! 模板 (#603): a top-level folder named 模板 / Templates (in any of the interface's languages,
-//! `is_folder_name`) holds a folder's templates: documents, Markdown, 画板, 数据库, or a folder
-//! of them (a project's pages at once). 从模板新建 copies one where it is asked for
+//!(#603): a top-level folder named/ Templates (in any of the interface's languages,
+//! `is_folder_name`) holds a folder's templates: documents, Markdown,,, or a folder
+//! of them (a project's pages at once).copies one where it is asked for
 //! (`Store::from_template`) and fills its placeholders (`fill_doc`):
 //!
-//! `{{date}}` 2026-12-11, `{{time}}` 09:30, `{{date:FORMAT}}` / `{{time:FORMAT}}` in 快速笔记's
+//! `{{date}}` 2026-12-11, `{{time}}` 09:30, `{{date:FORMAT}}` / `{{time:FORMAT}}` in's
 //! date codes (YYYY YY MM DD HH mm ss, `[text]` as written), `{{weekday}}`, and `{{title}}`: the
 //! new page's title, as its own title's placeholders made it. Chinese names work as well
-//! (`{{日期}}` `{{时间}}` `{{星期}}` `{{标题}}`). Anything else in braces stays as written.
+//! (`{{}}` `{{}}` `{{}}` `{{}}`). Anything else in braces stays as written.
 
 use crate::model::{Document, Marks, RichText};
 

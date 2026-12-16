@@ -14,7 +14,7 @@ use std::{cell::RefCell, path::{Path, PathBuf}, rc::Rc, sync::{atomic::{AtomicBo
 struct Shared {
     tops: TopFolders,
     active: Option<String>,
-    /// Each top-level folder's entries and 回收站 as last listed, so a background writer's
+    /// Each top-level folder's entries andas last listed, so a background writer's
     /// list (one top-level folder's) can stand in for that top-level folder among the others.
     entries: Vec<(String, Vec<Entry>)>,
     /// Moves with every change to `entries`.
@@ -143,7 +143,7 @@ impl SharedStore {
         top_hint(&tops, &key_path)
     }
     /// The newest library layout (`store::FORMAT`) among the top-level folders, as their
-    /// `.quiet/format.json` say: what an older release would have to read (更新日志's 回滚).
+    /// `.quiet/format.json` say: what an older release would have to read's.
     pub fn library_format(&self) -> u32 {
         let read = |p: &Path| fdl_core::vfs::read(p.join(crate::store::INTERNAL).join("format.json")).ok()
             .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()).and_then(|v| v.get("format")?.as_u64()).map(|f| f as u32);
@@ -184,7 +184,7 @@ impl SharedStore {
         self.0.borrow_mut().rows = Some((key, Arc::downgrade(&rows)));
         rows
     }
-    /// 重命名 a top-level folder: its folder on disk (2.11). Ids and the key stay.
+    ///a top-level folder: its folder on disk (2.11). Ids and the key stay.
     pub fn rename_folder_top(&self, key: &str, name: &str) -> std::result::Result<PathBuf, RenameError> {
         let mut sh = self.0.borrow_mut();
         if let Some(r) = sh.tops.folder(key) { crate::disk_watch::let_go(&r.path); }
@@ -209,7 +209,7 @@ impl SharedStore {
     pub fn moved_elsewhere(&self, key: &str, path: &Path) { self.0.borrow_mut().tops.moved_elsewhere(key, path); }
     pub fn can_rename_folder_top(&self, key: &str) -> bool { self.0.borrow().tops.can_rename(key) }
     pub fn folder_top_keeps_name(&self, key: &str) -> bool { self.0.borrow().tops.keeps_name(key) }
-    /// Where a 快速笔记 goes: the top-level folder picked in Settings while it is open, else the first open one.
+    /// Where agoes: the top-level folder picked in Settings while it is open, else the first open one.
     pub fn quick_note_folder(&self) -> Option<String> { self.0.borrow().tops.quick_note_folder(&crate::settings::prefs().quick_note_folder).map(|r| r.key.clone()) }
     pub fn top_path(&self, key: &str) -> Option<PathBuf> { self.0.borrow().tops.folder(key).map(|r| r.path.clone()) }
     /// The top-level folder `id` is in (a top-level folder's row: that top-level folder).
@@ -221,7 +221,7 @@ impl SharedStore {
     pub fn folder_of_path(&self, path: &Path) -> Option<String> { self.0.borrow().tops.folder_of_path(path).map(|r| r.key.clone()) }
 
     /// The document in front is `id`: new ones without a folder go to its
-    /// top-level folder, and images, 数据库 and 画板 resolve against it.
+    /// top-level folder, and images,andresolve against it.
     /// True when that is another top-level folder than before (its look should take over).
     pub fn set_active(&self, id: &str) -> bool {
         let key = self.top_of(id);
@@ -306,7 +306,7 @@ impl SharedStore {
         self.folders_changed();
         taken
     }
-    /// `take_tops_within`'s top-level folders back (their folders are back, 撤销).
+    /// `take_tops_within`'s top-level folders back (their folders are back,.
     pub fn put_back(&self, entries: Vec<fdl_core::top_folders::TopFolderEntry>) {
         self.0.borrow_mut().tops.put_back(entries);
         self.folders_changed();
@@ -328,7 +328,7 @@ impl SharedStore {
         s.set_place_by_hand(by_hand);
         f(s, real)
     }
-    /// Whether new pages get a hand-order number: only under 手动排序.
+    /// Whether new pages get a hand-order number: only under.
     pub fn set_place_by_hand(&self, on: bool) { self.0.borrow_mut().place_by_hand = on; }
     /// `f` on the library `id` is in, else (no id) the active top-level folder's.
     pub fn with<R>(&self, id: Option<&str>, f: impl FnOnce(&mut Store) -> Result<R>) -> Result<R> {
@@ -357,7 +357,7 @@ impl SharedStore {
         self.rows(true)
     }
     /// The rows as last listed, each top-level folder's under its key, without reading the
-    /// disk: for a view that only looks documents up (数据库's 笔记 cells).
+    /// disk: for a view that only looks documents up'scells).
     pub fn listed<R>(&self, f: impl FnOnce(&[(String, Vec<Entry>)]) -> R) -> R { f(&self.0.borrow().entries) }
     /// Bring a listed row up to date after a save made outside a window's own list, for `listed`'s readers.
     pub fn update_listed(&self, id: &str, f: impl FnOnce(&mut Entry)) {
@@ -419,8 +419,8 @@ impl SharedStore {
         // a top-level folder gone from the disk has no row (`check_presence`)
         for (i, (key, name, _, _)) in self.shown_tops().into_iter().enumerate() {
             // The row sorts by time like any other, so it carries the times of what is in it: the
-            // newest for the two "最近" fields, and for 创建时间 the oldest — that is when the
-            // folder came to hold anything, and it is what its 创建时间 cell shows
+            // newest for the two "" fields, and forthe oldest — that is when the
+            // folder came to hold anything, and it is what itscell shows
             // (`folder_page::Col::Created`), which a document made since must not move. An empty
             // folder has no time of its own and keeps 0.
             let inside = entries.iter().filter(|e| e.top == key);
@@ -496,7 +496,7 @@ impl SharedStore {
         drop(sh);
         self.with_top_rows(out)
     }
-    /// `merge_entries` for the 回收站.
+    /// `merge_entries` for the.
     pub fn merge_trash(&self, key: &str, fresh: Vec<TrashEntry>) -> Vec<TrashEntry> {
         let mut sh = self.0.borrow_mut();
         let order: Vec<String> = sh.tops.folders.iter().map(|r| r.key.clone()).collect();
@@ -532,39 +532,39 @@ impl SharedStore {
         let s = sh.tops.folders.iter_mut().filter_map(|r| r.store.as_mut()).find_map(|s| s.trashed(id).then_some(s)).ok_or_else(|| anyhow::anyhow!("回收站里没有这篇文档"))?;
         s.restore(id)
     }
-    /// The top-level folder whose 回收站 holds `id`.
+    /// The top-level folder whoseholds `id`.
     pub fn trash_top(&self, id: &str) -> Option<String> {
         self.0.borrow_mut().tops.folders.iter_mut().find_map(|r| r.store.as_mut().is_some_and(|s| s.trashed(id)).then(|| r.key.clone()))
     }
     pub fn set_width(&mut self, id: &str, width: PageWidth) -> Result<()> { self.on_res(id, |s| s.set_width(id, width)) }
     pub fn update_meta(&mut self, id: &str, f: impl FnOnce(&mut Meta)) -> Result<()> { self.on_res(id, |s| s.update_meta(id, f)) }
     pub fn set_catalogue(&mut self, id: &str, pinned: bool) -> Result<()> { self.on_res(id, |s| s.set_catalogue(id, pinned)) }
-    /// 应用级 settings: this computer's, the same whatever top-level folder is in front.
+    ///settings: this computer's, the same whatever top-level folder is in front.
     pub fn settings(&self) -> Settings { Store::app_settings() }
     pub fn save_settings(&self, s: &Settings) -> Result<()> { Store::save_app_settings(s) }
-    /// 版本历史's snapshots kept per document: the top-level folder in front's (文件夹级, 2.1).
+    ///'s snapshots kept per document: the top-level folder in front's, 2.1).
     pub fn history_limit(&self) -> u32 { self.put(None, |s, _| Ok(s.settings().history_limit())).unwrap_or_else(|_| fdl_core::versions::default_history_limit()) }
     pub fn set_history_limit(&self, n: u32) -> Result<()> { self.put(None, |s, _| { let mut v = s.settings(); v.set_history_limit(n); s.save_settings(&v) }) }
-    /// 保存本机历史版本 (#611): the top-level folder in front's; set on every one, as the switch is one.
+    ///(#611): the top-level folder in front's; set on every one, as the switch is one.
     pub fn keeps_history(&self) -> bool { self.put(None, |s, _| Ok(s.settings().keeps_history())).unwrap_or(true) }
     pub fn set_keeps_history(&self, on: bool) -> Result<()> {
         let mut out = Ok(());
         self.each(|s| { let mut v = s.settings(); v.set_keeps_history(on); if let Err(e) = s.save_settings(&v) { out = Err(e) } });
         out
     }
-    /// 本机历史版本's files and bytes, every open top-level folder's.
+    ///'s files and bytes, every open top-level folder's.
     pub fn history_usage(&self) -> (usize, u64) {
         let (mut n, mut b) = (0, 0);
         self.each(|s| { let (x, y) = s.history_usage(); n += x; b += y; });
         (n, b)
     }
-    /// 清除本机历史版本 in every open top-level folder.
+    ///in every open top-level folder.
     pub fn clear_history(&self) -> Result<()> {
         let mut out = Ok(());
         self.each(|s| if let Err(e) = s.clear_history() { out = Err(e) });
         out
     }
-    /// 回收站's 自动删除 days: the top-level folder in front's; set on every one, as the 回收站 shows them all.
+    ///'sdays: the top-level folder in front's; set on every one, as theshows them all.
     pub fn trash_days(&self) -> u64 { self.put(None, |s, _| Ok(s.settings().trash_days())).unwrap_or(fdl_core::store::TRASH_DAYS) }
     pub fn set_trash_days(&self, n: u64) -> Result<()> {
         let mut out = Ok(());
@@ -593,7 +593,7 @@ impl SharedStore {
         let here = parent.map(str::to_string);
         self.put(parent, |s, parent| s.folder_at(parent, path)).map(|f| f.or(here))
     }
-    /// One page to the 回收站, nothing asked (an empty 快速笔记 closed).
+    /// One page to the, nothing asked (an emptyclosed).
     pub fn delete(&self, id: &str) -> Result<()> { self.on_res(id, |s| s.delete(id, None)) }
     pub fn accept_file_title(&self, id: &str, title: &str) -> Result<()> { self.on_res(id, |s| s.accept_file_title(id, title)) }
     /// True when some top-level folder numbered something.
@@ -690,18 +690,18 @@ impl SharedStore {
         if stray || parent.is_some_and(|p| self.top_of(p) != self.top_of(id)) { anyhow::bail!("{}", crate::settings::tr("暂不支持在文件夹之间移动", "Moving between folders isn't supported yet")); }
         Ok(())
     }
-    /// `Store::set_pin`: 置顶 at a place of its own (`fdl_core::pins`), or off.
+    /// `Store::set_pin`:at a place of its own (`fdl_core::pins`), or off.
     pub fn set_pin(&mut self, id: &str, pin: Option<Option<String>>) -> Result<()> { self.on_res(id, |s| s.set_pin(id, pin)) }
     pub fn is_markdown(&self, id: &str) -> bool { self.on(id, |s| s.is_markdown(id)).unwrap_or(false) }
     pub fn kind(&self, id: &str) -> crate::store::DocKind { self.on(id, |s| s.kind(id)).unwrap_or_default() }
     pub fn create_markdown(&mut self, doc: &Document, front: &str) -> Result<String> { self.put(None, |s, _| s.create_markdown(doc, front)) }
     pub fn create_markdown_in(&mut self, doc: &Document, front: &str, parent: Option<&str>) -> Result<String> { self.put(parent, |s, parent| s.create_markdown_in(doc, front, parent)) }
     pub fn create_from_in(&mut self, doc: &Document, parent: Option<&str>) -> Result<String> { self.put(parent, |s, parent| s.create_from_in(doc, parent)) }
-    /// A child page of document `id` (#357): `id` becomes its folder's 正文, in its own top-level folder.
+    /// A child page of document `id` (#357): `id` becomes its folder's, in its own top-level folder.
     pub fn create_child(&mut self, id: &str, doc: &Document) -> Result<String> { self.on_res(id, |s| s.create_child(id, doc)) }
-    /// A top-level folder's own row is a folder, never a 正文: it takes no child page this way.
+    /// A top-level folder's own row is a folder, never a: it takes no child page this way.
     pub fn can_have_children(&self, id: &str) -> bool { top_of_row(id).is_none() && self.on(id, |s| s.can_have_children(id)).unwrap_or(false) }
-    /// 从模板新建: template `id` copied into `parent` (both in one top-level folder), filled at `now`.
+    ///: template `id` copied into `parent` (both in one top-level folder), filled at `now`.
     pub fn from_template(&mut self, id: &str, parent: Option<&str>, now: u64, zh: bool) -> Result<String> { self.put(parent, |s, parent| s.from_template(id, parent, now, zh)) }
     /// The templates of the top-level folder a new entry in `parent` goes to, and that folder's key.
     pub fn templates_for(&self, parent: Option<&str>) -> (Option<String>, Vec<String>) {
@@ -711,10 +711,10 @@ impl SharedStore {
     }
     /// The templates folder of the top-level folder `parent` is in (made as `make` if asked).
     pub fn templates_folder(&self, parent: Option<&str>, make: Option<&str>) -> Result<Option<String>> { self.put(parent, |s, _| s.templates_folder(make)) }
-    /// 存为模板: `id` copied into its own top-level folder's templates folder.
+    ///: `id` copied into its own top-level folder's templates folder.
     pub fn save_as_template(&mut self, id: &str, folder_name: &str) -> Result<String> { self.on_res(id, |s| s.save_as_template(id, folder_name)) }
     pub fn create_board_in(&mut self, title: &str, board: &crate::whiteboard::Board, parent: Option<&str>) -> Result<String> { self.put(parent, |s, parent| s.create_board_in(title, board, parent)) }
-    /// The 数据表 calls: unsupported in the web build unless the agent panel's server reads table files (`table::sqlite::available`).
+    /// Thecalls: unsupported in the web build unless the agent panel's server reads table files (`table::sqlite::available`).
     pub fn create_table_in(&mut self, title: &str, base: &crate::table::Base, parent: Option<&str>) -> Result<String> {
         anyhow::ensure!(fdl_core::table::sqlite::available(), "unsupported");
         self.put(parent, |s, parent| s.create_table_in(title, base, parent))
@@ -728,7 +728,7 @@ impl SharedStore {
         self.on_res(id, |s| s.snapshot_table(id, force))
     }
     /// A Markdown file opened where it is: in the top-level folder holding it, else with the
-    /// library already keeping it, else kept with the active top-level folder's 本机文件; with
+    /// library already keeping it, else kept with the active top-level folder's; with
     /// no top-level folder open, in the app's own library for them (#520, `TopFolders::loose`).
     pub fn open_local(&mut self, path: &Path) -> Result<String> {
         let key = self.folder_of_path(path).or_else(|| self.0.borrow().tops.local_owner(path)).or_else(|| self.active_top());
@@ -747,7 +747,7 @@ impl SharedStore {
     pub fn writes(&self, key: &str) -> Option<u64> { self.0.borrow_mut().tops.store(key).map(|s| s.writes()) }
     pub fn top_keys_dirs(&self) -> Vec<(String, PathBuf)> { self.0.borrow().tops.folders.iter().filter(|r| r.store.is_some()).map(|r| (r.key.clone(), r.path.clone())).collect() }
     /// The pictures the documents of the top-level folders holding `dir` show or link to, on disk
-    /// (`Store::pictures_used`): a 瀑布流 leaves them out, as a document's.
+    /// (`Store::pictures_used`): aleaves them out, as a document's.
     pub fn pictures_used_under(&self, dir: &Path) -> std::collections::HashSet<PathBuf> {
         let sh = self.0.borrow();
         sh.tops.folders.iter().filter(|r| dir.starts_with(&r.path)).filter_map(|r| r.store.as_ref().map(|s| (r.path.clone(), s.pictures_used())))
@@ -916,8 +916,8 @@ mod tests {
     }
 
     /// A top-level folder's row sorts by time like any other row (`folder_page::Order::cmp`), so it
-    /// carries the times of what is in it: the newest 修改 / 访问, and the oldest 创建 — which is
-    /// when the folder came to hold anything, and the 创建时间 its own cell shows. An empty folder
+    /// carries the times of what is in it: the newest/, and the oldestwhich is
+    /// when the folder came to hold anything, and theits own cell shows. An empty folder
     /// has no time of its own and keeps 0.
     #[test]
     fn a_top_row_carries_the_times_of_what_is_in_it() {

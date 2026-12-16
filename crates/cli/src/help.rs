@@ -82,7 +82,7 @@ own, paths starting in it), --json (or --format json): output and errors as
 JSON. Exit codes: 0 done; 2 usage, bad_args; 3 not_found, ambiguous, stale_ref;
 4 stale_rev, conflict; 1 the rest (io, confirm, exists, bad_kind…).
 
-quiet ships inside Quiet (https://quiet.md). On macOS, Settings › 连接
+quiet ships inside Quiet (https://quiet.md). On macOS, Settings ›
 Agent › 安装命令行工具 links it into ~/.local/bin (or link
 /Applications/Quiet.app/Contents/MacOS/quiet there yourself); brew install
 --cask quiet-md and the Windows installer put it on the PATH; on Linux it is bin/quiet

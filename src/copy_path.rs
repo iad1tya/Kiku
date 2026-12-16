@@ -1,8 +1,8 @@
-//! 复制路径 / 复制相对路径 (#549), as VS Code's Copy Path / Copy Relative Path:
+//!/(#549), as VS Code's Copy Path / Copy Relative Path:
 //! the file or folder on disk, for an AI tool (or the `quiet` CLI, which takes
 //! both) to open directly. A document is its own file (`.xml`, `.md`, `.excalidraw`,
-//! `.sqlite`…); a folder with a 正文 (#357) is shown as that document, so it is
-//! the 正文's file too; any other folder is the folder; a top-level folder's row
+//! `.sqlite`…); a folder with a(#357) is shown as that document, so it is
+//! the's file too; any other folder is the folder; a top-level folder's row
 //! is the top-level folder. Relative: from the top-level folder holding it.
 use crate::app::Workspace;
 use gpui::*;
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 actions!(workspace, [CopyPath, CopyRelativePath]);
 
-/// ⌥⇧⌘C / ⌥⇧⌘R (bound in `app`): ⌥⌘C is 代码块 in documents and 复制样式 on boards.
+/// ⌥⇧⌘C / ⌥⇧⌘R (bound in `app`): ⌥⌘C isin documents andon boards.
 /// On PCs Shift+Alt+C / Shift+Alt+R, as VS Code's Windows Copy Path (`shortcuts::pc_binding`;
 /// never Ctrl+Alt, which Windows reads as AltGr).
 pub const KEYS: [&str; 2] = ["cmd-alt-shift-c", "cmd-alt-shift-r"];
@@ -36,7 +36,7 @@ impl Workspace {
         path.strip_prefix(&top).ok().filter(|p| !p.as_os_str().is_empty()).map(Path::to_path_buf)
     }
 
-    /// 复制路径 (`relative`: 复制相对路径) of row `id`, plain text on the clipboard.
+    ///(`relative`: of row `id`, plain text on the clipboard.
     pub(crate) fn copy_path(&mut self, id: &str, relative: bool, cx: &mut Context<Self>) {
         self.row_menu = None;
         let path = if relative { self.relative_path(id) } else { self.disk_path(id) };
@@ -63,7 +63,7 @@ impl Workspace {
     }
 }
 
-/// The two menu items, for a row menu (`relative`: whether 复制相对路径 is offered).
+/// The two menu items, for a row menu (`relative`: whetheris offered).
 /// None on the web, nor on a phone: their paths are the browser's or the app's own, nothing another program can open.
 pub(crate) fn items(id: &str, relative: bool, cx: &Context<Workspace>) -> Vec<crate::design::MenuItem> {
     if cfg!(any(target_family = "wasm", mobile)) { return vec![] }

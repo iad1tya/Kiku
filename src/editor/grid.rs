@@ -1,5 +1,5 @@
-//! 分栏 (grid / column blocks): column gaps with the resize handle
-//! and the 新增分栏 circle, the drag that redistributes two neighbours, and
+//!(grid / column blocks): column gaps with the resize handle
+//! and thecircle, the drag that redistributes two neighbours, and
 //! the width animation after a column is added.
 
 use super::core::{MAX_COLUMNS, MIN_COLUMN_RATIO};
@@ -260,7 +260,7 @@ impl R<'_> {
     }
 
     /// The gap after column `i`: a 12px strip with the resize handle and,
-    /// above it, the 新增分栏 circle. The gap after the last column only adds.
+    /// above it, thecircle. The gap after the last column only adds.
     fn gap(&self, b: &Block, i: usize, n: usize, width: f32, cx: &mut Context<Editor>) -> Stateful<Div> {
         let ed = self.ed;
         let gid = b.id;

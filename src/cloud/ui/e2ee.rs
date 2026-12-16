@@ -1,9 +1,9 @@
-//! End-to-end encryption in 设置 › 同步 (docs/design/cloud-e2ee.md §15; the user, 2026-12-10: 足够安全，又不给用户增加
-//! 心智负担): one quiet 端到端加密 row with a lock on the home and its page (what it means in a sentence, the devices
-//! that can open the files with 移除, a QR code for a phone, the recovery code, optional), a lock beside each
-//! encrypted folder, and on top of the home only what needs the person: a new device asking (允许, after the four
-//! digits match), this device waiting to be let in, how a pairing ended, and once, 导出恢复码 while only this
-//! device can open the files. No warnings, nothing to fill in, never the word 密钥.
+//! End-to-end encryption in›(docs/design/cloud-e2ee.md §15; the user, 2026-12-10:
+//!: one quietrow with a lock on the home and its page (what it means in a sentence, the devices
+//! that can open the files with, a QR code for a phone, the recovery code, optional), a lock beside each
+//! encrypted folder, and on top of the home only what needs the person: a new device asking, after the four
+//! digits match), this device waiting to be let in, how a pairing ended, and once,while only this
+//! device can open the files. No warnings, nothing to fill in, never the word.
 
 use super::*;
 use crate::cloud::E2eeAct;
@@ -20,7 +20,7 @@ fn here() -> &'static str { if crate::cloud::web_client() { tr("这个浏览器"
 /// A phone joins by scanning another device's code too (`crate::cloud::scan_pair`).
 const MOBILE: bool = cfg!(any(target_os = "ios", target_os = "android"));
 
-/// 用恢复码找回…: for when no other device is at hand (low-key, a link).
+///: for when no other device is at hand (low-key, a link).
 fn recover_link(on: &OnAct) -> AnyElement {
     Button::link("sync-e2ee-recover").sized(ButtonSize::Sm).label(tr("用恢复码找回…", "Use a Recovery Code…")).on_click(send(on, Act::RecoverWords))
         .relative().children(crate::devtools::anchor_probe("sync-e2ee-recover")).into_any_element()
@@ -59,7 +59,7 @@ fn digits(d: &str) -> AnyElement {
         .child(d.chars().map(|c| c.to_string()).collect::<Vec<_>>().join(" ")).into_any_element()
 }
 
-/// When a request was made, as words: 刚刚, 3 分钟前 (`since`: ms since 1970).
+/// When a request was made, as words:, 3(`since`: ms since 1970).
 fn ago(since: u64) -> String {
     let now = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
     match now.saturating_sub(since) / 60_000 {
@@ -80,7 +80,7 @@ fn via(v: &str) -> Option<&'static str> {
     }
 }
 
-/// The home's 端到端加密 row's note: the lock, and a word when this device waits.
+/// The home'srow's note: the lock, and a word when this device waits.
 pub fn note(e: &E2ee) -> (Option<AnyElement>, String) {
     let lock = icon("lock", 14., color::muted_foreground()).into_any_element();
     if e.waiting { (Some(lock), tr("等待允许", "Waiting to be allowed").into()) } else { (Some(lock), tr("已开启", "On").into()) }
@@ -97,13 +97,13 @@ fn needs_app_text(e: &E2ee) -> &'static str {
     }
 }
 
-/// 「先在电脑或手机上打开 Quiet」, phones left out while they aren't offered ([`crate::cloud::MOBILE_PUBLIC`]).
+/// 「Quiet」, phones left out while they aren't offered ([`crate::cloud::MOBILE_PUBLIC`]).
 fn open_app_first() -> &'static str {
     if crate::cloud::phones_shown() { tr("先在电脑或手机上打开 Quiet", "Open Quiet on a computer or phone first") } else { tr("先在电脑上打开 Quiet", "Open Quiet on a computer first") }
 }
 
 /// The main area's note while this device (a browser above all) waits to be let in and no folder is open: what
-/// to do and, with 打开同步设置, where; None when it doesn't wait.
+/// to do and, with, where; None when it doesn't wait.
 pub fn waiting_note(e: &E2ee) -> Option<Notice> {
     if std::env::var("QUIET_E2EE").as_deref() != Ok("1") { return None }
     if !e.on || !e.waiting { return None }
@@ -120,8 +120,8 @@ pub fn waiting_note(e: &E2ee) -> Option<Notice> {
     })
 }
 
-/// On top of a folder page and a phone's home, so it isn't only in 设置 › 同步: this device waiting to be let in
-/// (`locked`: the encrypted folders it can't open yet), a new device asking (允许, then the four digits).
+/// On top of a folder page and a phone's home, so it isn't only in›: this device waiting to be let in
+/// (`locked`: the encrypted folders it can't open yet), a new device asking, then the four digits).
 pub fn home_alerts(e: &E2ee, locked: usize, on: &OnAct) -> Vec<AnyElement> {
     // the browser has its own (the empty page's, with the code to scan)
     if !e.on || crate::cloud::web_client() { return vec![] }
@@ -206,7 +206,7 @@ pub fn alerts(e: &E2ee, on: &OnAct) -> Vec<AnyElement> {
         // the account's first device is an app, never a browser (cloud-e2ee.md §9.3)
         (_, true) if e.needs_app => out.push(Notice::new(needs_app_text(e))
             .title(open_app_first()).into_any_element()),
-        // the browser (the one that says which request is its own): 允许 on a signed-in device, or a phone scans it
+        // the browser (the one that says which request is its own):on a signed-in device, or a phone scans it
         (_, true) if e.request.is_some() => {
             out.push(Notice::new(tr("打开同步的文件夹之前，要在一台已经登录的设备上允许这个浏览器：在那台设备上打开 设置 › 同步，点「允许」。", "Before it can open your synced folders, allow this browser on a device that’s already signed in: open Settings › Sync there and choose Allow."))
                 .title(join_title()).into_any_element());
@@ -343,7 +343,7 @@ pub fn qr(code: &str) -> AnyElement {
         .into_any_element()
 }
 
-// ---- the dialogs: 用恢复码找回 (or the recovery password), and setting the recovery password
+// ---- the dialogs:(or the recovery password), and setting the recovery password
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum FormKind { Words, Password, SetPassword }
@@ -433,7 +433,7 @@ impl Workspace {
         }
     }
 
-    /// 改用恢复密码 / 改用恢复码 in the finding dialog.
+    ////in the finding dialog.
     fn switch_e2ee_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(f) = &self.e2ee_recover else { return };
         let kind = if f.kind == FormKind::Words { FormKind::Password } else { FormKind::Words };

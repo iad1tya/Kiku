@@ -1,7 +1,7 @@
-//! 文档图标与封面: the header's hover row (添加图标 / 添加封面), the icon
+//!: the header's hover row/, the icon
 //! before the title, and the cover above the header with its toolbar,
-//! 编辑封面 menu, 选择图片 panel and drag-to-reposition.
-//! The 官方图库 is our own set of images bundled under `assets/covers`.
+//!menu,panel and drag-to-reposition.
+//! Theis our own set of images bundled under `assets/covers`.
 
 use super::emoji;
 use super::emoji_picker::EmojiTarget;
@@ -19,14 +19,14 @@ use std::rc::Rc;
 use std::time::Duration;
 use crate::design::Pointer;
 
-/// 官方图库: (title, file prefix, count) — `covers/<prefix>-<n>.jpg`, with
+///: (title, file prefix, count) — `covers/<prefix>-<n>.jpg`, with
 /// 236×128 thumbnails under `covers/thumb/`.
 const SERIES: [(&str, &str, usize); 4] = [("渐变", "gradient", 8), ("极光", "aurora", 6), ("山峦", "landscape", 6), ("几何", "geometry", 6)];
 
 const PANEL_W: f32 = 540.;
 
 pub struct CoverUi {
-    /// Window bounds of the 文档图标 and of 编辑封面 (last frame).
+    /// Window bounds of theand of(last frame).
     pub icon_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     edit_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// Image and box sizes of the drawn cover (last frame).
@@ -49,7 +49,7 @@ impl CoverUi {
     }
 }
 
-/// 调整图片位置: the ratios being dragged, the saved ones, and the grab
+///: the ratios being dragged, the saved ones, and the grab
 /// point with the margin it started from.
 #[derive(Clone, Copy, Debug)]
 pub struct CoverDrag {
@@ -111,7 +111,7 @@ fn meta_entry(id: &'static str, ic: &'static str, label: &'static str) -> Button
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
 }
 
-/// The toolbar's small buttons on the image: outline, or (`primary`, 确认)
+/// The toolbar's small buttons on the image: outline, or (`primary`,
 /// primary.
 fn toolbar_button(id: &'static str, label: &'static str, primary: bool) -> Button {
     Button::new(id, if primary { ButtonVariant::Primary } else { ButtonVariant::Outline })
@@ -140,7 +140,7 @@ impl Editor {
         self.set_doc_icon(e.map(|e| e.char.to_string()), cx);
     }
 
-    /// 添加图标: a random emoji at once, then its picker opens on it.
+    ///: a random emoji at once, then its picker opens on it.
     fn add_doc_icon(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         emoji::detect(window);
         self.set_doc_icon(Some(emoji::random_pick().char.to_string()), cx);
@@ -176,7 +176,7 @@ impl Editor {
         }
     }
 
-    /// 随机: a random series, then a random cover in it.
+    ///: a random series, then a random cover in it.
     fn random_cover(&mut self, cx: &mut Context<Self>) {
         let (_, prefix, n) = SERIES[super::menus::random_index(SERIES.len())];
         self.apply_preset(&format!("{prefix}-{}", super::menus::random_index(n) + 1), cx);
@@ -256,13 +256,13 @@ impl Editor {
 
     // ---- header
 
-    /// The 添加图标 / 添加封面 row: shown on header hover.
+    /// The/row: shown on header hover.
     /// Touch has no hover: the row shows, in its own line above the title, while the title has the
     /// caret (a hidden row over a phone's title took the taps meant for the title).
     pub(super) fn header_entries(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let doc = &self.core.doc;
         let props = crate::settings::doc_props();
-        // 文档属性 on: 添加属性 or 移除属性 is always there
+        //on:oris always there
         let nothing_to_add = (self.markdown || (doc.icon.is_some() && doc.cover.is_some())) && !props;
         let info_hidden = self.info.hidden && crate::settings::doc_info();
         if self.read_only || (nothing_to_add && !info_hidden) {
@@ -306,7 +306,7 @@ impl Editor {
                 .relative()
                 .flex_none()
                 .size(px(40.))
-                // (55.25 line − 40) / 2: the glyphs share a baseline (a smaller title, 外观 › 标题, less).
+                // (55.25 line − 40) / 2: the glyphs share a baseline (a smaller title,›, less).
                 .mt(px(((theme::title().line_height - 40.) / 2.).max(0.)))
                 .mr(px(6.))
                 .flex()
@@ -421,7 +421,7 @@ impl Editor {
         Some(at(self.rel(point(x, a.bottom() + px(4.))), corner, el))
     }
 
-    /// 编辑封面: 选择图片 / 调整图片位置 / 移除封面, a native-style menu.
+    ///://, a native-style menu.
     pub(super) fn cover_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let loaded = self.cover_ui.geo.get().is_some();
         let item = |id: &'static str, ic: &'static str, label: &'static str| {
@@ -443,7 +443,7 @@ impl Editor {
         self.cover_popover_at(el)
     }
 
-    /// 选择图片: 官方图库 / 本地上传, with 随机 and 移除 on the right.
+    ///:/, withandon the right.
     pub(super) fn cover_panel(&self, upload: bool, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let a = self.cover_ui.edit_bounds.get()?;
         let h = (f32::from(window.viewport_size().height - a.bottom()) - 17.).clamp(120., 520.);

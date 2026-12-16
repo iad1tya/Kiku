@@ -1,8 +1,8 @@
-//! 云端空间 (docs/design/cloud-space.md): where the account's space goes and letting it go, in one place.
-//! The account card's bar split by folder, with a word when it is nearly full ([`usage`]); then 快速释放 —
+//!(docs/design/cloud-space.md): where the account's space goes and letting it go, in one place.
+//! The account card's bar split by folder, with a word when it is nearly full ([`usage`]); then
 //! only what frees space now, each with how much ([`quick`]); then each folder in the cloud with what it
 //! holds by type, opening on a list of its files, what its history holds, or its duplicates — of a type,
-//! sorted, eight rows then 查看全部 — each row named as people know it, with its picture or kind, the
+//! sorted, eight rows theneach row named as people know it, with its picture or kind, the
 //! documents using it, its exact size and a ⋯ that hangs off it ([`folders`]). Drawn from a [`SpaceView`] alone.
 
 use super::*;
@@ -14,31 +14,31 @@ use gpui::prelude::FluentBuilder;
 use gpui::FontWeight;
 use std::cell::Cell;
 
-/// What a 云端空间 confirm asks, its words and what it does (`Confirm::Space`).
+/// What aconfirm asks, its words and what it does (`Confirm::Space`).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Ask {
-    /// 清除历史版本 of folder `lib` (named `name`): all of it, before a time, or by file; `bytes` what it frees, about.
+    ///of folder `lib` (named `name`): all of it, before a time, or by file; `bytes` what it frees, about.
     Clear { lib: String, name: String, what: ClearHistory, bytes: u64, files: u64 },
     /// One file's older versions (`deleted`: the file is gone, so all of them).
     ClearFile { lib: String, path: String, bytes: u64, versions: u64, deleted: bool },
-    /// 永久删除 a folder removed from the cloud.
+    ///a folder removed from the cloud.
     Purge { lib: String, name: String },
-    /// 从云端删除 a folder of the account not on this device (30 days to bring it back).
+    ///a folder of the account not on this device (30 days to bring it back).
     Remove { lib: String, name: String },
-    /// 和云端那个分开: folder `key` (named `name`) stops syncing with the cloud folder it was put together with and
+    ///: folder `key` (named `name`) stops syncing with the cloud folder it was put together with and
     /// goes up as a new one; the cloud's stays as it is.
     Separate { key: String, name: String },
-    /// 取消同步 folder `key` (named `name`): its files stay here, the cloud's copy stays there.
+    ///folder `key` (named `name`): its files stay here, the cloud's copy stays there.
     Unsync { key: String, name: String },
     /// Take device `id` (named `name`) off the ones that can open the end-to-end encrypted folders.
     RemoveDevice { id: String, name: String },
-    /// 导出恢复码, asked first: each export makes a new code, and the one exported before stops working.
+    ///, asked first: each export makes a new code, and the one exported before stops working.
     NewRecovery,
-    /// 恢复密码 off: asked first.
+    ///off: asked first.
     PasswordOff,
-    /// 云同步 off, signed in (12-14): every folder here stops, nothing is deleted, the sign-in stays.
+    ///off, signed in (12-14): every folder here stops, nothing is deleted, the sign-in stays.
     SyncOff,
-    /// 导出恢复码: the code shown, 复制 puts it on the clipboard (and the reminder goes).
+    ///: the code shown,puts it on the clipboard (and the reminder goes).
     Recovery { code: String },
 }
 
@@ -193,7 +193,7 @@ fn place_of(path: &str) -> Option<String> {
     Some(dir.to_string())
 }
 
-/// "用在《研究地图》", "用在《研究地图》等 3 篇".
+/// "", "3".
 fn used_in(users: &[String]) -> Option<String> {
     let first = users.first()?;
     let t = display_name(first);
@@ -227,11 +227,11 @@ pub fn more(id: impl Into<SharedString>, items: Vec<(String, Act)>, danger: bool
 // ---- the account's bar
 
 thread_local! {
-    /// 云空间's ❓ is open, and where it was last drawn (its popover hangs off it).
+    ///'s ❓ is open, and where it was last drawn (its popover hangs off it).
     static HELP: Cell<(bool, Bounds<Pixels>)> = const { Cell::new((false, Bounds { origin: Point { x: Pixels::ZERO, y: Pixels::ZERO }, size: Size { width: Pixels::ZERO, height: Pixels::ZERO } })) };
 }
 
-/// What 云空间 is, for anyone who takes it for Google's (Drive) or Apple's: one line each.
+/// Whatis, for anyone who takes it for Google's (Drive) or Apple's: one line each.
 fn help_lines(quota: u64) -> Vec<String> {
     vec![
         tr("云空间在 Quiet 自己的服务器上，和 Google 云端硬盘、iCloud 的空间无关。", "Cloud storage is on Quiet’s own servers, apart from Google Drive or iCloud.").to_string(),
@@ -241,7 +241,7 @@ fn help_lines(quota: u64) -> Vec<String> {
     ]
 }
 
-/// 云空间's ❓: hovered, the tooltip says what it is; pressed (a phone's only way), a popover hung off it does.
+///'s ❓: hovered, the tooltip says what it is; pressed (a phone's only way), a popover hung off it does.
 fn help(quota: u64) -> AnyElement {
     let (open, at) = HELP.get();
     let lines = help_lines(quota);
@@ -308,7 +308,7 @@ pub fn usage(u: &Usage, sp: Option<&fdl_core::remote::cloud::api::Space>, warn: 
     } else { None };
     let used_text = || div().text_size(px(g.text)).line_height(px(g.text * 1.5)).text_color(if share >= 0.8 { color::warning_foreground() } else { color::muted_foreground() })
         .child(crate::localized_format!("已用 {} / {}（{}%）", "{} of {} used ({}%)", size_exact(used), size(u.quota), (share * 100.).round().min(999.) as u32));
-    // The name and its ❓ keep their width (squeezed, the ❓ lay over 已用); a phone puts 已用 on a line of its own.
+    // The name and its ❓ keep their width (squeezed, the ❓ lay over; a phone putson a line of its own.
     let title = div().flex_none().flex().items_center().gap(px(4.))
         .child(div().text_size(px(g.text)).line_height(px(g.text * 1.375)).text_color(color::foreground()).child(tr("云空间", "Cloud storage")))
         .child(help(u.quota));
@@ -338,7 +338,7 @@ pub fn stored_share(u: &Usage, sp: &fdl_core::remote::cloud::api::Space) -> f64 
 
 // ---- the section
 
-/// 云端空间 under the account: while counting a spinner; then 快速释放 and each folder.
+///under the account: while counting a spinner; thenand each folder.
 pub fn space(v: &SpaceView, s: &CloudStatus, on: &OnAct) -> Vec<Div> {
     let g = geo();
     let Some(sp) = &v.space else {
@@ -361,7 +361,7 @@ fn here<'a>(s: &'a CloudStatus, id: &str) -> Option<&'a FolderSync> { s.folders.
 /// The web has no files of its own to look in; a phone and a computer do.
 fn local() -> bool { !crate::cloud::web_client() }
 
-/// 快速释放: what frees space now, the most first, each with how much and one button.
+///: what frees space now, the most first, each with how much and one button.
 fn quick(v: &SpaceView, sp: &fdl_core::remote::cloud::api::Space, s: &CloudStatus, on: &OnAct) -> Div {
     let mut items: Vec<(u64, AnyElement)> = vec![];
     let row = |id: String, title: String, desc: String, label: &str, act: Act, busy: bool| div().w_full().child(Item::new(title).description(Some(desc))
@@ -405,8 +405,8 @@ fn quick(v: &SpaceView, sp: &fdl_core::remote::cloud::api::Space, s: &CloudStatu
     group("sync-space-quick", Some(tr("快速释放", "Free up space")), rows)
 }
 
-/// One folder in the cloud: name, what it holds; ⋯ (清除历史版本 by time, its deleted files', 清空回收站,
-/// 检查未使用资源); clicked, its list under it.
+/// One folder in the cloud: name, what it holds; ⋯by time, its deleted files',,
+///; clicked, its list under it.
 fn folder(l: &LibrarySpace, v: &SpaceView, s: &CloudStatus, on: &OnAct) -> Div {
     let g = geo();
     let sp = v.space.as_ref();
@@ -463,7 +463,7 @@ fn folder(l: &LibrarySpace, v: &SpaceView, s: &CloudStatus, on: &OnAct) -> Div {
 /// Whether the service lists a folder's files (and clears by time or file): `types` sent, the list's route there.
 pub fn detailed(l: &LibrarySpace, open: Option<&SpaceOpen>) -> bool { l.types.known && !open.is_some_and(|o| o.unsupported) }
 
-/// An open folder's list: 文件 / 历史版本 / 重复, the type and the order, the rows, 查看全部.
+/// An open folder's list://, the type and the order, the rows,.
 fn list(l: &LibrarySpace, o: &SpaceOpen, f: Option<&FolderSync>, on: &OnAct) -> Div {
     let g = geo();
     let id = format!("sync-space-{}", l.id);
@@ -510,7 +510,7 @@ fn list(l: &LibrarySpace, o: &SpaceOpen, f: Option<&FolderSync>, on: &OnAct) -> 
             SpaceList::Duplicates => tr("没有内容相同的文件。", "No files with the same contents."),
         }).into_any_element());
     }
-    // what is never listed, as one row each: 索引和设置 (with its history), the 回收站
+    // what is never listed, as one row each:(with its history), the
     if kind.is_none() && lst != SpaceList::Duplicates {
         let (amt, hist) = (l.types.internal, l.history_internal);
         let show = match lst { SpaceList::Files => amt.bytes > 0, _ => hist.bytes > 0 };
@@ -540,7 +540,7 @@ fn list(l: &LibrarySpace, o: &SpaceOpen, f: Option<&FolderSync>, on: &OnAct) -> 
         .children(footer.map(|f| div().flex().child(f)))
 }
 
-/// How many rows 再显示 adds (the backend's page).
+/// How many rowsadds (the backend's page).
 pub const PAGE: u64 = 50;
 
 /// A row of a list: picture or kind, the name, a line under it, the size, ⋯.
@@ -612,8 +612,8 @@ mod tests {
     use super::{detailed, display_name, place_of, size_exact};
     use fdl_core::remote::cloud::{api::{LibrarySpace, Space}, status::SpaceOpen};
 
-    /// A service before 云端空间's lists (2026-12-09): its space has no `types`, and a list's route answers 404.
-    /// The folders keep their totals and 清除全部历史版本, without the lists or anything that clears by time or file.
+    /// A service before's lists (2026-12-09): its space has no `types`, and a list's route answers 404.
+    /// The folders keep their totals and, without the lists or anything that clears by time or file.
     #[test]
     fn an_older_service_shows_totals_only() {
         let old: Space = serde_json::from_str(r#"{"usage":{"current":10,"history":5,"quota":100},"libraries":[{"id":"l","name":"Notes","current":{"bytes":10,"files":1},"kinds":{"documents":{"bytes":10,"files":1},"attachments":{"bytes":0,"files":0},"trash":{"bytes":0,"files":0},"other":{"bytes":0,"files":0}},"history":{"bytes":5,"files":2}}]}"#).unwrap();

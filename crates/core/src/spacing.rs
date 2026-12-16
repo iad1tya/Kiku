@@ -1,6 +1,6 @@
-//! 中英文之间自动加空格 (#293): where a half-width space goes between a
-//! Chinese character and a Latin letter or digit, as 盘古之白 spaces them
-//! ("用 iPhone 拍了 3 张"). Only 汉字: kana and hangul are left as they are,
+//!(#293): where a half-width space goes between a
+//! Chinese character and a Latin letter or digit, asspaces them
+//! ("iPhone3"). Only: kana and hangul are left as they are,
 //! and so is everything beside punctuation, symbols and spaces. URLs and
 //! e-mail addresses written out in the text are not split.
 
@@ -88,7 +88,7 @@ mod tests {
             ("（A）中", "（A）中"),
             ("100%的人", "100%的人"),
             ("C++语言", "C++语言"),
-            // Kana and hangul are not 汉字; a Han character among kana is.
+            // Kana and hangul are not; a Han character among kana is.
             ("ひらがなabc", "ひらがなabc"),
             ("한국어abc", "한국어abc"),
             ("漢字abc", "漢字 abc"),
@@ -115,8 +115,8 @@ mod tests {
         t.push("b", Marks { bold: true, ..Default::default() });
         t.push("\u{fffc}", Marks { inline: Some(crate::docxml::to_inline(crate::model::InlineKind::Equation("x".into()))), ..Default::default() });
         t.push("中", Marks::default());
-        // 在|code: boundary, spaced; code|中文 inside code: no; 文|里: no
-        // (Han, Han); 里|链: no; 链接|a inside the link: no; a|b: no.
+        //|code: boundary, spaced; code|inside code: no;|: no
+        // (Han, Han);|: no;|a inside the link: no; a|b: no.
         let g = text_gaps(&t);
         assert_eq!(g, vec!["在".len()]);
         insert_spaces(&mut t, &g);

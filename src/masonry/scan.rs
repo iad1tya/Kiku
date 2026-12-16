@@ -1,4 +1,4 @@
-//! The pictures in a folder, as the 瀑布流 shows them: read off the window's thread, each
+//! The pictures in a folder, as theshows them: read off the window's thread, each
 //! picture's size from its header (a few hundred bytes, not the pixels), remembered by file
 //! size and time so a folder looked at again costs a directory listing.
 
@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-/// More pictures than this in one listing (a whole photo library under 显示子文件夹里的图片) stop
+/// More pictures than this in one listing (a whole photo library under stop
 /// the walk: past it the page would only grow slower to lay out.
 const LIMIT: usize = 20_000;
 
@@ -61,7 +61,7 @@ fn walk(dir: &Path, deep: bool, depth: usize, out: &mut Vec<Pic>) {
 }
 
 /// File names as the folder page lists titles (`fdl_core::natural`): case aside, "img 9" before
-/// "img 10", 拼音 in 简体中文.
+/// "img 10",in.
 pub(crate) fn natural(a: &str, b: &str) -> std::cmp::Ordering { fdl_core::natural::cmp(a, b) }
 
 /// Sizes read before, by file, with the length and time they were read at.

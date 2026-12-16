@@ -58,7 +58,7 @@ pub enum Event {
     SignIns(Result<Vec<api::SignInMethod>, String>),
     /// A device was signed out from here (Settings › Sync); Err: why not.
     Revoked(Result<(), String>),
-    /// Where the account's space goes (管理空间), asked or after letting some go.
+    /// Where the account's space goes, asked or after letting some go.
     Space(api::Space),
     /// A fresh one-time link to the latest export, to open in the browser; or why not.
     ExportLink(Result<String, String>),
@@ -137,7 +137,7 @@ pub struct Runtime {
     pub sessions: Vec<api::Session>,
     pub deleted: Vec<DeletedLibrary>,
     pub export: Option<Export>,
-    /// 管理空间, once asked for.
+    ///, once asked for.
     pub space: Option<fdl_core::remote::cloud::status::SpaceView>,
     pub signing_in: Option<Arc<AtomicBool>>,
     /// The account's ways to sign in, and one being added (its provider; set to stop its wait).
@@ -151,7 +151,7 @@ pub struct Runtime {
     last_account: Option<Instant>,
     /// The account's folders didn't come with the last look (the network, the service): when to
     /// ask again, and how many times it has missed. A device just signed in otherwise showed
-    /// 「云端的其他文件夹」 only at the next look, ten minutes on, or after a restart.
+    /// 「only at the next look, ten minutes on, or after a restart.
     account_retry: Option<(Instant, u32)>,
     /// When coming forward last pulled every folder ([`Runtime::pull_on_focus`]).
     last_focus_pull: Option<Instant>,
@@ -165,7 +165,7 @@ pub struct Runtime {
     pub cloudflare: bool,
     /// End-to-end encryption: what was last seen of it, and a pairing under way.
     pub e2ee: super::e2ee::State,
-    /// 设置 › 同步's 云同步 switch off while signed in ([`local::switched_off`]): no folder syncs, nothing is asked.
+    ///›'sswitch off while signed in ([`local::switched_off`]): no folder syncs, nothing is asked.
     pub off: bool,
     /// The switch turned on while signed out: the ways to sign in show until one goes through or is cancelled.
     pub wanting: bool,
@@ -285,7 +285,7 @@ impl Runtime {
             if matches!(me, Err(Error::Auth(_))) { let _ = tx.send(Event::Expired); return }
             if let Some(url) = home.load().user.and_then(|u| u.picture) { fetch_avatar(&home, &*api.http, &url) }
             // End-to-end encryption's keys, with nothing asked (cloud-e2ee.md §6.1, §6.2): set up, or
-            // brought back from the system's own sync; a device that still needs another's 允许 asks for it.
+            // brought back from the system's own sync; a device that still needs another'sasks for it.
             if let Some(l) = super::e2ee::look(&home, &api) { let _ = tx.send(Event::E2ee(super::e2ee::News::Look(l))); }
             let (usage, sign_ins) = me.ok().map(|m| (m.usage, m.sign_ins)).unzip();
             if home.self_hosted() && let Some(info) = api.status().ok().and_then(|s| s.server) { let _ = tx.send(Event::Server(info)); }
@@ -323,7 +323,7 @@ impl Runtime {
         if token.is_some() { self.remember_seen() }
     }
 
-    /// 设置 › 同步 as last seen, for the next start to draw at once: the account's space, folders,
+    ///›as last seen, for the next start to draw at once: the account's space, folders,
     /// devices, ways to sign in, the server's account of itself and end-to-end encryption's state came
     /// a request at a time and each moved the page down as it came (12-13, a server of one's own a
     /// second a request away). Kept for the one signed in, beside the session; what comes replaces it.
@@ -602,7 +602,7 @@ fn sync_loop(ctx: Ctx, link: Link, rx: Receiver<Cmd>, busy: Arc<AtomicBool>, pau
         }
         // Stopped (the folder renamed or merged, the app quitting): not paused by the person, the link stays on.
         if let Ok((Done::Paused { .. }, _)) = &r { if stop.load(Ordering::SeqCst) { return } paused.store(true, Ordering::SeqCst); let _ = ctx.home.update(|c| if let Some(l) = c.link_mut(&key) { l.paused = true }); }
-        // what moved, and what didn't come (for 复制同步日志)
+        // what moved, and what didn't come (for
         if let Ok((_, o)) = &r && (!o.downloaded.is_empty() || !o.uploaded.is_empty() || !o.missing.is_empty() || !o.conflicts.is_empty()) {
             log(&format!("cloud: {} synced: {} down, {} up, {} merged, {} conflicts, {} not downloaded", link.path.display(), o.downloaded.len(), o.uploaded.len(), o.merged.len(), o.conflicts.len(), o.missing.len()));
             for (p, w) in &o.missing { log(&format!("cloud: {} not downloaded: {p} ({w:?})", link.path.display())) }
@@ -620,7 +620,7 @@ fn sync_loop(ctx: Ctx, link: Link, rx: Receiver<Cmd>, busy: Arc<AtomicBool>, pau
             }
         }
         // Under the service's `default`, a plaintext folder is encrypted once it is in step, silently
-        // (cloud-e2ee.md §8): 正在加密… N% meanwhile; a failure is tried again later, never shown.
+        // (cloud-e2ee.md §8):N% meanwhile; a failure is tried again later, never shown.
         if matches!(r, Ok((Done::Synced, _))) && !paused.load(Ordering::SeqCst) && local::migration_due(&ctx.home, &ctx.run().api(), &link) {
             let name = link.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
             let m = local::encrypt_folder(&ctx.run(), &link, &name, &|done, total| report(SyncState::Syncing { phase: Phase::Encrypting, done, total, bytes: None }));
@@ -658,7 +658,7 @@ pub fn account_action(home: Home, http: Arc<dyn Http + Send + Sync>, token: Stri
     });
 }
 
-/// [`account_action`] for 清除历史版本 or 永久删除: the space as it is then, and again as the
+/// [`account_action`] foror: the space as it is then, and again as the
 /// collection that frees it gets through (seconds to a minute).
 pub fn space_action(home: Home, http: Arc<dyn Http + Send + Sync>, token: String, tx: Sender<Event>, name: &'static str, f: impl FnOnce(&local::Api) -> Result<api::Space, Error> + Send + 'static) {
     background(name, move || {

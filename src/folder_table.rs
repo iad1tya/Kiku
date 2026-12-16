@@ -1,5 +1,5 @@
-//! 文件夹表 (`显示 › 表格`): a folder page as a 数据表 of its pages, a column per property
-//! (`fdl_core::table::folder`). The table is the 数据表's own view over a `BaseState` whose rows
+//!(`›`): a folder page as aof its pages, a column per property
+//! (`fdl_core::table::folder`). The table is the's own view over a `BaseState` whose rows
 //! are the folder's pages; what only the library can do (a new page, a rename, the trash) comes
 //! back here as `FolderEvent::Ops` and goes the way the sidebar's own gestures go.
 
@@ -17,13 +17,13 @@ pub(crate) struct FolderTables(std::cell::RefCell<HashMap<String, Open>>);
 struct Open {
     dir: PathBuf,
     view: Entity<TableView>,
-    /// Rows deleted, their pages in the 回收站 by id: an undo that puts a row back brings its page back.
+    /// Rows deleted, their pages in theby id: an undo that puts a row back brings its page back.
     trashed: HashMap<u64, String>,
     _subs: Vec<Subscription>,
 }
 
 impl Workspace {
-    /// A 文件夹表 has the keyboard: ⌘Z is its own (its cells, a column taken out of every page).
+    /// Ahas the keyboard: ⌘Z is its own (its cells, a column taken out of every page).
     pub(crate) fn folder_table_focused(&self, window: &Window, cx: &App) -> bool {
         self.folder_page.tables.0.borrow().values().any(|o| o.view.read(cx).focus.contains_focused(window, cx))
     }

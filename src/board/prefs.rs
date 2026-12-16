@@ -1,8 +1,8 @@
 //! The board's preferences: what Excalidraw keeps in the browser's storage
 //! (`APP_STATE_STORAGE_CONF` rows with `browser: true`, `appState.ts` @
-//! 3a317b5) that are settings rather than where the user was: 显示提示,
-//! 框选模式, 输入设备, 禅模式, 元素属性 (the stats panel and its open
-//! sections), 吸附至对象, 箭头绑定, 吸附到中点. They live in the app's
+//! 3a317b5) that are settings rather than where the user was:,
+//!,,,(the stats panel and its open
+//! sections),,,. They live in the app's
 //! preferences (`settings::Preferences::board`), every board opens with them
 //! and a change is written back. The grid and the canvas color are the
 //! file's (`for_export`); view mode isn't kept (upstream: `browser: false`);
@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct BoardPrefs {
-    /// Off by default (the user's call, board-parity.md §六).
+    /// Off by default (the user's call, board-parity.md §.
     pub show_hints: bool,
     /// `boxSelectionMode`: "contain" or "overlap".
     pub box_selection: String,

@@ -1,4 +1,4 @@
-//! 首次打开大文档库: the first listing reads every document's file (about
+//!: the first listing reads every document's file (about
 //! 2 s for 15,000 notes without the parse cache), so it runs off the main
 //! thread and hands everything back at once. The window waits up to `WAIT`
 //! for it before its first frame, so a small or already-read library opens
@@ -7,10 +7,10 @@
 //! show with how far it got, and fade out over what was found.
 //!
 //! One hand-back, not batches: rows coming in batches would reorder the
-//! tree, 置顶 and the page under the pointer as each batch lands, and every batch
+//! tree,and the page under the pointer as each batch lands, and every batch
 //! costs the main thread the full sort and shape hash of the list again.
 //!
-//! Meanwhile search, 新建 and the imports say the library is still loading
+//! Meanwhile search,and the imports say the library is still loading
 //! (nothing is queued to happen by surprise later); a Markdown file opened
 //! from the Finder or dropped on the window opens as always.
 
@@ -153,7 +153,7 @@ pub fn begin(store: &mut crate::shared_store::SharedStore, cx: &mut App) -> Opti
     start(store, keys, false, cx)
 }
 
-/// Top-level folder `key`, just added (添加文件夹…), listed the same way: here when
+/// Top-level folder `key`, just added, listed the same way: here when
 /// quick enough, else in the background with the layer over the page once it takes a while.
 #[cfg(not(target_family = "wasm"))]
 pub fn begin_added(store: &mut crate::shared_store::SharedStore, key: &str, cx: &mut App) -> Option<crate::shared_store::Rows> {
@@ -166,7 +166,7 @@ fn start(store: &mut crate::shared_store::SharedStore, keys: Vec<String>, over: 
     let progress = Arc::new(ListProgress::default());
     let counted = progress.clone();
     let started = Instant::now();
-    // 手动排序 numbers every page the first time a folder is opened: for a
+    //numbers every page the first time a folder is opened: for a
     // big library that is a write of every entry, done here too.
     let by_hand = crate::app::Workspace::sorts_by_hand(&store.settings());
     let task = cx.background_executor().spawn(async move {
@@ -241,7 +241,7 @@ pub fn grouped(n: usize) -> String {
     out
 }
 
-/// 正在载入 3,214 / 15,000 篇; before the folders are scanned only what was read.
+///3,214 / 15,000; before the folders are scanned only what was read.
 pub fn progress_line(done: usize, total: usize) -> String {
     if total == 0 { crate::localized_format!("已读取 {} 篇", "{} notes read", grouped(done)) }
     // Every file read; what was found is being written down.

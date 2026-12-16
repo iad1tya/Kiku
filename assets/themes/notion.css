@@ -14,7 +14,7 @@
   --theme-name: "Notion";
   --theme-name-en: "Notion";
   --theme-author: "quiet.md";
-  --theme-description: "Notion 的默认浅色页面：暖灰正文、紧凑的块、灰底红字的行内代码、深色引用竖线。";
+  --theme-description: "Notion";
   /* Block rendering style: craft or feishu */
   --theme-base: craft;
 

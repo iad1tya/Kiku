@@ -64,7 +64,7 @@ pub fn block_json(it: &Item) -> Value {
         BlockKind::Code { lang, .. } if !lang.is_empty() => { v["lang"] = json!(lang); }
         BlockKind::Image { src, .. } => { v["src"] = json!(src); }
         BlockKind::DataTable(t) => { v["src"] = json!(t.src); }
-        // columns (from 1) whose 自动换行 is off
+        // columns (from 1) whoseis off
         BlockKind::Table(t) if !t.nowrap.is_empty() => { v["nowrap"] = json!((0..t.ncols()).filter(|&c| t.nowrap(c)).map(|c| c + 1).collect::<Vec<_>>()); }
         _ => {}
     }

@@ -1,5 +1,5 @@
 //! What a cell shows, by field type: tags, people, stars, a progress bar,
-//! link chips, plain text. `value_view` is the still picture (cards, 记录详情
+//! link chips, plain text. `value_view` is the still picture (cards,
 //! reuse it); `content` adds what can be clicked in the grid itself.
 
 use super::style::*;
@@ -47,7 +47,7 @@ fn value_view_cut(base: &Base, f: &Field, v: &Value, wrap: bool, cut: Option<Rc<
 }
 
 /// A grid cell's content: `value_view`, with the checkbox and the stars taking clicks.
-/// `wrap`: text wraps (a tall row, 自动换行 on); else it keeps to a line, telling `cut` whether it was cut.
+/// `wrap`: text wraps (a tall row,on); else it keeps to a line, telling `cut` whether it was cut.
 pub(crate) fn content(v: &TableView, base: &Base, _t: &Table, f: &Field, r: &Record, wrap: bool, cut: Option<Rc<std::cell::Cell<bool>>>, cx: &Context<TableView>) -> AnyElement {
     let val = r.get(f.id);
     let cell: CellId = (r.id, f.id);

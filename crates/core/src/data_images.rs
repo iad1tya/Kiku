@@ -24,7 +24,7 @@ const MAX_BYTES: u64 = 20 * 1024 * 1024;
 /// Writes every inline image under `root/assets` and rewrites its `src` to the
 /// library-relative path. Returns how many were written. A payload that is too
 /// big, isn't an image this app can show, or doesn't decode is left alone — the
-/// block then shows `图片不可用` and the file keeps its own bytes.
+/// block then shows `` and the file keeps its own bytes.
 pub fn absorb(blocks: &mut [Block], root: &Path) -> usize {
     let mut n = 0;
     for b in blocks.iter_mut() {

@@ -1,7 +1,7 @@
-//! Which documents use a picture or an attachment (云端空间's 用在《…》, docs/design/cloud-space.md):
+//! Which documents use a picture or an attachment's, docs/design/cloud-space.md):
 //! the folder's documents are read once and each listed file is looked for by name, the way
 //! `Store::unused_assets_at` matches one (a name, or an attachment's `files/<id>/` id; the ways a name is
-//! written down undone first). Only the documents of the folder itself: not its 回收站 or history, which
+//! written down undone first). Only the documents of the folder itself: not itsor history, which
 //! is what keeps a file "in use" there but not what a person means by "used in". Nothing is written.
 
 use crate::vfs::KindExt as _;
@@ -80,13 +80,13 @@ fn decoded(text: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// One file of a top-level folder's asset folder (#586, 图片与附件): `name` as `Store::unused_assets_at`
+/// One file of a top-level folder's asset folder (#586,: `name` as `Store::unused_assets_at`
 /// lists it (`a.png`, or an attachment's `files/<id>/<name>`), where it is, its size and last change.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AssetFile { pub name: String, pub path: std::path::PathBuf, pub bytes: u64, pub modified: u64 }
 
 /// What `root`'s asset folder holds, the newest first: its pictures and the attachments in `files/<id>/`;
-/// not the 数据表 kept beside them nor SQLite's or the system's own files. Nothing is written.
+/// not thekept beside them nor SQLite's or the system's own files. Nothing is written.
 pub fn asset_files(root: &Path) -> Vec<AssetFile> {
     let dir = crate::store::Store::assets_in(root);
     let mut out = vec![];
@@ -140,7 +140,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// #586: the pictures and attachments, newest first, as the sweep names them; not a 数据表 or what SQLite or the system keeps.
+    /// #586: the pictures and attachments, newest first, as the sweep names them; not aor what SQLite or the system keeps.
     #[test]
     fn a_folder_lists_its_pictures_and_attachments() {
         let root = crate::vfs::TestDir::new("quiet-assets");

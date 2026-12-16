@@ -1,4 +1,4 @@
-//! 拼写和语法检查: the system's checker behind one interface, the language a
+//!: the system's checker behind one interface, the language a
 //! paragraph is checked in, and the words the user taught.
 //!
 //! Each platform's own service, no bundled dictionaries: NSSpellChecker on
@@ -44,7 +44,7 @@ pub trait Backend: Send + Sync {
     fn guesses(&self, text: &str, range: Range<usize>, lang: Option<&str>) -> Vec<String>;
     /// It checks grammar too (macOS).
     fn grammar(&self) -> bool { false }
-    /// It tells a paragraph's language itself (macOS: 自动 by the system's
+    /// It tells a paragraph's language itself (macOS:by the system's
     /// detection), so `lang` None is the automatic choice.
     fn detects(&self) -> bool { false }
 }
@@ -82,9 +82,9 @@ static EPOCH: AtomicU64 = AtomicU64::new(1);
 pub fn epoch() -> u64 { EPOCH.load(Ordering::Relaxed) }
 pub fn bump() { EPOCH.fetch_add(1, Ordering::Relaxed); }
 
-/// 输入时检查拼写 (Settings › 编辑 › 拼写和语法).
+///(Settings ››.
 pub fn enabled() -> bool { crate::settings::spell_check() && available() }
-/// 检查语法.
+///.
 pub fn grammar_on() -> bool { crate::settings::grammar_check() && grammar_available() }
 
 /// The system's preferred languages, best first, for picking a region.
@@ -120,7 +120,7 @@ pub fn language_for(masked: &str) -> Option<String> {
 
 /// Checks one paragraph's masked text (on a background thread): the system's
 /// issues, less words never worth flagging (acronyms, identifiers…). The
-/// user's words and 忽略 are left out when shown, so teaching one needs no
+/// user's words andare left out when shown, so teaching one needs no
 /// new check.
 pub fn check(masked: &str, grammar: bool) -> Vec<Issue> {
     let Some(b) = backend() else { return vec![] };
@@ -144,7 +144,7 @@ pub fn guesses(text: &str, masked: &str, range: Range<usize>) -> Vec<String> {
     v
 }
 
-/// Settings › 语言's choices: (value, name), automatic first.
+/// Settings ›'s choices: (value, name), automatic first.
 pub fn language_choices() -> Vec<(String, String)> {
     let mut v = vec![(String::new(), crate::settings::tr("自动识别", "Automatic").to_string())];
     let mut ls: Vec<(String, String)> = languages().iter().map(|l| (l.clone(), language_name(l))).collect();
@@ -208,7 +208,7 @@ fn with_words<T>(f: impl FnOnce(&Words) -> T) -> T {
 
 /// `word` is one the user taught.
 pub fn knows(word: &str) -> bool { with_words(|w| w.knows(word)) }
-/// The user's words, sorted (Settings › 自定义词典).
+/// The user's words, sorted (Settings ›.
 pub fn words() -> Vec<String> { with_words(|w| w.sorted()) }
 
 fn edit_words(f: impl FnOnce(&mut Words) -> bool) -> anyhow::Result<bool> {
@@ -224,7 +224,7 @@ fn edit_words(f: impl FnOnce(&mut Words) -> bool) -> anyhow::Result<bool> {
     Ok(true)
 }
 
-/// 学习拼写 / 添加: false when it was there already.
+////: false when it was there already.
 pub fn learn(word: &str) -> anyhow::Result<bool> { edit_words(|w| w.add(word)) }
 /// Settings' chip: false when it wasn't there.
 pub fn unlearn(word: &str) -> anyhow::Result<bool> { edit_words(|w| w.remove(word)) }
@@ -251,7 +251,7 @@ mod tests {
     fn utf16_offsets_map_back_to_bytes() {
         let s = "a中😀b";
         let m = utf16_map(s);
-        // a=1 unit, 中=1, 😀=2, b=1, end
+        // a=1 unit,=1, 😀=2, b=1, end
         assert_eq!(m, vec![0, 1, 4, 4, 8, 9]);
         assert_eq!(utf16_to_byte(&m, 4), 8);
         assert_eq!(utf16_to_byte(&m, 99), 9);

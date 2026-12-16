@@ -1,4 +1,4 @@
-//! 阅读位置标记 (#710): 视图 › 标记阅读位置 notes where the page stands, and once it is scrolled away a button at
+//!(#710):›notes where the page stands, and once it is scrolled away a button at
 //! the page's lower right goes back. One mark a document, kept until Quiet quits, nothing written to the file.
 
 use super::render::Item;
@@ -58,7 +58,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// 回到标记, while the marked line is out of view.
+    ///, while the marked line is out of view.
     pub(super) fn place_el(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let p = PLACES.with(|p| p.borrow().get(&self.doc_id).cloned())?;
         let ix = find(&p, &self.place_rows());

@@ -1,6 +1,6 @@
-//! The 数据表 file in the web build, which has no SQLite. In an agent's panel the panel's server
+//! Thefile in the web build, which has no SQLite. In an agent's panel the panel's server
 //! does the work on the real file, with `sqlite.rs` itself (`set_remote`; integrations/codex/PANEL.md,
-//! "数据表"): the same calls, each a request that returns when the file is read or written.
+//! ""): the same calls, each a request that returns when the file is read or written.
 //! Anywhere else there is no way to the file: `available()` is false and every call fails
 //! (`is_table_file` says yes, as the web build's listing always did).
 
@@ -57,7 +57,7 @@ pub fn save_over(path: &Path, base: &Base, dirty: &Dirty, seen: Option<u64>) -> 
 /// The file's `sqlite::stamp`.
 pub fn stamp(path: &Path) -> Option<u64> { call("stamp", path, &[], &[]).ok().and_then(|b| String::from_utf8(b).ok()?.trim().parse().ok()) }
 
-/// Whether `path` is a 数据表 file (`sqlite::is_table_file`), asked again only when the file changed.
+/// Whether `path` is afile (`sqlite::is_table_file`), asked again only when the file changed.
 pub fn is_table_file(path: &Path) -> bool {
     if !available() { return true }
     let now = (crate::vfs::metadata(path).map_or(0, |m| m.len()), crate::vfs::file_times(path));
@@ -75,7 +75,7 @@ pub fn load_marked(path: &Path) -> Result<(Base, Dirty)> { wire::decode(&call("l
 /// `sqlite::all_text`.
 pub fn all_text(path: &Path) -> Result<String> { Ok(String::from_utf8_lossy(&call("text", path, &[], &[])?).into_owned()) }
 
-/// `sqlite::rewrite_notes`: the file's 笔记 cells come here, the new paths go back.
+/// `sqlite::rewrite_notes`: the file'scells come here, the new paths go back.
 pub fn rewrite_notes(path: &Path, f: impl Fn(&str) -> Option<String>) -> Result<usize> {
     let hrefs: Vec<String> = serde_json::from_slice(&call("notes", path, &[], &[])?)?;
     let map: HashMap<String, String> = hrefs.into_iter().filter_map(|h| f(&h).map(|n| (h, n))).collect();

@@ -77,7 +77,7 @@ fn block(b: &Block, dir: &Path, out: &mut String) {
             write_blocks(&b.children, dir, out);
             out.push_str("</blockquote>");
         }
-        // `callout-block` with these colours reads back as a 高亮块.
+        // `callout-block` with these colours reads back as a.
         BlockKind::Callout { emoji, bg, border, .. } => {
             let fill = bg.as_ref().and_then(|c| crate::palette::callout_bg(&c.0)).unwrap_or(crate::palette::hex(0xfff5eb));
             let line = border.as_ref().and_then(|c| crate::palette::callout_border(&c.0)).unwrap_or(crate::palette::hex(0xfed4a4));
@@ -187,7 +187,7 @@ fn image_url(src: &str, dir: &Path) -> Option<String> {
 }
 
 /// A copy that is only pictures (empty lines aside): the first library picture's bytes and MIME
-/// type, for the apps that paste an image but not HTML (chat inputs: 豆包, WorkBuddy). A copy
+/// type, for the apps that paste an image but not HTML (chat inputs:, WorkBuddy). A copy
 /// with text gives none: WeChat would take the picture alone and drop the text.
 pub fn picture_only(blocks: &[Block], dir: &Path) -> Option<(Vec<u8>, &'static str)> {
     let mut first = None;
@@ -360,7 +360,7 @@ mod tests {
     }
 
     #[test]
-    /// 豆包 / WorkBuddy: a copy of pictures alone also hands the first picture over; with text, none.
+    //// WorkBuddy: a copy of pictures alone also hands the first picture over; with text, none.
     fn picture_only_copies_hand_the_picture_over() {
         let dir = crate::vfs::TestDir::new("clip-pic");
         std::fs::create_dir_all(dir.join(".assets")).unwrap();

@@ -98,7 +98,7 @@ const BUNDLED_DEVICE: &str = "guides";
 
 /// A guide document (not an asset or the index).
 fn is_doc(name: &str) -> bool { !name.starts_with('.') && name.ends_with(".xml") }
-/// A page of the guides: a document, the Markdown example, the 画板 or the 数据库.
+/// A page of the guides: a document, the Markdown example, theor the.
 #[cfg(test)]
 fn is_page(name: &str) -> bool { !name.starts_with('.') && fdl_core::store::DocKind::of_name(name).is_some() }
 
@@ -122,9 +122,9 @@ const WINDOWS_TEXT: &[(&str, &str)] = &[
     // ⌃⌘D is Ctrl+Shift+D there (Ctrl+Alt reads as AltGr, #290); this entry serves the Chinese guides too
     ("<code>⌃ ⌘ D</code>", "<code>Ctrl+Shift+D</code>"),
     ("<code>⌃ ⌘ T</code>", "<code>Alt+Shift+T</code>"),
-    // 专注模式 is Ctrl+Shift+Enter off the Mac (focus.rs: Ctrl+. is the input method's); for the Chinese guides too
+    //is Ctrl+Shift+Enter off the Mac (focus.rs: Ctrl+. is the input method's); for the Chinese guides too
     ("<code>⌘ .</code>", "<code>Ctrl+Shift+Enter</code>"),
-    // 上层文件夹 is Alt+↑ off the Mac, in a document too (Ctrl+↑ stays the editor's)
+    //is Alt+↑ off the Mac, in a document too (Ctrl+↑ stays the editor's)
     ("Press <code>⌘ ↑</code> (Go › Enclosing Folder) to go up to the folder a document is in, or from a folder page to the folder above it, as in the Finder; while you type in a document, <code>⌘ ↑</code> moves to its start instead.",
      "Press <code>Alt+↑</code> (Go › Enclosing Folder) to go up to the folder a document is in, or from a folder page to the folder above it, as in File Explorer."),
     ("<code>⌘ ↑</code></p></td><td><p>Enclosing folder", "<code>Alt+↑</code></p></td><td><p>Enclosing folder"),
@@ -170,7 +170,7 @@ const LINUX_TEXT: &[(&str, &str)] = &[
     ("In File Explorer", "In the file manager"), ("File Explorer", "the file manager"),
     ("按 <code>Win+Shift+S</code> 可以把框选的区域截图到剪贴板。", "用系统自带的截图工具可以把框选的区域截图到剪贴板。"),
     ("文件资源管理器", "文件管理器"),
-    // Vim 编辑模式's 自动切换输入法 isn't offered on Linux (settings.rs).
+    // Vim'sisn't offered on Linux (settings.rs).
     ("<li>If you type with an input method, turn on Switch input method automatically below it: outside Insert mode the keyboard switches to English input, and back when you insert.</li>", ""),
     ("<li>用中文输入法时，可以打开下方的“自动切换输入法”：离开插入模式时切到英文输入，回到插入模式时切回来。</li>", ""),
 ];
@@ -184,7 +184,7 @@ fn for_system(xml: &str) -> Option<String> {
     if cfg!(target_os = "windows") { Some(for_windows(xml)) } else if cfg!(target_os = "linux") { Some(for_linux(xml)) } else { None }
 }
 
-/// The guides for 导入最新的开始指南 (`Store::import_guides`), in Chinese or else
+/// The guides for(`Store::import_guides`), in Chinese or else
 /// English: the documents as `seed` writes them on this system.
 pub fn import_files(chinese: bool) -> Vec<(&'static str, std::borrow::Cow<'static, [u8]>)> {
     files(chinese).into_iter().map(|(n, b)| match std::str::from_utf8(b).ok().filter(|_| is_doc(n)).and_then(for_system) {
@@ -392,7 +392,7 @@ mod tests {
         let links: Vec<_> = docs.iter().flat_map(|e| e.links.iter()).collect();
         assert!(!links.is_empty());
         for l in links { assert!(ids.contains(l.target.as_str()), "unresolved link {}", l.target); }
-        // So are the 数据库's 笔记 cells (the guide index's): each one a guide.
+        // So are the'scells (the guide index's): each one a guide.
         use fdl_core::table::{field, FieldType, Value};
         let mut notes = 0;
         for e in docs.iter().filter(|e| e.meta.kind == DocKind::Table) {

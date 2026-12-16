@@ -1,7 +1,7 @@
-//! 数据库's look: the table-only parts of the design system (grid sizes, option colours, the
+//!'s look: the table-only parts of the design system (grid sizes, option colours, the
 //! selection's marks) and short forwards to its components (`crate::design`), under the names the
 //! table's code uses. Grid sizes the design system has no counterpart for (toolbar, record panel) stay
-//! 飞书 多维表格's (docs/design/feishu-research/REPORT.md).
+//!'s (docs/design/feishu-research/REPORT.md).
 
 pub use crate::design::icon;
 pub use crate::design::Pointer;
@@ -10,7 +10,7 @@ use crate::table::FieldType;
 use fdl_core::table::RowHeight;
 use gpui::*;
 
-/// The 数据库's palette under the names its code uses (the app's `Theme` methods), drawn from the
+/// The's palette under the names its code uses (the app's `Theme` methods), drawn from the
 /// design system's semantic colours.
 pub struct Theme;
 impl Theme {
@@ -36,37 +36,37 @@ impl Theme {
     pub fn danger() -> Hsla { color::destructive() }
 }
 
-/// The row's start (as 飞书's 多维表格): its number in the rows shown, a checkbox in its place while the
-/// row is hovered or ticked, the handle before it and 展开 after it on hover.
+/// The row's start (as's: its number in the rows shown, a checkbox in its place while the
+/// row is hovered or ticked, the handle before it andafter it on hover.
 pub const GUTTER_W: f32 = 56.;
 /// The table page's sheet's corners (squircle), which the grid's scroll thumbs keep clear of.
 pub const SHEET_R: f32 = crate::design::R + 4.;
 /// Field header row (Vega's table head, h-10).
 pub fn header_h() -> f32 { geo().table_head }
 /// A row's height: the view's choice, the two short ones Vega's (36 / 44).
-/// A row's height at `h` (适应内容: its one-line height, each row measured beyond that, `grid::fit_heights`).
+/// A row's height at `h`: its one-line height, each row measured beyond that, `grid::fit_heights`).
 pub fn row_px(h: RowHeight) -> f32 { match h { RowHeight::Short | RowHeight::Fit => geo().row_short, RowHeight::Medium => geo().row_medium, h => h.px() } }
 /// Rows up to this tall hold one line, centred; taller ones wrap from the top.
 pub fn one_line_h() -> f32 { geo().row_medium }
-/// The trailing "+" (新增字段) column.
+/// The trailing "+" column.
 pub const ADD_FIELD_W: f32 = 145.;
 /// Cell padding (Vega's p-2).
 pub fn cell_pad_x() -> f32 { geo().cell_px }
-/// The one header line of a table in a page (飞书 docx's embedded base: 52).
+/// The one header line of a table in a pagedocx's embedded base: 52).
 pub const INLINE_HEAD_H: f32 = 40.;
-/// Rows a table in a page shows before it scrolls inside (飞书 grows without end; a
+/// Rows a table in a page shows before it scrolls insidegrows without end; a
 /// page holding thousands of rows would draw them all).
 pub const INLINE_MAX_ROWS_H: f32 = 1120.;
 /// The add-record line under the rows: one short line whatever the row height (it is not a record).
 pub fn add_row_h() -> f32 { geo().add_row_h }
 /// The pane's one line of chrome (views, tools).
 pub const BAR_H: f32 = 44.;
-/// 统计 bar under the grid.
-/// A 分组 header line.
+///bar under the grid.
+/// Aheader line.
 pub fn group_h() -> f32 { geo().group_h }
 /// Indent per group level.
 pub const GROUP_INDENT: f32 = 16.;
-/// 记录详情 side panel.
+///side panel.
 pub const RECORD_W: f32 = 560.;
 /// Body text: text-sm (14 / 20).
 pub fn text_sm() -> f32 { geo().text }
@@ -90,13 +90,13 @@ pub fn frozen_line() -> Hsla { color::border() }
 pub fn sel_bg() -> Hsla { color::muted() }
 /// A picked column's header.
 pub fn sel_header() -> Hsla { color::muted() }
-/// The picked cell's frame (`grid::RING_W`): the app's blue (craft B500), as Supabase and 飞书 frame
+/// The picked cell's frame (`grid::RING_W`): the app's blue (craft B500), as Supabase andframe
 /// it; shadcn's `ring` grey reads as nothing picked over the grid lines.
 pub fn ring() -> Hsla { crate::theme::Theme::primary() }
 /// A range selection's fill over the cells.
 pub fn range_bg() -> Hsla { color::muted() }
 pub fn star() -> Hsla { crate::theme::c(crate::theme::craft::O350) }
-// 查找's hits and the current one: 飞书多维表格's two yellows, as the first 数据库 took them (4cf23b9).
+//'s hits and the current one:'s two yellows, as the firsttook them (4cf23b9).
 // The design system has no highlight token yet; these stay until it does.
 // In the dark both are Feishu's dark yellow highlight under the page's ink (`theme::dark_mark`), the current
 // one the stronger: mirrored, the current one stayed a bright yellow under white text (1.5:1).
@@ -109,7 +109,7 @@ pub use crate::design::chip::SLOTS;
 /// for each of the twenty slots files store.
 pub fn tag_colors(slot: u8) -> (Hsla, Hsla) { chip::slot(slot as usize) }
 
-/// 填色's row tints: the option fills, lighter.
+///'s row tints: the option fills, lighter.
 pub fn row_tint(slot: u8) -> Hsla {
     let (mut h, _) = tag_colors(slot % 10);
     h.a *= 0.55;
@@ -118,14 +118,14 @@ pub fn row_tint(slot: u8) -> Hsla {
 
 /// A select option's tag (`design::Badge` in the slot's colours).
 pub fn tag(name: &str, slot: u8) -> Badge {
-    // the design system's ten chips; the deeper row files may also hold keeps 飞书's fills
+    // the design system's ten chips; the deeper row files may also hold keeps's fills
     match slot as usize % SLOTS { s @ 0..10 => Badge::chip(name.to_string(), s), _ => Badge::colored(name.to_string(), tag_colors(slot)) }
 }
 
 /// A small square tool: a glyph on a ghost button (`icon-xs`, 24).
 pub fn mini_btn(id: impl Into<ElementId>, glyph: &str) -> Button { Button::ghost(id).icon(glyph.to_string()).sized(ButtonSize::Xs) }
 
-/// A 人员 chip: initial in a circle, then the name, on a `secondary` pill.
+/// Achip: initial in a circle, then the name, on a `secondary` pill.
 pub fn person(name: &str, slot: u8) -> Div {
     let (bg, fg) = tag_colors(slot);
     let initial: String = name.chars().next().map(|ch| ch.to_string()).unwrap_or_default();
@@ -134,7 +134,7 @@ pub fn person(name: &str, slot: u8) -> Div {
         .child(div().text_size(px(text_xs())).text_color(Theme::text()).whitespace_nowrap().child(crate::ui::ui_text(name.to_string())))
 }
 
-/// A 关联 chip: the linked record's title, a grey badge.
+/// Achip: the linked record's title, a grey badge.
 pub fn link_chip(title: &str) -> Badge { Badge::new(title.to_string()) }
 
 pub fn field_glyph(ty: FieldType) -> &'static str {
@@ -181,7 +181,7 @@ pub fn plain_btn(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Bu
 /// A quiet button: glyph and text, toolbar height.
 pub fn ghost_btn(id: impl Into<ElementId>, glyph: &str, label: impl Into<SharedString>) -> Button { Button::ghost(id).icon(glyph.to_string()).label(label) }
 
-/// A toolbar tool (字段配置, 筛选…): its glyph; in use, its count beside it on `muted`.
+/// A toolbar tool,: its glyph; in use, its count beside it on `muted`.
 pub fn tool_btn(id: impl Into<ElementId>, glyph: &str, n: usize) -> Button {
     let b = Button::ghost(id).icon(glyph.to_string()).has_popup().selected(n > 0);
     if n > 0 { b.label(format!("{n}")).px(px(6.)) } else { b }
@@ -209,7 +209,7 @@ pub fn pick_box(id: impl Into<ElementId>, body: Div) -> Field {
 /// A `pick_box` showing a value.
 pub fn select_box(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Field { Field::select_value(id, label) }
 
-/// A popover's heading (筛选, 排序, 填色).
+/// A popover's heading,,.
 pub fn panel_title(s: impl Into<SharedString>) -> Label { Label::new(s) }
 
 /// The ✕ that drops a line from a panel.
@@ -219,7 +219,7 @@ pub fn close_btn(id: impl Into<ElementId>) -> Button { Button::ghost(id).icon("x
 pub fn seg_track() -> Segmented { Segmented::new() }
 pub fn segment(id: impl Into<ElementId>, on: bool, label: impl Into<SharedString>) -> Segment { Segment::new(id, label).selected(on) }
 
-/// A colour swatch to pick (the option colours, 填色), `size` square: picked, a `ring` round it
+/// A colour swatch to pick (the option colours,, `size` square: picked, a `ring` round it
 /// (`design::Swatch`).
 pub fn swatch(id: impl Into<ElementId>, fill: Hsla, size: f32, picked: bool) -> crate::design::Swatch { crate::design::Swatch::new(id, fill).sized(size).selected(picked) }
 

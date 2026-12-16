@@ -1,6 +1,6 @@
 //! A folder page's cards (or rows) from the keyboard (WAI-ARIA's grid / listbox): the items are one
 //! tab stop; a cursor item takes ← → (the grid), ↑ ↓ (a row of cards in the grid), Home End, ↩ or
-//! Space to open it (in 批量管理, to check it), F2 to rename, ⇧F10 or the menu key for its menu. The
+//! Space to open it (in, to check it), F2 to rename, ⇧F10 or the menu key for its menu. The
 //! cursor follows the items' list, not the cards drawn (the page draws only what shows), and
 //! scrolls the page to show its item. See docs/design/FOCUS.md.
 use crate::app::{RowMenu, Workspace};

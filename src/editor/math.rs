@@ -165,7 +165,7 @@ pub fn numbers_in(src: &str) -> u32 {
     n
 }
 
-/// Lay out `src` at `font_px`; `None` when KaTeX rejects it (无效公式).
+/// Lay out `src` at `font_px`; `None` when KaTeX rejects it.
 /// Equation numbers count up from `eqno + 1` (`counter-reset: katexEqnNo eqno`).
 pub fn layout(src: &str, display: bool, font_px: f32, color: Hsla, eqno: u32, window: &Window) -> Option<Rc<Math>> {
     let key = (src.to_string(), display, font_px.to_bits(), u32::from(Rgba::from(color)), eqno);
@@ -1220,7 +1220,7 @@ mod tests {
 }
 
 /// The web's text system: cosmic-text with only the page's fonts (web/fonts) and KaTeX's, no
-/// system ones. The guide's 常用写法 (matrix and cases brackets: KaTeX_Size1–4, which have no
+/// system ones. The guide's(matrix and cases brackets: KaTeX_Size1–4, which have no
 /// 'm') panicked there and froze the page (docs/testing/web-e2e-cases.md C5b).
 #[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
 mod web_font_tests {

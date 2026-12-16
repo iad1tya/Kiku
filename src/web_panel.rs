@@ -131,7 +131,7 @@ fn lock(p: &Path) -> io::Result<()> {
 
 fn unlock(p: &Path) { let _ = sync("/fs/unlock", &[("p", &path_str(p))], None); }
 
-/// A 数据表 call (`fdl_core::table::sqlite`, the web build's): the server does it on the real file.
+/// Acall (`fdl_core::table::sqlite`, the web build's): the server does it on the real file.
 /// A change answers the file's record, taken in as the change itself is (its token and size are
 /// the client's), and its count.
 fn table(op: &str, p: &Path, q: &[(&str, &str)], body: &[u8]) -> Result<Vec<u8>, (u16, String)> {

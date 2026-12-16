@@ -60,10 +60,10 @@ impl Store {
         Ok(at)
     }
 
-    /// 创建副本 of `id`, named `title`, beside it: a document of any kind, or a
-    /// folder with everything in it (its 正文 named after the copy, so it stays
-    /// its 正文). A 正文 alone goes beside its folder, not into it as a child
-    /// page; a 本机文件 into the library's top level. In a folder's copy, what
+    ///of `id`, named `title`, beside it: a document of any kind, or a
+    /// folder with everything in it (itsnamed after the copy, so it stays
+    /// its. Aalone goes beside its folder, not into it as a child
+    /// page; ainto the library's top level. In a folder's copy, what
     /// the pages inside mention of each other is their copies (`relink_copies`);
     /// what is outside it stays the original. Returns the copy's id.
     pub fn duplicate(&mut self, id: &str, title: &str) -> Result<String> {
@@ -76,10 +76,10 @@ impl Store {
         Ok(new)
     }
 
-    /// 从模板新建: a copy of template `id` (a page of any kind, or a folder with everything in it)
+    ///: a copy of template `id` (a page of any kind, or a folder with everything in it)
     /// in `parent`, its placeholders filled at `now` (`template::fill_doc`, names by
     /// `template::fill_name`); what the pages copied mention of each other is their copies, as
-    /// in a folder's 创建副本. `zh`: weekdays in Chinese. Returns the copy's id.
+    /// in a folder's. `zh`: weekdays in Chinese. Returns the copy's id.
     pub fn from_template(&mut self, id: &str, parent: Option<&str>, now: u64, zh: bool) -> Result<String> {
         if !self.index.contains_key(id) { anyhow::bail!("模板不存在"); }
         let mut copies = vec![];
@@ -112,7 +112,7 @@ impl Store {
         v
     }
 
-    /// 存为模板: a copy of `id` (a page of any kind, or a folder with what is in it), under its own
+    ///: a copy of `id` (a page of any kind, or a folder with what is in it), under its own
     /// name, in the templates folder, made as `folder_name` if the library has none. Returns the copy.
     pub fn save_as_template(&mut self, id: &str, folder_name: &str) -> Result<String> {
         let t = self.templates_folder(Some(folder_name))?.ok_or_else(|| anyhow::anyhow!("没有模板文件夹"))?;
@@ -128,7 +128,7 @@ impl Store {
     /// (now, zh): its names and pages have their placeholders filled.
     fn copy_into(&mut self, id: &str, title: Option<&str>, parent: Option<&str>, copies: &mut Vec<(String, String)>, template: Option<(u64, bool)>) -> Result<String> {
         let m = self.index.get(id).cloned().ok_or_else(|| anyhow::anyhow!("文档或文件夹不存在"))?;
-        // a template's folder or 数据库 is named as its name fills; a page as its title does
+        // a template's folder oris named as its name fills; a page as its title does
         let filled = template.filter(|_| title.is_none() && (m.folder.is_some() || m.kind == DocKind::Table)).map(|(now, zh)| {
             crate::template::fill_name(m.folder.as_deref().unwrap_or_else(|| stem_of(base_name(&m.rel))), now, zh)
         });
@@ -156,7 +156,7 @@ impl Store {
             let board = doc.blocks.iter().find_map(|b| match &b.kind { crate::model::BlockKind::Board(bd) => Some(bd.clone()), _ => None }).unwrap_or_default();
             self.create_board_in(&doc.title.text, &board, parent)?
         } else if m.markdown {
-            // A Markdown file copies as Markdown, into the library even from a 本机文件.
+            // A Markdown file copies as Markdown, into the library even from a.
             let front = self.front_matter_of(id);
             self.create_markdown_in(&doc, &front, parent)?
         } else { self.create_from_in(&doc, parent)? };
@@ -167,7 +167,7 @@ impl Store {
 
     /// After a folder's copy (`copies`: original → copy): links between the pages copied point
     /// at the copies, as a move rewrites them (`relocate`), the copy read as the original
-    /// moved. Mentions by id, plain links to files and 数据表's 笔记 cells by path; what points
+    /// moved. Mentions by id, plain links to files and'scells by path; what points
     /// outside the folder points where it did. Pictures and attachments are left as copied.
     fn relink_copies(&mut self, copies: &[(String, String)]) -> Result<()> {
         if self.flat { return Ok(()); }
@@ -181,7 +181,7 @@ impl Store {
             if m.folder.is_some() { continue; }
             let (was, dir) = (parent_rel(&o.rel).to_string(), parent_rel(&m.rel).to_string());
             if m.kind == DocKind::Table && crate::table::sqlite::available() {
-                // A 笔记 cell is a path from the table's file, as the original's.
+                // Acell is a path from the table's file, as the original's.
                 let r = crate::table::sqlite::rewrite_notes(&self.path(new), |href| {
                     let target = layout::resolve(&was, href)?;
                     let to = layout::relative(&dir, &moved(&target).unwrap_or(target));
@@ -245,8 +245,8 @@ impl Store {
     }
 
     /// `hand_order`: also rewrite the siblings' order numbers, which a drop or
-    /// a new page under 手动排序 needs. 自动排序's new pages pass false, so the
-    /// order 手动排序 left behind stays exactly as it was.
+    /// a new page underneeds.'s new pages pass false, so the
+    /// orderleft behind stays exactly as it was.
     pub(super) fn move_in_tree_with(&mut self, id: &str, parent: Option<&str>, before: Option<&str>, hand_order: bool) -> Result<()> {
         let _lock = self.begin_write()?;
         anyhow::ensure!(self.index_has(id), "文档或文件夹不存在");

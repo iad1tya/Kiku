@@ -1,6 +1,6 @@
 //! The edits the UI asks for, each built from `Op`s and run as one undo
 //! step: new records with their defaults, fields added / retyped / removed
-//! (with a 双向关联's mirror field kept in step), paste, fill, duplicate.
+//! (with a's mirror field kept in step), paste, fill, duplicate.
 
 use super::field;
 use super::formula;
@@ -58,7 +58,7 @@ impl Doc {
         out
     }
 
-    /// Delete records; other tables' 关联 cells let go of them.
+    /// Delete records; other tables'cells let go of them.
     pub fn remove_records(&mut self, tid: TableId, ids: &[RecId]) -> bool {
         let gone: HashSet<RecId> = ids.iter().copied().collect();
         let mut ops = vec![];
@@ -98,7 +98,7 @@ impl Doc {
         if joined { self.run_joined(ops) } else { self.run(ops) }
     }
 
-    /// Set cells, as typed. A 双向关联's other side follows; computed fields are skipped.
+    /// Set cells, as typed. A's other side follows; computed fields are skipped.
     pub fn set_cells(&mut self, tid: TableId, cells: Vec<(RecId, FieldId, Value)>) -> bool { let ops = self.cell_ops(tid, cells); self.run(ops) }
 
     /// `set_cells`, joined to the previous undo step.
@@ -107,7 +107,7 @@ impl Doc {
     fn cell_ops(&self, tid: TableId, cells: Vec<(RecId, FieldId, Value)>) -> Vec<BaseOp> {
         let Some(t) = self.base.table(tid) else { return vec![] };
         let cells: Vec<(RecId, FieldId, Value)> = cells.into_iter().filter(|(r, f, _)| t.field(*f).is_some_and(|f| !f.ty.computed()) && !self.base.locked.contains(&(*r, *f))).map(|(r, f, v)| {
-            // a 单向 link to one record keeps one
+            // alink to one record keeps one
             let v = match (&v, t.field(f)) { (Value::Links(l), Some(fl)) if fl.opts.single && l.len() > 1 => Value::Links(vec![l[l.len() - 1]]), _ => v };
             (r, f, v)
         }).collect();
@@ -139,7 +139,7 @@ impl Doc {
         ops
     }
 
-    /// Add a field after position `at` (None: last). A 双向关联 gets its mirror in the other table.
+    /// Add a field after position `at` (None: last). Agets its mirror in the other table.
     pub fn add_field(&mut self, tid: TableId, at: Option<usize>, name: &str, ty: FieldType, opts: FieldOpts) -> Option<FieldId> {
         let t = self.base.table(tid)?;
         let name = t.free_field_name(if name.trim().is_empty() { ty.label() } else { name }, None);
@@ -232,7 +232,7 @@ impl Doc {
         self.run(ops)
     }
 
-    /// Mark or unmark a field as 唯一键 (one undo step). False: unchanged, or a type that can't be one.
+    /// Mark or unmark a field as(one undo step). False: unchanged, or a type that can't be one.
     pub fn set_unique(&mut self, tid: TableId, fid: FieldId, on: bool) -> bool {
         let Some(f) = self.base.table(tid).and_then(|t| t.field(fid)) else { return false };
         if f.opts.unique == on || (on && !f.ty.keyable()) { return false; }
@@ -241,10 +241,10 @@ impl Doc {
         self.run_in(tid, vec![Op::SetField { field: f, cells: None }])
     }
 
-    /// Delete a field (not the primary one); a 双向关联's mirror goes with it.
+    /// Delete a field (not the primary one); a's mirror goes with it.
     pub fn remove_field(&mut self, tid: TableId, fid: FieldId) -> bool { self.remove_fields(tid, &[fid]) }
 
-    /// Remove several fields as one undo step; a 双向关联's other side goes with it.
+    /// Remove several fields as one undo step; a's other side goes with it.
     pub fn remove_fields(&mut self, tid: TableId, ids: &[FieldId]) -> bool {
         let Some(t) = self.base.table(tid) else { return false };
         let mut ops = vec![];
@@ -255,7 +255,7 @@ impl Doc {
         !ops.is_empty() && self.run(ops)
     }
 
-    /// Replace a view's settings (筛选, 排序, 列宽…).
+    /// Replace a view's settings,,.
     pub fn set_view(&mut self, tid: TableId, view: View) -> bool { self.run_in(tid, vec![Op::SetView(view)]) }
 
     /// Change one view in place.
@@ -361,7 +361,7 @@ impl Doc {
         self.run(ops)
     }
 
-    /// 填充柄 (#599): the `src` rows' cells of `fields` carried on over `dst`, nearest first, below
+    ///(#599): the `src` rows' cells of `fields` carried on over `dst`, nearest first, below
     /// them (`up`: above, going back): each column's run by `fill::series`, or repeated (`Fill::Copy`).
     pub fn fill_series(&mut self, tid: TableId, src: &[RecId], dst: &[RecId], fields: &[FieldId], up: bool, mode: super::fill::Fill) -> bool {
         let Some(t) = self.base.table(tid) else { return false };
@@ -374,7 +374,7 @@ impl Doc {
         self.set_cells(tid, cells)
     }
 
-    /// 填充柄: repeat the `src` rows' cells of `fields` down (or up) over `dst`.
+    ///: repeat the `src` rows' cells of `fields` down (or up) over `dst`.
     pub fn fill(&mut self, tid: TableId, src: &[RecId], dst: &[RecId], fields: &[FieldId]) -> bool {
         let Some(t) = self.base.table(tid) else { return false };
         if src.is_empty() { return false; }

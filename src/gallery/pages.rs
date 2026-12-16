@@ -1,5 +1,5 @@
-//! The panel's pages: each one's live pieces (可操作), then still states to compare (状态对照).
-//! The 数据库's pieces are laid out as the table lays them out, with made-up rows.
+//! The panel's pages: each one's live pieces, then still states to compare.
+//! The's pieces are laid out as the table lays them out, with made-up rows.
 
 use super::*;
 use crate::design::{Badge, Button, ButtonSize, Card, Dialog, Field, Popover, Item, Kbd, Label, MenuItem, MenuLabel, MenuSeparator, Radio, Segment, Segmented, Separator, Slider, Switch, Textarea, Toast, ToastTone, geo};
@@ -77,7 +77,7 @@ fn shut(cx: &mut Cx) -> impl Fn(&bool, &mut Window, &mut App) + 'static {
 }
 fn two(live: Div, still: Div) -> Div { div().flex().flex_col().gap(px(32.)).child(group("可操作", live)).child(group("状态对照", still)) }
 
-// ---- 按钮 ----
+// --------
 
 pub fn buttons(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     let gg = geo();
@@ -119,7 +119,7 @@ pub fn buttons(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     two(live, still)
 }
 
-// ---- 输入 ----
+// --------
 
 pub fn fields(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
     let gg = geo();
@@ -152,7 +152,7 @@ pub fn fields(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
     two(live, still)
 }
 
-// ---- 选择控件 ----
+// --------
 
 pub fn toggles(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     let live = row()
@@ -180,7 +180,7 @@ pub fn toggles(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     two(live, still)
 }
 
-// ---- 标签 ----
+// --------
 
 pub fn badges(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     let mut tags = div().flex().flex_wrap().gap(px(6.)).w(px(320.));
@@ -210,9 +210,9 @@ pub fn badges(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     div().flex().flex_col().gap(px(32.)).child(group("可操作", live)).child(group("只读", still))
 }
 
-// ---- 菜单 ----
+// --------
 
-/// The 字段菜单's lines: glyph, label, danger; "" a rule.
+/// The's lines: glyph, label, danger; "" a rule.
 const FIELD_MENU: [(&str, &str, bool); 11] = [("pen-line", "修改字段/列", false), ("copy", "复制字段/列", false), ("indent-decrease", "向左插入字段/列", false), ("indent-increase", "向右插入字段/列", false), ("", "", false),
     ("sort-down", "按 A 到 Z 排序", false), ("text-search", "按此字段筛选", false), ("view-list", "按此字段分组", false), ("", "", false), ("eye", "隐藏字段", false), ("bin", "删除字段", true)];
 
@@ -230,7 +230,7 @@ fn field_menu(id: &'static str, hovered: Option<usize>, cx: &mut Cx) -> Popover 
     m
 }
 
-/// The 单选's option list: a search that narrows it, the options, 新建选项 with what was typed.
+/// The's option list: a search that narrows it, the options,with what was typed.
 fn option_list(g: &Gallery, k: K, w: &Window, cx: &mut Cx) -> Popover {
     let q = g.inputs.menu_search.read(cx).text.clone();
     let mut m = Popover::new(("opts", k.1)).occlude().w(px(248.)).py(px(6.)).flex().flex_col()
@@ -279,7 +279,7 @@ pub fn menus(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
         .child(item("新建菜单（插画图标）", drop(g, ("new", 0), Button::outline("new-b").icon("plus").label("新建").icon_end("chevron-down").has_popup(), new, cx)))
         .child(item("排序菜单（标题、勾选，选了不收起）", drop(g, ("sortm", 0), Button::ghost("sort-b").icon("sort-down").label("排序").has_popup(), sort, cx)))
         .child(item("模式菜单（两行）", drop(g, ("modem", 0), Button::ghost("mode-b").label(mode).icon_end("chevron-down").has_popup(), modes, cx)));
-    // the 数据库's
+    // the's
     let k = ("opt", 0);
     let (name, slot) = OPTIONS[g.at(k)];
     let fm = field_menu("fm", None, cx);
@@ -322,9 +322,9 @@ pub fn menus(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
     div().flex().flex_col().gap(px(32.)).child(group("可操作 · 应用", app)).child(group("可操作 · 数据库", table)).child(group("子菜单和状态对照", still))
 }
 
-// ---- 对话框 ----
+// --------
 
-/// The field form's body: title, type (its list unfolds in place), options, 允许多选.
+/// The field form's body: title, type (its list unfolds in place), options,.
 fn form_body(g: &Gallery, w: &Window, cx: &mut Cx) -> Div {
     let gg = geo();
     let lab = |s: &str, el: AnyElement| div().flex().flex_col().gap(px(gg.label_gap)).child(field_label(s.to_string())).child(el);
@@ -358,7 +358,7 @@ fn form_footer(cx: &mut Cx) -> Div {
         .child(primary_btn("fo-o", "确定").on_click(tap(cx, |g, _, cx| { g.dialog = None; let s = g.inputs.title.read(cx).text.clone(); g.say(format!("保存了字段「{s}」"), cx); })))
 }
 
-/// The open dialog over a scrim: a click on the scrim, 取消, 确定 or Esc closes it.
+/// The open dialog over a scrim: a click on the scrim,,or Esc closes it.
 pub fn dialog(g: &mut Gallery, which: &'static str, w: &mut Window, cx: &mut Cx) -> Div {
     let close = |id: &'static str, label: &'static str, cx: &mut Cx| Button::outline(id).label(label).on_click(tap(cx, |g, _, _| g.dialog = None));
     let card = match which {
@@ -390,7 +390,7 @@ pub fn dialogs(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
     two(live, still)
 }
 
-// ---- 卡片 ----
+// --------
 
 pub fn cards(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     let line = |k: K, title: &'static str, about: &'static str, cx: &mut Cx| Item::new(title).description(Some(about))
@@ -410,11 +410,11 @@ pub fn cards(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     two(live, still)
 }
 
-// ---- 提示 ----
+// --------
 
 const LONG: &str = "已原位打开「我的 Obsidian 笔记库（2019—2026 年的读书笔记、工作日志和旅行计划都在这里）」，以后在 Obsidian 里改的内容会直接显示在这里，在这里改的也会写回原来的文件";
 
-/// The toasts the 提示 page's buttons and samples show.
+/// The toasts thepage's buttons and samples show.
 fn sample(which: usize) -> Toast {
     match which {
         0 => Toast::new(ToastTone::Success, "已复制为 Markdown"),
@@ -451,7 +451,7 @@ pub fn toasts(_g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     two(live, still)
 }
 
-// ---- 面板 ----
+// --------
 
 pub fn panels(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
     let gg = geo();
@@ -500,7 +500,7 @@ pub fn panels(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
     div().flex().flex_col().gap(px(32.)).child(group("可操作", live))
 }
 
-// ---- 工具栏 ----
+// --------
 
 pub fn bars(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     const TOOLS: [(&str, usize); 6] = [("view-settings", 1), ("text-search", 2), ("view-list", 1), ("sort-down", 2), ("list", 1), ("palette", 1)];
@@ -527,7 +527,7 @@ pub fn bars(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
             .child(Button::ghost("fb-n").icon("chevron-right").sized(ButtonSize::Xs).on_click(tap(cx, |g, _, _| { let n = g.at(("found", 0)); g.pick.insert(("found", 0), (n + 1) % 7); })))
             .child(Button::ghost("fb-x").icon("x").sized(ButtonSize::Xs).on_click(tap(cx, |g, _, _| { g.on.insert(("find-off", 0)); }))).into_any_element()
     };
-    // 专注模式's header: empty until the pointer is on it (`focus::focus_bar`)
+    //'s header: empty until the pointer is on it (`focus::focus_bar`)
     let lit = g.is(("focus-top", 0));
     let focus = div().id("focus-top").w(px(420.)).h(px(48.)).px(px(12.)).flex().items_center().border_b_1().border_color(line())
         .on_hover(tap(cx, |g, _, _| g.flip(("focus-top", 0))))
@@ -537,7 +537,7 @@ pub fn bars(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     div().flex().flex_col().gap(px(32.)).child(group("可操作", live))
 }
 
-// ---- 表格 ----
+// --------
 
 const BOOKS: [(&str, &str, u8, &str, usize, f32); 4] = [("Spectacular Bodies", "Martin Kemp", 9, "Next", 4, 0.0), ("Books of the Body", "Andrea Carlino", 0, "Reading", 3, 0.45),
     ("Objectivity", "Lorraine Daston", 1, "Finished", 5, 1.0), ("The Body Emblazoned", "Jonathan Sawday", 3, "Set aside", 2, 0.2)];
@@ -602,7 +602,7 @@ pub fn grid(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     div().flex().flex_col().gap(px(32.)).child(group("可操作", live))
 }
 
-// ---- 记录详情 ----
+// --------
 
 pub fn record(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
     let gg = geo();
@@ -638,7 +638,7 @@ pub fn record(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
     div().flex().flex_col().gap(px(32.)).child(group("可操作", live))
 }
 
-// ---- 单元格编辑器 ----
+// --------
 
 pub fn editors(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
     let month = g.at(("month", 0)) as i32; // 0-based, 2026
@@ -693,9 +693,9 @@ pub fn editors(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
     div().flex().flex_col().gap(px(32.)).child(group("可操作", live))
 }
 
-// ---- 编辑器工具条 ----
+// --------
 
-/// A toolbar as the editor's selection toolbar lays it out: T▾ | ≡▾ | six marks, A▾ | 更多.
+/// A toolbar as the editor's selection toolbar lays it out: T▾ | ≡▾ | six marks, A▾ |.
 fn text_toolbar(id: &'static str, pressed: [bool; 6], open: Option<usize>, live: Option<&Gallery>, cx: &mut Cx) -> crate::design::Toolbar {
     use crate::design::{ButtonGroup, ButtonGroupSeparator, Toggle, Toolbar};
     const MARKS: [&str; 6] = ["bold", "strikethrough", "italic", "underline", "link", "code"];
@@ -715,7 +715,7 @@ fn text_toolbar(id: &'static str, pressed: [bool; 6], open: Option<usize>, live:
         .child(Button::ghost((id, 22usize)).sized(ButtonSize::Sm).editor_icon("layout-grid").has_popup().selected(open == Some(3)))
 }
 
-/// The same in an agent's panel: ending in |, 问 Codex, the primary button (editor/agent_note.rs).
+/// The same in an agent's panel: ending in |,Codex, the primary button (editor/agent_note.rs).
 fn agent_toolbar(id: &'static str, host: &str, cx: &mut Cx) -> crate::design::Toolbar {
     use crate::design::{ButtonGroup, ButtonGroupSeparator, Toggle, Toolbar};
     const MARKS: [&str; 6] = ["bold", "strikethrough", "italic", "underline", "link", "code"];

@@ -64,7 +64,7 @@ mod host {
 pub struct Doc {
     pub title: String,
     /// Its path as the `quiet` CLI takes it: the top-level folder's name, then the path in it
-    /// without the extension (`工作/周报`).
+    /// without the extension (`/`).
     pub path: String,
 }
 
@@ -102,7 +102,7 @@ pub fn doc_of(ws: &Workspace, id: &str) -> Option<Doc> {
     Some(Doc { title: crate::settings::display_title(&e.title), path: cli_path(&top, &e.meta.rel) })
 }
 
-/// Where a quote is: `工作/周报#3~k7f2`, more blocks after `、`.
+/// Where a quote is: `/#3~k7f2`, more blocks after `、`.
 fn place(path: &str, refs: &[String]) -> String {
     match refs { [] => path.to_string(), [one] => format!("{path}{one}"), [first, rest @ ..] => format!("{path}{first}、{}", rest.join("、")) }
 }
@@ -120,7 +120,7 @@ macro_rules! say {
     ($l:expr, $zh:literal, $en:literal $(, $arg:expr)* $(,)?) => { crate::settings::localized($l, $zh, || format!($zh $(, $arg)*), || format!($en $(, $arg)*)) };
 }
 
-/// The quote's label: `Quiet · 周报 #3` (block numbers, without their fingerprints).
+/// The quote's label: `Quiet ·#3` (block numbers, without their fingerprints).
 fn label(doc: &Doc, p: &Picked) -> String {
     let refs: Vec<&str> = p.refs.iter().map(|r| r.split('~').next().unwrap_or(r)).collect();
     if refs.is_empty() { format!("Quiet · {}", doc.title) } else { format!("Quiet · {} {}", doc.title, refs.join(" ")) }
@@ -132,25 +132,25 @@ fn quoted(l: Lang, doc: &Doc, p: &Picked) -> Block {
     Block { title: Some(label(doc, p)), text: say!(l, "《{}》中的这段：\n\n{}\n\n位置：{}", "This passage of “{}”:\n\n{}\n\nLocation: {}", doc.title, q, at) }
 }
 
-/// 问 Codex / 问 Claude: the quote alone, for the user to ask about.
+///Codex /Claude: the quote alone, for the user to ask about.
 pub fn ask_blocks(doc: &Doc, p: &Picked) -> Vec<Block> { ask_in(crate::settings::lang(), doc, p) }
 fn ask_in(l: Lang, doc: &Doc, p: &Picked) -> Vec<Block> { vec![quoted(l, doc, p)] }
 
-/// A 数据表's selection, as 问 Codex quotes it: the table's name, the columns picked (their names) and
+/// A's selection, asCodex quotes it: the table's name, the columns picked (their names) and
 /// each row picked, by id, with those columns' text.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TablePick { pub table: String, pub header: Vec<String>, pub rows: Vec<(u64, Vec<String>)> }
 
-/// A quote of a 数据表 or 画板 holds this many rows or elements at most.
+/// A quote of aorholds this many rows or elements at most.
 const PICK_MAX: usize = 50;
 /// A cell's or an element's text is cut here.
 const CELL_CHARS: usize = 200;
 
-/// `工作/书单#5~ab12`: the document, and the block when the table or board is one in a page.
+/// `/#5~ab12`: the document, and the block when the table or board is one in a page.
 fn at(doc: &Doc, block: Option<&str>) -> String { format!("{}{}", doc.path, block.unwrap_or("")) }
 
-/// 问 Codex from a 数据表 (`block`: its block's ref in a page; None for a table file): the rows as a
-/// Markdown table, titled `Quiet · 书单 · 2 行`, with where they are, row ids as the CLI takes them (`r12`).
+///Codex from a(`block`: its block's ref in a page; None for a table file): the rows as a
+/// Markdown table, titled `Quiet ·2`, with where they are, row ids as the CLI takes them (`r12`).
 pub fn table_blocks(doc: &Doc, block: Option<&str>, p: &TablePick) -> Vec<Block> { table_in(crate::settings::lang(), doc, block, p) }
 fn table_in(l: Lang, doc: &Doc, block: Option<&str>, p: &TablePick) -> Vec<Block> {
     let n = p.rows.len();
@@ -165,13 +165,13 @@ fn table_in(l: Lang, doc: &Doc, block: Option<&str>, p: &TablePick) -> Vec<Block
     vec![Block { title: Some(title), text }]
 }
 
-/// A 画板's selection, as 问 Codex quotes it: each element's id, kind (`rectangle`, `text`…) and
+/// A's selection, asCodex quotes it: each element's id, kind (`rectangle`, `text`…) and
 /// words (a text's, a shape's label, a frame's name; empty when it has none).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct BoardItem { pub id: String, pub kind: String, pub text: String }
 
-/// 问 Codex from a 画板 (`block`: its block's ref in a page; None for a board file): the elements'
-/// words first, then each element by kind and id, titled `Quiet · 草图 · 3 个元素`.
+///Codex from a(`block`: its block's ref in a page; None for a board file): the elements'
+/// words first, then each element by kind and id, titled `Quiet ·3`.
 pub fn board_blocks(doc: &Doc, block: Option<&str>, items: &[BoardItem]) -> Vec<Block> { board_in(crate::settings::lang(), doc, block, items) }
 fn board_in(l: Lang, doc: &Doc, block: Option<&str>, items: &[BoardItem]) -> Vec<Block> {
     let n = items.len();
@@ -190,7 +190,7 @@ fn board_in(l: Lang, doc: &Doc, block: Option<&str>, items: &[BoardItem]) -> Vec
 }
 
 /// The model context: which document is open, under a label naming it. Not the selection: that
-/// goes with 问 Codex, as the user picks it.
+/// goes withCodex, as the user picks it.
 #[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
 pub fn context_block(doc: Option<&Doc>) -> Block { context_in(crate::settings::lang(), doc) }
 #[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
@@ -219,17 +219,17 @@ pub fn with_doc(editor: Entity<crate::editor::view::Editor>, cx: &mut App, f: im
 /// Who answers the page: Claude's MCP Apps host, else Codex (the panel's first host).
 pub fn host_name() -> &'static str { if host::call("isClaude", None).is_some_and(|v| v) { "Claude" } else { "Codex" } }
 
-/// The width the toolbar lays out for 问 Codex / 问 Claude (`design::toolbar::w`): wide enough for
+/// The width the toolbar lays out forCodex /Claude (`design::toolbar::w`): wide enough for
 /// either name in either language.
 pub const ASK_W: f32 = 104.;
 
-/// 问 Codex / 问 Claude: the toolbar's one primary button, at its right end.
+///Codex /Claude: the toolbar's one primary button, at its right end.
 pub fn ask_button(id: impl Into<ElementId>, host: &str) -> crate::design::Button {
     crate::design::Button::primary(id).sized(crate::design::ButtonSize::Sm).editor_icon("ask-agent")
         .label(say!(crate::settings::lang(), "问 {}", "Ask {}", host)).w(px(ASK_W)).justify_center()
 }
 
-/// Cells or columns picked in a 数据表, in the panel: what they are | 问 Codex, floating over the grid's
+/// Cells or columns picked in a, in the panel: what they are |Codex, floating over the grid's
 /// foot as the bar for ticked rows does (table/menus.rs, the gallery).
 pub fn table_ask_bar(id: impl Into<ElementId>, what: String, ask: crate::design::Button) -> crate::design::Popover {
     use crate::design::color;
@@ -309,7 +309,7 @@ fn take_asks(cx: &mut App) {
 }
 
 /// `target` as a `quietmd://` link: one already, or a document path as the CLI takes it
-/// (`工作/周报`, `工作/周报.xml#3~k7f2`, a title), resolved the way session.rs `find_entry` does.
+/// (`/`, `/.xml#3~k7f2`, a title), resolved the way session.rs `find_entry` does.
 #[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
 pub fn link_for(ws: &Workspace, target: &str) -> Option<String> {
     use fdl_core::app_url::{SCHEME, Target};

@@ -1,4 +1,4 @@
-//! 子页面列表 block (`<sub-page-list/>`): the page's name as a small
+//!block (`<sub-page-list/>`): the page's name as a small
 //! header, then one row per child page in a crisp box (1pt hairline,
 //! radius 5). The list itself comes from the library (`Editor::sub_pages`).
 

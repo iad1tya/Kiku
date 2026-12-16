@@ -1,13 +1,13 @@
-//! What kind of face each installed family is, for 设置's font lists
-//! (`settings::font_choices`): 黑体 / 宋体 / 楷体·手写 / 圆体 / 等宽 / 西文衬线 /
-//! 西文无衬线 / 其他, which scripts it covers (simplified Chinese against
-//! 通用规范汉字表's 3500 first-level characters, as tools/fonts/coverage.py),
+//! What kind of face each installed family is, for's font lists
+//! (`settings::font_choices`)://////
+//!/, which scripts it covers (simplified Chinese against
+//!'s 3500 first-level characters, as tools/fonts/coverage.py),
 //! and whether it is a symbol face. Read from the font files themselves
 //! (fontdb's scan of the system's fonts, once per run, off the main thread):
 //! monospace from `post.isFixedPitch` or equal ASCII advances, style from
-//! OS/2 `sFamilyClass` and PANOSE, else from the family's names (宋 / Ming /
+//! OS/2 `sFamilyClass` and PANOSE, else from the family's names/ Ming /
 //! Serif …). Common system families those get wrong, and the ones fontdb
-//! cannot see (macOS's downloadable fonts such as 楷体-简), are named in `KNOWN`.
+//! cannot see (macOS's downloadable fonts such as-, are named in `KNOWN`.
 
 use rustc_hash::FxHashMap;
 use std::sync::{Arc, OnceLock, RwLock};
@@ -39,7 +39,7 @@ pub struct Info {
     pub latin: bool,
     /// Share of the 3500 first-level characters it has.
     pub han: f32,
-    /// Has traditional forms (國 這 說).
+    /// Has traditional forms.
     pub trad: bool,
     pub kana: bool,
     pub hangul: bool,
@@ -109,7 +109,7 @@ pub fn known_rank(family: &str) -> usize { KNOWN.iter().position(|(f, _)| f.eq_i
 pub fn known(family: &str) -> Option<Class> { KNOWN.iter().find(|(f, _)| f.eq_ignore_ascii_case(family)).map(|k| k.1) }
 pub fn symbol_name(family: &str) -> bool { SYMBOLS.iter().any(|f| f.eq_ignore_ascii_case(family)) }
 
-/// The class a family's names suggest (any of them: 宋体-简 as well as Songti SC).
+/// The class a family's names suggest (any of them:-as well as Songti SC).
 fn by_names(names: &[String], mono: bool, cjk: bool) -> Class {
     let has = |keys: &[&str]| names.iter().any(|n| { let n = n.to_lowercase(); keys.iter().any(|k| n.contains(k)) });
     if mono || has(&["mono", "code", "typewriter", "courier", "等宽"]) { return Class::Mono; }

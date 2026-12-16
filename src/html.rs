@@ -1,5 +1,5 @@
 //! Document → one self-contained HTML page (images inlined as data URIs,
-//! equations as MathML). WebKit lays it out for 下载为 → PDF and 打印.
+//! equations as MathML). WebKit lays it out for→ PDF and.
 
 use crate::model::*;
 use crate::theme;
@@ -10,14 +10,14 @@ use std::fmt::Write;
 use std::path::PathBuf;
 
 pub struct Options<'a> {
-    /// Titles of the document's child pages (what 子页面列表 shows).
+    /// Titles of the document's child pages (whatshows).
     pub sub_pages: &'a [String],
     pub style: &'a crate::themes::Style,
 }
 
 /// The page's look, drawn from the craft base. `$key:value$` is a value a theme
 /// sets (`themes::PROPS` keys; `key|fallback` names what stands in when the theme
-/// leaves it unset): it stays as written while the theme and 文档字体 / 正文字号
+/// leaves it unset): it stays as written while the theme and/
 /// give what craft gives, so a craft document exports as it always has.
 const CSS: &str = r#"
 * { box-sizing: border-box; }
@@ -123,7 +123,7 @@ fn page(doc: &Document, opts: &Options) -> String {
 }
 
 
-/// The stylesheet for theme `st` at the reader's 文档字体 and 正文字号: `CSS` with each
+/// The stylesheet for theme `st` at the reader'sand: `CSS` with each
 /// value the theme changes from craft's filled in, then what `CSS` doesn't set.
 fn sheet(st: &Style) -> String {
     let base = Style::plain(false);
@@ -166,7 +166,7 @@ impl Values<'_> {
                 let scale = key.starts_with("title.") || key.starts_with('h') && key[1..].starts_with(|c: char| c.is_ascii_digit());
                 let own = st.num(key) != base.num(key) || scale && ["title.size", "h1.size", "h2.size", "h3.size", "h4.size", "h5.size"].iter().any(|k| st.num(k) != base.num(k));
                 let lit = literal.strip_suffix("px").and_then(|n| n.parse::<f32>().ok());
-                // a type metric keeps the page's own size until the theme changes it, and follows 正文字号 like the note
+                // a type metric keeps the page's own size until the theme changes it, and followslike the note
                 let n = match lit {
                     Some(lit) if scaled(key) => themes::doc_len_in(st, if own { st.num(key) } else { lit }),
                     _ if own => st.num(key),
@@ -225,7 +225,7 @@ impl Values<'_> {
 /// A colour as a theme file writes it (8 bits a channel), to compare.
 fn rgba8(c: Option<Hsla>) -> Option<[u8; 4]> { c.map(|c| { let c = c.to_rgb(); [c.r, c.g, c.b, c.a].map(|v| (v * 255.).round() as u8) }) }
 
-/// Type metrics, which 正文字号 scales.
+/// Type metrics, whichscales.
 fn scaled(key: &str) -> bool { key.ends_with(".size") && key != "task.size" || key.ends_with(".line") || key == "table.line-height" }
 
 /// Family `f` with fallbacks for what it lacks (CJK, or a monospace face).
@@ -378,7 +378,7 @@ impl Writer<'_> {
                 let _ = write!(out, "<div class=\"b\"{align}>{}", esc(&f.name));
                 out.push_str("</div>");
             }
-            // A 数据库 as a plain table of the view it shows.
+            // Aas a plain table of the view it shows.
             BlockKind::DataTable(t) => {
                 let grid = fdl_core::table::block_grid(&crate::store::Store::active_dir(), t);
                 if !grid.is_empty() {
@@ -391,7 +391,7 @@ impl Writer<'_> {
                     out.push_str("</table>");
                 }
             }
-            // A 画板 as an inline SVG of its scene (images inlined).
+            // Aas an inline SVG of its scene (images inlined).
             BlockKind::Board(bd) => {
                 if !bd.elements.is_empty() {
                     let _ = write!(out, "<div class=\"board\">{}</div>", bd.svg_in(&crate::store::Store::active_dir()));
@@ -710,7 +710,7 @@ mod tests {
         assert!(data_uri(&dir.join("gone.png").to_string_lossy()).is_none());
     }
 
-    /// No script runs in an export (the page says so), and a cell's 垂直对齐 is one of
+    /// No script runs in an export (the page says so), and a cell'sis one of
     /// the four it can be, never text spliced into the style.
     #[test]
     fn exports_forbid_scripts_and_odd_vertical_align() {
@@ -771,7 +771,6 @@ mod tests {
         assert!(css.contains("hr{height:0;background:none;border-top:1px solid"));
     }
 
-    /// 两端对齐随正文段落导出。
     #[test]
     fn exports_justified_paragraphs() {
         let mut p = Block::new(BlockKind::Text, RichText::plain("x"));

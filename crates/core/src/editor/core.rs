@@ -425,7 +425,7 @@ pub enum EditKind {
 /// undo and redo keep both as they are now instead of the snapshot's.
 fn keep_outside_history(now: &Document, restored: &mut Document) {
     restored.icon = now.icon.clone();
-    // 评论: threads aren't undone (their anchors are text, and are).
+    //: threads aren't undone (their anchors are text, and are).
     restored.comments = now.comments.clone();
     let mut folded = HashMap::default();
     now.for_each_block(|b| {
@@ -449,7 +449,7 @@ fn keep_outside_history(now: &Document, restored: &mut Document) {
 /// Puts thread `id`'s anchor on `anchors` (block, range, the words there when
 /// it was made) in `doc`: an undo step's version of a block whose words moved
 /// gets the nearest place they are now, one without them gets nothing.
-/// A deleted thread kept for 撤销 (`Core::comment_snapshot`).
+/// A deleted thread kept for(`Core::comment_snapshot`).
 #[derive(Clone, Debug)]
 pub struct RemovedComment {
     pub thread: crate::comments::Thread,
@@ -532,15 +532,15 @@ pub struct Core {
     reminders: RefCell<Option<(u64, Vec<InlineReminder>)>>,
     /// Misses since the last rebuild, and how many it takes to rebuild.
     path_misses: Cell<(u32, u32)>,
-    /// A message for the view to toast (e.g. 当前位置不支持粘贴表格).
+    /// A message for the view to toast (e.g..
     pub notice: Option<&'static str>,
     /// Backspace at the start of the body merges the first paragraph into the
-    /// title and moves the caret there (设置 › 退格键回到标题).
+    /// title and moves the caret there›.
     pub backspace_to_title: bool,
     /// A Markdown file: shortcuts for what only DocxXML keeps (heading
     /// auto-numbering) leave the typed text as it is.
     pub markdown: bool,
-    /// 设置 › 编辑's typing options the view keeps here (`Typing`).
+    ///›'s typing options the view keeps here (`Typing`).
     pub typing: Typing,
     /// Where the caret last typed between a `$` / `$$` pair (#69): the pair
     /// becomes an equation once the caret leaves it (`equation_on_leave`).
@@ -549,7 +549,7 @@ pub struct Core {
     group: EditGroup,
 }
 
-/// 设置 › 编辑: how typing behaves, set by the view from the preferences.
+///›: how typing behaves, set by the view from the preferences.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Typing {
     /// Markdown typed turns into blocks and marks (`# `, `- `, `> `, ```` ``` ````, `**x**`…).
@@ -621,7 +621,7 @@ impl Core {
 
     // ---- lookup
 
-    /// The document's 日期提醒, worked out again only after a change: the reminder loops ask
+    /// The document's, worked out again only after a change: the reminder loops ask
     /// every minute, and each walk of a big document took its main thread 100–200 ms and paged
     /// all of it back in (100 MB of Markdown: the footprint from 1055 to 1585 MB, every minute).
     pub fn reminders(&self) -> Vec<InlineReminder> {
@@ -872,7 +872,7 @@ impl Core {
 
     /// What ⌘C copies: the text for the clipboard and the blocks (for the
     /// DocxXML and HTML beside it); None with nothing selected. The text is
-    /// the user's text as written, no Markdown marks (「复制为 Markdown」 is
+    /// the user's text as written, no Markdown marks (「Markdown」 is
     /// its own command): whole blocks and cells as the document's plain text,
     /// a selection inside the text as it reads.
     /// A caret on a picture or other textless block selects it (`atomic_selected`): ⌘C copies
@@ -950,7 +950,7 @@ impl Core {
         self.dirty = true;
     }
 
-    /// Put `doc` back outside the edit history (阅读模式 refusing an edit).
+    /// Put `doc` back outside the edit historyrefusing an edit).
     pub fn restore(&mut self, doc: Document) {
         self.generation += 1;
         self.doc = doc;
@@ -1003,7 +1003,7 @@ impl Core {
     }
 
     /// Every file source this editor can still bring back: the cover, images,
-    /// attachments (inline ones too) and 数据表 files of the open document, and
+    /// attachments (inline ones too) andfiles of the open document, and
     /// of the undo and redo snapshots behind it. The unused-asset sweep reads
     /// the disk, so without these a picture deleted a moment ago — still one
     /// Undo away — would be taken as unused (#237).
@@ -1422,17 +1422,17 @@ impl Core {
         Some(s)
     }
 
-    /// Insert a 按钮 at the caret; returns its position.
+    /// Insert aat the caret; returns its position.
     pub fn insert_button(&mut self, b: &InlineButton) -> Option<Pos> {
         self.insert_object(InlineKind::Button(b.clone()))
     }
 
-    /// Insert a 日期提醒 at the caret; returns its position.
+    /// Insert aat the caret; returns its position.
     pub fn insert_reminder(&mut self, r: &InlineReminder) -> Option<Pos> {
         self.insert_object(InlineKind::Reminder(*r))
     }
 
-    /// @文档: an inline link to a local document.
+    /// @: an inline link to a local document.
     pub fn insert_doc_link(&mut self, l: &InlineDocLink) -> Option<Pos> {
         self.insert_object(InlineKind::DocLink(l.clone()))
     }
@@ -1512,19 +1512,19 @@ impl Core {
         }
     }
 
-    /// The 按钮 at `p`.
+    /// Theat `p`.
     pub fn button_at(&self, p: Pos) -> Option<InlineButton> {
         self.object_at(p)?.button().cloned()
     }
 
-    /// Replace the 按钮 at `p` (one undo step).
+    /// Replace theat `p` (one undo step).
     pub fn set_button(&mut self, p: Pos, b: &InlineButton) {
         if self.button_at(p).is_some() {
             self.set_object(p, InlineKind::Button(b.clone()));
         }
     }
 
-    /// 属性: the document's front matter becomes `yaml` (`props::set` and kin
+    ///: the document's front matter becomes `yaml` (`props::set` and kin
     /// write it), one undo step; the caret stays where it is.
     pub fn set_props(&mut self, yaml: String) {
         if self.doc.props.as_deref().unwrap_or("") == yaml { return }
@@ -1532,24 +1532,24 @@ impl Core {
         self.doc.props = Some(yaml);
     }
 
-    /// The 日期提醒 at `p`.
+    /// Theat `p`.
     pub fn reminder_at(&self, p: Pos) -> Option<InlineReminder> {
         self.object_at(p)?.reminder().copied()
     }
 
-    /// Replace the 日期提醒 at `p` (one undo step).
+    /// Replace theat `p` (one undo step).
     pub fn set_reminder(&mut self, p: Pos, r: &InlineReminder) {
         if self.reminder_at(p).is_some() {
             self.set_object(p, InlineKind::Reminder(*r));
         }
     }
 
-    /// The inline attachment (文本视图) at `p`.
+    /// The inline attachment at `p`.
     pub fn file_at(&self, p: Pos) -> Option<FileBlock> {
         self.object_at(p)?.file().cloned()
     }
 
-    /// 卡片视图 / 预览视图 of an attachment block.
+    ////of an attachment block.
     pub fn set_file_view(&mut self, id: BlockId, view: crate::model::FileView) {
         if !matches!(self.kind_of(id), Some(BlockKind::File(f)) if f.view != view) {
             return;
@@ -1561,7 +1561,7 @@ impl Core {
         }
     }
 
-    /// 画板: block `id`'s scene replaced (the full-window board closed with
+    ///: block `id`'s scene replaced (the full-window board closed with
     /// changes), as one undo step. False when nothing changed.
     /// `join`: the open board saving as it's edited — every change after
     /// the session's first joins its undo step.
@@ -1583,7 +1583,7 @@ impl Core {
         true
     }
 
-    /// 数据表: which table and view block `id` shows, and its height. False when nothing changed.
+    ///: which table and view block `id` shows, and its height. False when nothing changed.
     pub fn set_table_ref(&mut self, id: BlockId, t: crate::table::TableRef) -> bool {
         if !matches!(self.kind_of(id), Some(BlockKind::DataTable(old)) if *old != t) { return false; }
         self.checkpoint(EditKind::Other);
@@ -1592,7 +1592,7 @@ impl Core {
         true
     }
 
-    /// 文本视图: the block becomes a paragraph holding the attachment
+    ///: the block becomes a paragraph holding the attachment
     /// inline (same alignment); the caret lands after it.
     pub fn file_to_inline(&mut self, id: BlockId) {
         let Some(BlockKind::File(f)) = self.kind_of(id).cloned() else { return };
@@ -1609,7 +1609,7 @@ impl Core {
         self.sel = Selection::caret(Pos::new(id, EQUATION.len()));
     }
 
-    /// 卡片视图 / 预览视图 of an inline attachment: it moves out of its
+    ////of an inline attachment: it moves out of its
     /// paragraph into a block right after it (taking the paragraph's place
     /// when nothing else is left in it).
     pub fn inline_to_file(&mut self, p: Pos, view: crate::model::FileView) -> Option<BlockId> {
@@ -1817,7 +1817,7 @@ impl Core {
             self.delete_atomic(p.block);
             return;
         }
-        // Unless 退格键回到标题 is on, a plain paragraph opening the body never
+        // Unlessis on, a plain paragraph opening the body never
         // merges into the title and the caret stays in the body (an empty one
         // goes when text follows).
         if !self.backspace_to_title && matches!(block.kind, BlockKind::Text) && !self.parent_is_text_block(p.block) && !self.first_in_quote(p.block) {
@@ -2151,7 +2151,7 @@ impl Core {
         true
     }
 
-    /// Whether 全文首行缩进 indents a paragraph (two full-width spaces): a
+    /// Whetherindents a paragraph (two full-width spaces): a
     /// plain paragraph outside table cells, quotes, callouts and list items.
     pub fn para_indent_scope(&self, id: BlockId) -> bool {
         if id == TITLE || !matches!(self.kind_of(id), Some(BlockKind::Text)) || self.is_in_table(id) {
@@ -2165,7 +2165,7 @@ impl Core {
         })
     }
 
-    /// How many plain paragraphs the 全文首行缩进 action applies to.
+    /// How many plain paragraphs theaction applies to.
     pub fn para_indent_count(&self) -> usize {
         let mut n = 0;
         self.doc.for_each_block(|b| {
@@ -2176,7 +2176,7 @@ impl Core {
         n
     }
 
-    /// 全文首行缩进: every plain paragraph outside table cells, quotes,
+    ///: every plain paragraph outside table cells, quotes,
     /// callouts and lists gets the first-line indent once, as one undo step;
     /// returns how many changed. An empty paragraph has no first line to
     /// indent and keeps its place.
@@ -2388,7 +2388,7 @@ impl Core {
                 // Headings, lists and text can all hold children, so the
                 // subtree stays attached; a code block can't, its children follow it instead.
                 b.kind = k;
-                // 评论 stay on it: a code block's on the whole block, words again once it is text.
+                //stay on it: a code block's on the whole block, words again once it is text.
                 if to_code || !b.comments.is_empty() { crate::comments::refit(b, &anchors) }
                 if !b.kind.nests() {
                     let kids = std::mem::take(&mut b.children);
@@ -2772,7 +2772,7 @@ impl Core {
         true
     }
 
-    /// Inside a column (of a 分栏 or a row of pictures), where no grid may go.
+    /// Inside a column (of aor a row of pictures), where no grid may go.
     pub fn in_columns(&self, id: BlockId) -> bool {
         let mut at = id;
         while let Some(p) = self.parent_of(at) {
@@ -3063,7 +3063,7 @@ impl Core {
         }
     }
 
-    /// Apply to whole blocks (block menu → 颜色). Code keeps no marks, as with a text selection.
+    /// Apply to whole blocks (block menu →. Code keeps no marks, as with a text selection.
     pub fn apply_marks_to_blocks(&mut self, ids: &[BlockId], f: impl Fn(&mut Marks) + Copy) {
         self.checkpoint(EditKind::Other);
         for &id in ids {
@@ -3127,7 +3127,7 @@ impl Core {
         Some(id)
     }
 
-    /// A 全文评论: a thread about the whole page, with no anchor.
+    /// A: a thread about the whole page, with no anchor.
     pub fn add_page_comment(&mut self, author: &str, text: RichText) -> String {
         let t = crate::comments::Thread::new(String::new(), true, author, text);
         let id = t.id.clone();
@@ -3172,7 +3172,7 @@ impl Core {
         }
     }
 
-    /// 回应: `who`'s `emoji` on a reply, given or taken back.
+    ///: `who`'s `emoji` on a reply, given or taken back.
     pub fn react_comment(&mut self, id: &str, reply: &str, who: &str, emoji: &str) -> bool {
         if !crate::comments::valid_reaction(emoji) { return false }
         let Some(r) = self.thread_mut(id).and_then(|t| t.replies.iter_mut().find(|r| r.id == reply)) else { return false };
@@ -3181,7 +3181,7 @@ impl Core {
         true
     }
 
-    /// 解决 (Some) or 重新打开 (None).
+    ///(Some) or(None).
     pub fn solve_comment(&mut self, id: &str, by: Option<&str>) -> bool {
         let Some(t) = self.thread_mut(id) else { return false };
         let solved = by.map(|by| crate::comments::Solved { by: by.to_string(), at: crate::time::now_ms() });
@@ -3206,7 +3206,7 @@ impl Core {
     }
 
     /// A thread as it is now, with where it is anchored: what `restore_comment` puts back after
-    /// it, or one of its replies, was deleted (删除's 撤销).
+    /// it, or one of its replies, was deleted's.
     pub fn comment_snapshot(&self, id: &str) -> Option<RemovedComment> {
         let at = self.doc.comments.iter().position(|t| t.id == id)?;
         let history = self.undo.iter().chain(self.redo.iter()).map(|s| comment_anchors(&s.doc, id)).collect();
@@ -3281,7 +3281,7 @@ impl Core {
     }
 
     /// Block selection from `anchor` to `head` in the visible order (a marquee dragged from the
-    /// page's margin, Feishu's 框选); either one missing or the title leaves things as they are.
+    /// page's margin, Feishu's; either one missing or the title leaves things as they are.
     pub fn select_blocks(&mut self, anchor: BlockId, head: BlockId) {
         if [anchor, head].iter().any(|&id| id == TITLE || self.block(id).is_none()) {
             return;
@@ -3334,7 +3334,7 @@ impl Core {
     /// Nearest enclosing table, if any (block navigation stays inside it).
     /// Tab / Shift+Tab inside a table: caret to the end of the next / previous
     /// cell; Tab in the last cell appends a row. False outside tables.
-    /// ↑/↓ out of a 表格 cell: the stop in the cell above / below, same
+    /// ↑/↓ out of acell: the stop in the cell above / below, same
     /// column, or the first stop past the table. `None` when `us[i]` is in no
     /// table or the step stays inside its cell; `Some(None)` when nothing
     /// follows the table.
@@ -3916,10 +3916,10 @@ impl Core {
         true
     }
 
-    /// 中英文之间自动加空格 while typing: the `n` bytes just typed before the
+    ///while typing: the `n` bytes just typed before the
     /// caret get a space between them and the character before them, and
     /// among themselves, where `spacing::text_gaps` puts one; not in code.
-    /// Coalesces with the typing, so one 撤销 takes both.
+    /// Coalesces with the typing, so onetakes both.
     pub fn space_typed(&mut self, n: usize) -> bool {
         let p = self.sel.head;
         if !self.sel.is_collapsed() || self.is_code(p.block) { return false; }
@@ -3938,7 +3938,7 @@ impl Core {
         self.is_code(id) || self.text_of(id).is_some_and(|t| t.marks_at(offset).code)
     }
 
-    /// 智能标点, right after `typed` went in before the caret: a straight quote becomes a curly one
+    ///, right after `typed` went in before the caret: a straight quote becomes a curly one
     /// (opening after a space, a bracket or the line's start, else closing; an apostrophe in a
     /// word), `--` after a word a dash (`---` at a line's start is still a divider) and `...` an
     /// ellipsis. Not in code. Coalesces with the typing; ⌘Z right after brings the straight ones.
@@ -3966,7 +3966,7 @@ impl Core {
         true
     }
 
-    /// 输入算式得出结果 (#570), right after `typed` went in before the caret: an `=` after a sum brings its answer
+    ///(#570), right after `typed` went in before the caret: an `=` after a sum brings its answer
     /// (`calc::answer`), the caret after it. Not in code, nor before a word or another `=`. ⌘Z takes the answer alone.
     pub fn calc_typed(&mut self, typed: &str) -> bool {
         let p = self.sel.head;
@@ -3991,7 +3991,7 @@ impl Core {
         cs.next().is_none().then(|| PAIRS.iter().find(|(o, _)| *o == c).map(|(_, e)| *e)).flatten()
     }
 
-    /// 自动配对括号和引号, before `typed` goes in: over a selection in one block an opening one
+    ///, before `typed` goes in: over a selection in one block an opening one
     /// wraps it (the selection kept inside); a closing one typed where the same one already
     /// follows the caret steps over it. True when it did all the typing; else the caller types it.
     pub fn pair_before(&mut self, typed: &str) -> bool {
@@ -4027,7 +4027,7 @@ impl Core {
         false
     }
 
-    /// 自动配对括号和引号, right after `typed` went in: an opening one gets its closing one after
+    ///, right after `typed` went in: an opening one gets its closing one after
     /// the caret, when the caret is at the end of a word's spot (a space, the line's end or a
     /// closing bracket next); a quote not after a letter or digit (an apostrophe stays one).
     pub fn pair_typed(&mut self, typed: &str) -> bool {
@@ -4051,7 +4051,7 @@ impl Core {
         true
     }
 
-    /// 自动配对括号和引号: Backspace between an empty pair takes both. True when it did.
+    ///: Backspace between an empty pair takes both. True when it did.
     pub fn unpair_backspace(&mut self) -> bool {
         let p = self.sel.head;
         if !self.typing.auto_pair || !self.sel.is_collapsed() || p.block == TITLE { return false; }
@@ -4066,7 +4066,7 @@ impl Core {
         true
     }
 
-    /// 整理本文空格: the spaces `space_typed` adds, everywhere in the document
+    ///: the spaces `space_typed` adds, everywhere in the document
     /// (title, folded and table text too; not code), as one undo step.
     /// Returns how many were added.
     pub fn space_document(&mut self) -> usize {
@@ -4144,7 +4144,7 @@ impl Core {
             if bounded && !(md_boundary(before[..open].chars().next_back()) && md_boundary(after.chars().next())) {
                 continue;
             }
-            // 2*3*4 with 输入算式得出结果 on: times, not slanted
+            // 2*3*4 withon: times, not slanted
             if self.typing.calc && delim == "*" && before[..open].trim_end().ends_with(|c: char| c.is_ascii_digit() || matches!(c, ')' | '）')) && inner.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '(' | '（' | '√' | '-' | '.')) {
                 continue;
             }
@@ -4397,7 +4397,7 @@ impl Core {
         }
         let empty_target = self.sel.is_collapsed() && self.block_sel.is_none() && self.len_of(id) == 0;
         if !empty_target {
-            // Lines of Markdown with structure in them (an AI's answer copied with its 复制 button)
+            // Lines of Markdown with structure in them (an AI's answer copied with itsbutton)
             // keep it wherever they go, split around the caret as HTML's blocks are; a line or
             // lines of words take only inline rules (`# 1` typed into a sentence stays words).
             let lines = s.lines().filter(|l| !l.trim().is_empty()).count();
@@ -4863,7 +4863,7 @@ mod tests {
         assert!(!c.undo());
     }
 
-    /// 右键: a click inside the selection keeps it, one outside replaces it.
+    ///: a click inside the selection keeps it, one outside replaces it.
     #[test]
     fn right_click_keeps_the_selection_it_lands_in() {
         let mut c = doc("<title>t</title><p>one two</p><p>three four</p>");
@@ -5384,7 +5384,7 @@ mod tests {
             assert_eq!(xml(&c), "<title>T</title>\n<p>a</p>\n", "{src}");
             assert_ne!(c.sel.head.block, TITLE);
         }
-        // 退格键回到标题 brings the old merge back.
+        //brings the old merge back.
         let mut c = doc("<title>T</title><p>a</p>");
         c.backspace_to_title = true;
         c.sel = Selection::caret(Pos::new(id(&c, 1), 0));
@@ -5541,28 +5541,26 @@ mod tests {
     fn a_table_caption_survives_editing_saving_and_reopening() {
         let mut c = doc("<title>T</title><table><tr><td><p>a</p></td></tr></table><p>b</p>");
         let t = c.doc.blocks[0].id;
-        // 编辑表注:界面按 Typing 检查点后直接改表字段。
+        //:Typing
         c.checkpoint(EditKind::Typing);
         let Some(b) = c.block_mut(t) else { panic!() };
         let BlockKind::Table(tt) = &mut b.kind else { panic!("table expected") };
         tt.caption = Some("材料 $x^2$".into());
         let saved = xml(&c);
         assert!(saved.contains("<table caption=\"材料 $x^2$\">"), "{saved}");
-        // 保存后重开:表注仍在,原样再存一次一个字节都不变。
+        //:,
         let mut c2 = doc(&saved);
         let t2 = c2.doc.blocks[0].id;
         let BlockKind::Table(t2t) = &c2.doc.blocks[0].kind else { panic!() };
         assert_eq!(t2t.caption.as_deref(), Some("材料 $x^2$"));
         assert_eq!(xml(&c2), saved);
-        // 清空表注等于没有:不写属性,读回是 None。
+        //:,None。
         c2.checkpoint(EditKind::Typing);
         let BlockKind::Table(t3) = &mut c2.block_mut(t2).unwrap().kind else { panic!() };
         t3.caption = None;
         assert!(!xml(&c2).contains("caption="), "{}", xml(&c2));
-        // 撤销回到有表注的版本。
         assert!(c2.undo());
         assert!(xml(&c2).contains("caption=\"材料 $x^2$\""));
-        // 最初那次编辑也只是一步撤销。
         assert!(c.undo());
         assert!(!xml(&c).contains("caption="));
     }
@@ -5637,8 +5635,8 @@ mod tests {
         assert!(xml(&c).contains("<p>见 <a href=\"https://www.a.com/x\">www.a.com/x</a>). https:// </p>"), "{}", xml(&c));
     }
 
-    /// 中英文之间自动加空格 (#293): typing, IME commits of several characters,
-    /// code blocks left alone; 整理本文空格 over title, folded, table and nested
+    ///(#293): typing, IME commits of several characters,
+    /// code blocks left alone;over title, folded, table and nested
     /// text in one undo step, the caret kept on its character.
     /// Types `s` a character at a time as the view does, with `c.typing`'s options.
     fn type_like_view(c: &mut Core, s: &str) {
@@ -5867,7 +5865,7 @@ mod tests {
 
     #[test]
     fn selected_cells_turn_into_equations() {
-        // 转为公式 on the cell toolbar: each selected cell's words become an equation, in one undo step
+        //on the cell toolbar: each selected cell's words become an equation, in one undo step
         let src = "<title>T</title><table><colgroup><col width=\"100\"/><col width=\"100\"/><col width=\"100\"/></colgroup><tbody><tr><td><p>a+b</p></td><td><p>x^2</p><p></p></td><td><p>keep</p></td></tr></tbody></table>";
         let mut c = doc(src);
         let table = c.doc.blocks[0].id;
@@ -6069,7 +6067,7 @@ mod tests {
         c.sel = Selection::caret(Pos::new(id(&c, 1), 1));
         c.paste_markdown("a\n\n\n**b**");
         assert_eq!(xml(&c), "<title>T</title>\n<p>xa</p>\n<p><b>b</b>y</p>\n");
-        // Lines with structure keep it, split around the caret (an AI's answer from its 复制 button).
+        // Lines with structure keep it, split around the caret (an AI's answer from itsbutton).
         let mut c = doc("<title>T</title><p>xy</p>");
         c.sel = Selection::caret(Pos::new(id(&c, 1), 1));
         c.paste_markdown("# H\n\n**b**");
@@ -6418,7 +6416,7 @@ mod tests {
         assert_eq!(c.sel.head, Pos::new(d, 0));
     }
 
-    /// 框选: a marquee's range either way round; the title or a block gone leaves things as they are.
+    ///: a marquee's range either way round; the title or a block gone leaves things as they are.
     #[test]
     fn select_blocks_takes_a_range() {
         let mut c = doc("<title>T</title><p>a</p><p>b</p><p>c</p><p>d</p>");

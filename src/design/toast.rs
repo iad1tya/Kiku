@@ -1,5 +1,5 @@
 //! Toasts (Sonner as shadcn ships it; Radix Toast's parts): a mark by tone, a title, an optional
-//! description under it in `muted-foreground`, an optional action (「撤销」), cancel (「稍后」) and close button. Each
+//! description under it in `muted-foreground`, an optional action (「, cancel (「 and close button. Each
 //! window keeps its own stack, the newest in front: three show, the ones behind peeking out under
 //! the front one until the pointer comes onto the stack, which spreads them out and stops every
 //! clock. A toast shows 4s (6s with an action, to leave time to reach it) and fades over its last
@@ -8,7 +8,7 @@
 //! whoever had it once no toast is left. Esc elsewhere stays with the editor, the menus and so on.
 //!
 //! ```ignore
-//! toast::show(window, Toast::new(ToastTone::Success, "已删除").action("撤销", |w, cx| …), cx);
+//! toast::show(window, Toast::new(ToastTone::Success, "").action("", |w, cx| …), cx);
 //! toast::toaster(window, cx)   // in a window's root, over everything
 //! ```
 
@@ -57,7 +57,7 @@ impl Toast {
     pub fn description(mut self, s: impl Into<SharedString>) -> Self { self.description = Some(s.into()); self }
     /// A button on the right (Sonner's `action`); clicking it also closes the toast.
     pub fn action(mut self, label: impl Into<SharedString>, run: impl Fn(&mut Window, &mut App) + 'static) -> Self { self.action = Some((label.into(), Rc::new(run))); self }
-    /// A quieter button before the action (Sonner's `cancel`: 「稍后」); clicking it also closes the toast.
+    /// A quieter button before the action (Sonner's `cancel`: 「; clicking it also closes the toast.
     pub fn cancel(mut self, label: impl Into<SharedString>, run: impl Fn(&mut Window, &mut App) + 'static) -> Self { self.cancel = Some((label.into(), Rc::new(run))); self }
     /// Stays until one of its buttons closes it (Sonner's `duration: Infinity`): something to act on
     /// that the person may be away from (a downloaded update).
@@ -105,7 +105,7 @@ impl Toast {
     }
 }
 
-/// Drawn where it is put (the 组件库's samples): its action runs, its ✕ does nothing.
+/// Drawn where it is put (the's samples): its action runs, its ✕ does nothing.
 impl RenderOnce for Toast {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement { self.card(0, None, window) }
 }
@@ -195,7 +195,7 @@ pub fn show(window: AnyWindowHandle, t: Toast, cx: &mut App) {
     let mut clock = Clock { life: t.life(), ran: Duration::ZERO, since: Some(Instant::now()), closing: false };
     if s.over { clock.stop(); }
     let stack = &mut s.live;
-    // The same note again (a key typed in 阅读模式) starts over in front rather than piling up.
+    // The same note again (a key typed in starts over in front rather than piling up.
     let id = match stack.iter().position(|l| !l.clock.closing && l.toast.same(&t)) { Some(i) => stack.remove(i).id, None => id };
     stack.insert(0, Live { id, toast: t, clock });
     stack.truncate(KEPT);

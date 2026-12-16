@@ -56,7 +56,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-n", Down, c),
         KeyBinding::new("tab", Tab, c),
         KeyBinding::new("shift-tab", ShiftTab, c),
-        // the field's own typing, as any native field (飞书's cell editor too); `undo`
+        // the field's own typing, as any native field's cell editor too); `undo`
         KeyBinding::new("cmd-z", Undo, c),
         KeyBinding::new("cmd-shift-z", Redo, c),
     ]);
@@ -66,7 +66,7 @@ pub fn bind_keys(cx: &mut App) {
 pub enum TextFieldEvent {
     Changed,
     Submit,
-    /// Shift+Enter (查找: previous match).
+    /// Shift+Enter: previous match).
     ShiftSubmit,
     Cancel,
     Up,
@@ -135,10 +135,10 @@ pub struct TextField {
     scroll: Rc<Cell<Pixels>>,
     /// What ⌘Z / ⌘⇧Z go back and forth through.
     history: History,
-    /// Touch: the edit menu (粘贴, 全选…) hangs over the field, after a long press or a tap on the caret.
+    /// Touch: the edit menu, hangs over the field, after a long press or a tap on the caret.
     /// A phone's keyboard has no paste key, so without it nothing could be pasted in (a recovery code).
     touch_menu: bool,
-    /// The touch menu is the system's (iOS: its 粘贴 reads the clipboard without the 允许粘贴 prompt).
+    /// The touch menu is the system's (iOS: itsreads the clipboard without theprompt).
     system_menu: bool,
     /// A finger (or the mouse) is down on the field: the system menu waits for it to lift, as
     /// showing it takes the touch away from the field (UIKit cancels it), which then reads as a tap.
@@ -303,7 +303,7 @@ impl TextField {
     /// The selection (byte offsets; empty: the caret).
     pub fn selection(&self) -> Range<usize> { self.sel.clone() }
 
-    /// What is typed, without what an input method is still composing (the letters of 拼音
+    /// What is typed, without what an input method is still composing (the letters of
     /// before a word is chosen): what a list filters by, so it holds still while a word is
     /// picked (#563).
     pub fn query(&self) -> std::borrow::Cow<'_, str> { without_marked(&self.text, self.marked8()) }
@@ -394,7 +394,7 @@ impl TextField {
     }
 
     /// ⌘Backspace: delete from the caret back to the start of the line, matching
-    /// macOS. Single-line fields (名字、搜索) have one line, so it clears the prefix.
+    /// macOS. Single-line fields have one line, so it clears the prefix.
     fn delete_to_home(&mut self, _: &DeleteToHome, _: &mut Window, cx: &mut Context<Self>) {
         if self.sel.is_empty() {
             let start = self.text[..self.cursor()].rfind('\n').map_or(0, |i| i + 1);
@@ -570,7 +570,7 @@ impl TextField {
         self.held = true;
         window.focus(&self.focus, cx);
         // A tap in a field brings a phone's keyboard back: Android shows it only when asked, and a
-        // field focused all along (the keyboard put away, or the code field after 发送) never asked (#620).
+        // field focused all along (the keyboard put away, or the code field after never asked (#620).
         window.request_virtual_keyboard();
         let i = self.index_for(ev.position);
         // double click: the word under the pointer (as in any text field); triple: everything. A
@@ -960,7 +960,7 @@ mod tests {
     #[core::prelude::v1::test]
     fn typing_joins_one_step() {
         let mut h = History::default();
-        // 「三体」 typed over with 「改过」, then 「了」 typed on: one step, back to 「三体」
+        // 「typed over with 「, then 「typed on: one step, back to 「
         h.remember(at("三体"), 0, false);
         h.typing_at = Some(6);
         h.remember(at("改过"), 6, true);
@@ -979,7 +979,7 @@ mod tests {
         assert_eq!(h.step(false, at("")), None);
     }
 
-    /// #563: a list filters by what is typed, not the 拼音 still being composed after it.
+    /// #563: a list filters by what is typed, not thestill being composed after it.
     #[core::prelude::v1::test]
     fn the_query_leaves_out_the_composition() {
         let (mut text, mut sel, mut marked) = ("笔记".to_string(), 6..6, None);

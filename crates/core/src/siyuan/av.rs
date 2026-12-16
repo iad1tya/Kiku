@@ -1,7 +1,7 @@
-//! 思源's 数据库 (attribute views, `storage/av/<id>.json`, kernel/av in
+//!'s(attribute views, `storage/av/<id>.json`, kernel/av in
 //! siyuan-note/siyuan): read into names and cell text. Today a database
 //! becomes a static table on its page ([`StaticTables`]); an import into a
-//! 数据表 later implements [`Databases`] and takes the same [`AttributeView`].
+//!later implements [`Databases`] and takes the same [`AttributeView`].
 
 use crate::model::{Block, BlockKind, Marks, RichText, Table, TableCell};
 use serde_json::Value;
@@ -12,7 +12,7 @@ use serde_json::Value;
 pub struct AttributeView {
     pub id: String,
     pub name: String,
-    /// (name, 思源 field type: `block`, `text`, `number`, `date`, `select`, `mSelect`, …).
+    /// (name,field type: `block`, `text`, `number`, `date`, `select`, `mSelect`, …).
     pub columns: Vec<(String, String)>,
     pub rows: Vec<Vec<String>>,
 }
@@ -21,12 +21,12 @@ pub struct AttributeView {
 pub trait Databases {
     /// The blocks that take the database's place on its page.
     fn place(&mut self, av: &AttributeView) -> Vec<Block>;
-    /// Whether databases become 数据表 files (`siyuan::table`); `place` then
+    /// Whether databases becomefiles (`siyuan::table`); `place` then
     /// only takes those whose file could not be made.
     fn data_tables(&self) -> bool { false }
 }
 
-/// Each database a 数据表: the import's own way. A database whose file could
+/// Each database a: the import's own way. A database whose file could
 /// not be made is a static table, as [`StaticTables`] makes it.
 pub struct DataTables;
 

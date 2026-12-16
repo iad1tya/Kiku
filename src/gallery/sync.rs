@@ -1,4 +1,4 @@
-//! 同步: cloud sync's pieces (`crate::cloud::ui`) and the status components they are built from
+//!: cloud sync's pieces (`crate::cloud::ui`) and the status components they are built from
 //! (`design::status`): Settings › Sync in each state, folder rows in each sync state, the sidebar's
 //! marks and the dot's explanation, the conflict bar, then Progress / Avatar / Spinner / StatusDot /
 //! Notice on their own. Made-up data (`Cloud::sample`); a click says what it would do.
@@ -42,7 +42,7 @@ fn sample(state: &str) -> CloudStatus {
         return s;
     }
     let mut s = Cloud::sample(state);
-    // 已同步 with edits to review (设置 › 同步 › 待确认的改动): one from another device, one the other way
+    //with edits to review››: one from another device, one the other way
     // round, one whose file was deleted since
     if state == "synced" && let Some(f) = s.folders.iter_mut().find(|f| f.library.is_some()) {
         let now = fdl_core::remote::cloud::now();

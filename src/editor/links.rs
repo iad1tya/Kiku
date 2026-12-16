@@ -1,4 +1,4 @@
-//! 双向链接: the @文档 panel and the 子文档 / 反向引用 / 本文引用 list at the
+//!: the @panel and the//list at the
 //! end of the document. The library side (titles, who links here) comes from the
 //! workspace (`Editor::set_links`).
 
@@ -23,13 +23,13 @@ pub struct DocRef {
     pub icon: Option<String>,
     /// A folder rather than a document (the library's `meta.folder`).
     pub folder: bool,
-    /// A file titled by its name (a 数据表, a 画板, Markdown): its glyph (`search::file_glyph`).
+    /// A file titled by its name (a, a, Markdown): its glyph (`search::file_glyph`).
     pub glyph: Option<&'static str>,
     pub modified: u64,
     pub opened: u64,
-    /// Its 属性 aliases: @ finds it by them too.
+    /// Itsaliases: @ finds it by them too.
     pub aliases: Vec<String>,
-    /// The folders it is in, as one line ("工作 › 招商", `entries::path_line`); empty for a top-level folder.
+    /// The folders it is in, as one line ("›", `entries::path_line`); empty for a top-level folder.
     pub path: String,
     /// A top-level folder: @ lists it after the rest, seldom what is mentioned.
     pub top: bool,
@@ -42,7 +42,7 @@ pub struct Backlink {
     pub lines: Vec<DocLink>,
 }
 
-/// A child page under the open document (子文档), as its sidebar row shows it.
+/// A child page under the open document, as its sidebar row shows it.
 #[derive(Clone, Debug, PartialEq, Hash)]
 pub struct Child {
     pub id: String,
@@ -70,7 +70,7 @@ pub enum Tab {
 
 impl Tab {
     /// The tab shown: the chosen one while it still has a reason to be there,
-    /// else 子文档 when there are any, else 反向引用 unless only 本文引用 has
+    /// elsewhen there are any, elseunless onlyhas
     /// something; `None` when there is nothing in any of them.
     pub fn shown(chosen: Option<Tab>, children: usize, back: usize, refs: usize) -> Option<Tab> {
         if children + back + refs == 0 {
@@ -91,18 +91,18 @@ pub struct Links {
     pub docs: Rc<Vec<DocRef>>,
     pub me: String,
     pub backlinks: Vec<Backlink>,
-    /// 子文档: the pages under this one in the sidebar, in its order.
+    ///: the pages under this one in the sidebar, in its order.
     pub children: Vec<Child>,
-    /// 显示引用列表 off.
+    ///off.
     pub hidden: bool,
     /// The chosen tab; unset follows the counts (`Tab::shown`).
     pub tab: Option<Tab>,
     pub collapsed: HashSet<String>,
-    /// 查看更多 clicked, per tab (`Tab as usize`).
+    ///clicked, per tab (`Tab as usize`).
     pub more: [bool; 3],
     /// Bumped when a title changes (links re-shape).
     pub generation: u64,
-    /// 本文引用, cached against `core.generation`.
+    ///, cached against `core.generation`.
     refs: (Option<u64>, Vec<String>),
 }
 
@@ -140,7 +140,7 @@ fn glyph_tile(glyph: &str, size: f32) -> Div {
 }
 
 /// A document's glyph in the @ panels, as the sidebar draws it: its emoji, else the grey
-/// outline glyph of a folder, a page or a file titled by its name (画板, 数据表, Markdown).
+/// outline glyph of a folder, a page or a file titled by its name,, Markdown).
 pub(super) fn doc_avatar(d: &DocRef, size: f32) -> AnyElement {
     let slot = div().flex_none().size(px(size)).flex().items_center().justify_center();
     let grey = crate::design::color::muted_foreground();
@@ -398,7 +398,7 @@ impl Editor {
         Some(if vh - f32::from(below.y) < 380. { at(self.rel(p), Anchor::BottomLeft, el) } else { at(self.rel(below), Anchor::TopLeft, el) })
     }
 
-    // ---- 子文档 / 反向引用 / 本文引用
+    // ----//
 
     /// The list, or nothing when there are no links either way (or the list
     /// is hidden).
@@ -457,7 +457,7 @@ impl Editor {
                 div()
                     .flex()
                     .items_center()
-                    // 子文档 only when there are any: a page without children keeps the two tabs it had.
+                    //only when there are any: a page without children keeps the two tabs it had.
                     .when(nc > 0, |d| d.child(tab("refs-tab-children", crate::settings::text("子文档"), nc, Tab::Children)))
                     .child(tab("refs-tab-back", crate::settings::text("反向引用"), nb, Tab::Back).child(help))
                     .child(tab("refs-tab-refs", crate::settings::text("本文引用"), nr, Tab::Refs)),
@@ -667,8 +667,8 @@ impl Editor {
 mod tests {
     use super::Tab;
 
-    /// 子文档 comes first and is chosen when the page has children; without
-    /// them it is not there and the old choice (反向引用 unless only 本文引用) holds.
+    ///comes first and is chosen when the page has children; without
+    /// them it is not there and the old choiceunless only holds.
     #[test]
     fn children_tab_leads_when_there_are_children() {
         assert_eq!(Tab::shown(None, 3, 2, 1), Some(Tab::Children));
@@ -679,7 +679,7 @@ mod tests {
         // A choice holds…
         assert_eq!(Tab::shown(Some(Tab::Back), 3, 0, 0), Some(Tab::Back));
         assert_eq!(Tab::shown(Some(Tab::Refs), 3, 2, 0), Some(Tab::Refs));
-        // …except 子文档 once the last child is gone.
+        // …exceptonce the last child is gone.
         assert_eq!(Tab::shown(Some(Tab::Children), 0, 2, 1), Some(Tab::Back));
         assert_eq!(Tab::shown(Some(Tab::Children), 0, 0, 1), Some(Tab::Refs));
         assert_eq!(Tab::shown(Some(Tab::Children), 0, 0, 0), None);

@@ -1,4 +1,4 @@
-//! Markdown as 思源 exports it: kramdown attribute lists (`{: id="…"}`) on
+//! Markdown asexports it: kramdown attribute lists (`{: id="…"}`) on
 //! their own lines or before an item's text, block references
 //! `((id "text"))`, tags `#tag#` and embeds `{{SELECT …}}`. Each pattern is
 //! narrow enough that Markdown from anywhere else passes through unchanged.
@@ -12,7 +12,7 @@ static REF: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"\(\((\d{14}-[0-9a-z
 static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(^|[^A-Za-z0-9_#/&=?.\-])#([^\s#](?:[^#\n]*[^\s#])?)#").unwrap());
 static ATTR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"([\w-]+)="([^"]*)""#).unwrap());
 
-/// `text` with 思源's own syntax turned into Markdown: attribute lists
+/// `text` with's own syntax turned into Markdown: attribute lists
 /// dropped, a reference as its text, `#tag#` as `#tag` (the way an Obsidian
 /// tag stays), an embed's query as an `sql` code block. None when there is
 /// none of it. Code is left alone.
@@ -69,7 +69,7 @@ fn outside_code(line: &str, f: impl Fn(&str) -> String) -> String {
     out
 }
 
-/// When the page was made and last changed, from the attribute list 思源
+/// When the page was made and last changed, from the attribute list
 /// writes for the document itself (`{: id="…" type="doc" updated="…"}`).
 pub fn markdown_times(text: &str) -> (Option<u64>, Option<u64>) {
     for line in text.lines().rev() {

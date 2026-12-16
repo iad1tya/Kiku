@@ -1,7 +1,7 @@
 //! After an update, a quiet card at the foot of the sidebar lists what this
-//! version changed, once: the first points of its notes in 设置 › 更新日志
+//! version changed, once: the first points of its notes in›
 //! (`releases`, compiled in from assets/releases, no network), each its bold
-//! lead and one line, and 查看完整更新日志 opening that page. A new library (first launch)
+//! lead and one line, andopening that page. A new library (first launch)
 //! never sees it.
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -21,7 +21,7 @@ static MIGRATED: std::sync::Mutex<Option<(usize, usize)>> = std::sync::Mutex::ne
 pub fn migrated(r: &crate::store::MigrationReport) { *MIGRATED.lock().unwrap() = Some((r.docs, r.folders)); }
 
 /// The card shows at most this many points, the first in the notes (they are written most
-/// felt first: new features and the fixes most asked for); the rest wait on 查看完整更新日志.
+/// felt first: new features and the fixes most asked for); the rest wait on.
 const SHOWN: usize = 6;
 
 /// This version's points, in the reader's language: each its bold lead and one line.
@@ -29,7 +29,7 @@ fn notes() -> Option<Vec<Point>> {
     crate::releases::current().map(|r| r.items.iter().filter_map(point).take(SHOWN).collect()).filter(|v: &Vec<_>| !v.is_empty())
 }
 
-/// A catch-all heading (其他 / Also) says nothing on its own: the page has its points.
+/// A catch-all heading/ Also) says nothing on its own: the page has its points.
 pub(crate) fn catch_all(text: &str) -> bool {
     matches!(lead(text).map(|(l, _)| l), Some("其他" | "其它" | "Also" | "Other" | "Others"))
 }

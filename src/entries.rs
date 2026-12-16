@@ -87,8 +87,8 @@ thread_local! {
 }
 
 impl Entries {
-    /// The folders `id` sits in, top level first ("工作 › 招商" for a page in 招商): what the @ panel and
-    /// the search's rows show under a title. A folder's 正文 is the folder's row, so the folder is not on its path.
+    /// The folders `id` sits in, top level first ("›" for a page in: what the @ panel and
+    /// the search's rows show under a title. A folder'sis the folder's row, so the folder is not on its path.
     /// With one top-level folder its name is left off every path: it tells nothing apart.
     pub fn folder_path(&self, id: &str) -> Vec<String> {
         TRAILS.with(|t| {
@@ -116,8 +116,8 @@ impl Entries {
     }
 }
 
-/// A folder path as one line, "工作 › 招商"; a long one keeps its first and last folders and gives
-/// way in the middle ("Quiet.md › … › 二期 › 项目"), as much of its end as fits in about 30 Latin letters
+/// A folder path as one line, "›"; a long one keeps its first and last folders and gives
+/// way in the middle ("Quiet.md › … ››"), as much of its end as fits in about 30 Latin letters
 /// (a CJK character counts two).
 pub fn path_line(parts: &[String]) -> String {
     const ROOM: usize = 30;

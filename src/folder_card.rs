@@ -43,7 +43,7 @@ pub(crate) struct FolderCards {
     /// Each card's / list row's place in the layout, before `motion` moves it
     /// (`card_motion`): a reorder is aimed at these, so cards making room never move the targets.
     pub(crate) slots: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
-    /// How far each card / row stands from its layout place, gliding to make room (手动排序).
+    /// How far each card / row stands from its layout place, gliding to make room.
     motion: RefCell<HashMap<String, (Spring<2>, Instant)>>,
     /// The folder cards' papers and counts, kept while the entries hold (`Entries::generation`).
     papers: RefCell<Papers>,
@@ -111,7 +111,7 @@ pub(crate) struct CardDrag {
     over: Option<String>,
     returning: bool,
     last: Option<Instant>,
-    /// 手动排序: the page's cards / rows as laid out when it was picked up, in their order.
+    ///: the page's cards / rows as laid out when it was picked up, in their order.
     /// Empty otherwise: a drop only goes into a folder.
     slots: Vec<(String, Option<Bounds<Pixels>>)>,
     /// Where it goes among the others (an index into `slots` without it): the gap the others open.
@@ -268,7 +268,7 @@ fn plate_path(o: Point<Pixels>, w: f32, h: f32, lift: f32) -> Option<gpui::Path>
     pb.build().ok()
 }
 
-/// A folder still on its way (iOS's 文件夹 page while the account's folders come down): a folder
+/// A folder still on its way (iOS'spage while the account's folders come down): a folder
 /// card's outline in grey, `lit` (0–1) the light passing over it, as `loading::sidebar_rows`.
 pub(crate) fn folder_skeleton(w: f32, h: f32, lit: f32) -> impl IntoElement {
     let a = if theme::dark() { 0.10 + 0.08 * lit } else { 0.05 + 0.05 * lit };
@@ -403,7 +403,7 @@ impl Workspace {
         self.folder_card(e, w, card_h, true, window, cx)
     }
 
-    /// The card with its name alone, no count under it: the 瀑布流's row of subfolders.
+    /// The card with its name alone, no count under it: the's row of subfolders.
     pub(crate) fn render_folder_card_named(&mut self, e: &Entry, w: f32, card_h: f32, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.folder_card(e, w, card_h, false, window, cx)
     }
@@ -520,7 +520,7 @@ impl Workspace {
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .on_click(cx.listener(move |w, _, window, cx| { cx.stop_propagation(); w.new_child(&new_id, window, cx); })))
                 .child(self.card_more(e, format!("page-fmore-{id}"), cx).variant(crate::design::ButtonVariant::Outline).sized(crate::design::ButtonSize::Tool).rounded_full().opacity(reveal))));
-        // 批量管理: checked like a document card, its box where a card's is (12 into the folder's body).
+        //: checked like a document card, its box where a card's is (12 into the folder's body).
         let check = self.card_check(e).map(|c| div().absolute().left(px(12.)).top(px(TAB * h + 12. + lift)).child(c));
         div().id(SharedString::from(format!("page-folder-{id}"))).relative().w_full().min_w_0().h(px(h)).cursor_control()
             .on_hover(cx.listener(move |w, on: &bool, _, cx| {
@@ -531,7 +531,7 @@ impl Workspace {
             .on_mouse_down(MouseButton::Left, cx.listener({ let id = id.clone(); move |w, ev: &MouseDownEvent, _, cx| {
                 // A press sinks the front a little; the release springs it back (not a tap, which just opens it).
                 if !crate::design::touch() && let Some(f) = w.folder_page.folders.fx.get_mut(&id) { f.dip.v += 2.2; }
-                // Picked up like a document card (not in 批量管理, where a press checks it).
+                // Picked up like a document card (not in, where a press checks it).
                 if w.batch.is_none() { w.arm_card_drag(&id, ev.position, cx); }
                 cx.notify();
             }}))
@@ -557,7 +557,7 @@ impl Workspace {
 
     /// A card or list row picked up on a folder page. A document card is
     /// carried as a small page skeleton, a folder card or a row as its row's
-    /// face. Dropped on a folder's middle it goes inside; under 手动排序, put
+    /// face. Dropped on a folder's middle it goes inside; under, put
     /// anywhere else it takes the gap the others opened for it (Finder's icon
     /// view: the half of a card the pointer is on says before or after it).
     pub(crate) fn arm_card_drag(&mut self, id: &str, at: Point<Pixels>, _cx: &mut Context<Self>) {
@@ -770,7 +770,7 @@ impl Workspace {
         let target = d.over.clone().and_then(|f| self.folder_page.folders.bounds.borrow().get(&f).copied().map(|b| (f, b)));
         let source = d.slots.iter().position(|(k, _)| *k == d.id);
         if target.is_none() && source.is_some_and(|s| s != d.target) {
-            // 手动排序: into the gap. The others stay where they are drawn; the card
+            //: into the gap. The others stay where they are drawn; the card
             // comes down from where the carried one was let go.
             let (id, order) = (d.id.clone(), drag_order(d).into_iter().map(str::to_string).collect::<Vec<_>>());
             let before = order.iter().skip_while(|k| **k != id).nth(1).cloned();
@@ -941,9 +941,9 @@ pub(crate) struct FileDrop {
     paths: Vec<std::path::PathBuf>,
     md: usize,
     xml: usize,
-    /// CSV / TSV: each becomes a 数据库.
+    /// CSV / TSV: each becomes a.
     csv: usize,
-    /// 思源笔记 exports (`.sy.zip`).
+    ///exports (`.sy.zip`).
     sy: usize,
     dirs: usize,
     other: usize,
@@ -964,7 +964,7 @@ pub(crate) struct FileDrop {
     rise: [Fade; PAPERS],
     /// The pointer's place over the tray (−1…1 each way), which the papers lean toward.
     tilt: Spring<2>,
-    /// Let go: where the files went (None: the top of 我的文档).
+    /// Let go: where the files went (None: the top of.
     landed: Option<Option<String>>,
     leaving: bool,
     born: Instant,
@@ -1001,7 +1001,7 @@ impl FileDrop {
     /// The pointer went somewhere else that takes the drop (the sidebar).
     pub(crate) fn leave(&mut self) { if self.landed.is_none() { self.leaving = true; } }
 
-    /// "2 个 Markdown 文件 · 1 个文件夹".
+    /// "2Markdown1".
     fn summary(&self) -> String {
         let mut parts = vec![];
         if self.md > 0 { parts.push(crate::localized_count!(self.md, "{} 个 Markdown 文件", "{} Markdown file", "{} Markdown files", self.md)); }
@@ -1054,7 +1054,7 @@ impl Workspace {
     }
 
     /// Let go over the list: import into the folder under the pointer, the
-    /// folder page shown, or the top of 我的文档; nothing to import, a shake.
+    /// folder page shown, or the top of; nothing to import, a shake.
     pub(crate) fn file_dropped(&mut self, paths: &ExternalPaths, window: &mut Window, cx: &mut Context<Self>) {
         self.file_drop_paths(paths.paths().to_vec(), window, cx);
     }
@@ -1174,7 +1174,7 @@ impl Workspace {
         } else if d.landed.is_some() {
             (crate::localized_format!("已复制到「{}」", "Copied into “{}”", place), crate::settings::tr("原文件没有改动", "The originals are untouched").to_string())
         } else {
-            // 导入 copies: say so where the drop lands, and that the originals stay as they are.
+            //copies: say so where the drop lands, and that the originals stay as they are.
             let _ = over;
             (crate::localized_format!("松手即复制到「{}」", "Release to copy into “{}”", place), crate::localized_format!("{} · 原文件不变", "{} · originals untouched", summary))
         };
