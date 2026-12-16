@@ -567,6 +567,8 @@ pub struct Workspace {
     pub graph: crate::graph::GraphState,
     pub pdf_view: Option<crate::pdf_pane::PdfPaneState>,
     pub publish_dlg: Option<crate::publish::PublishDialog>,
+    pub ai_chat: Option<crate::ai::AiChatState>,
+    pub voice_rec: Option<crate::ai::VoiceRecState>,
     /// 用邮箱登录 under way (`cloud::ui::email`).
     pub email_login: Option<crate::cloud::ui::email::EmailLogin>,
     /// 用恢复码找回 or 设置恢复密码, while its dialog is open (`cloud::ui::e2ee`).
@@ -942,6 +944,8 @@ impl Workspace {
             graph: crate::graph::GraphState::new(window, cx),
             pdf_view: None,
             publish_dlg: None,
+            ai_chat: None,
+            voice_rec: None,
             email_login: None,
             e2ee_recover: None,
             history: None,
@@ -2566,6 +2570,18 @@ impl Workspace {
                             .on_click(cx.listener(|w, _, window, cx| w.open_graph(window, cx))),
                     ))
                     .when(!compact, |d| d.child(
+                        seg("doc-voice", "mic")
+                            .selected(self.voice_rec.is_some())
+                            .tip(if self.voice_rec.is_some() { crate::settings::tr("停止录音并生成笔记", "Stop recording & create note") } else { crate::settings::tr("语音记笔记", "Voice Note") }, None)
+                            .on_click(cx.listener(|w, _, window, cx| w.toggle_voice_recording(window, cx))),
+                    ))
+                    .when(!compact, |d| d.child(
+                        seg("doc-ask", "ask-agent")
+                            .selected(self.ai_chat.is_some())
+                            .tip(crate::settings::tr("向笔记提问", "Ask Your Notes"), None)
+                            .on_click(cx.listener(|w, _, window, cx| w.open_ai_chat(window, cx))),
+                    ))
+                    .when(!compact, |d| d.child(
                         seg("doc-split", "page-width")
                             .tip(crate::settings::tr("向右分屏", "Split Right"), None)
                             .on_click(cx.listener(|w, _, window, cx| w.split_pane(w.tabs.focus, crate::tabs::Zone::Right, None, window, cx))),
@@ -2805,6 +2821,7 @@ impl Workspace {
         let comments_page = self.render_comments_page(window, cx);
         let assets_page = self.render_assets_page(window, cx);
         let publish_dlg = self.render_publish_dialog(cx);
+        let ai_chat = self.render_ai_chat(cx);
         let email_login = self.render_email_login(window, cx);
         let e2ee_recover = self.render_e2ee_recover(window, cx);
         let history = self.render_history(window, cx);
@@ -2904,7 +2921,7 @@ impl Workspace {
             crate::loading::note_layer(load, cover, crate::loading::t(cx), counts, line)
                 .on_drop(cx.listener(|w, paths: &ExternalPaths, window, cx| w.file_drop_paths(paths.paths().to_vec(), window, cx)))
         });
-        let note = crate::regions::part(div().id("note"), &self.parts.page, &self.focus).relative().flex_1().min_w_0().h_full().pt(px(inset_top)).flex().bg(page).shadow(crate::design::shadow::plane()).child(main)
+        let note = crate::regions::part(div().id("note"), &self.parts.page, &self.focus).relative().flex_1().min_w_0().h_full().pt(px(inset_top)).flex().bg(page).shadow(crate::design::shadow::plane()).child(main).children(ai_chat)
             .when_some(swipe, |d, p| d.left(px(p * vw_now)))
             .when_some(slide, |d, x| d.left(px(x)))
             // A click on the page, the keys on the sidebar and nothing in the page taking them itself (its

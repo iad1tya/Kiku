@@ -62,6 +62,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSDocumentsFolderUsageDescription</key><string>Kiku stores your notes in the Kiku Notes folder inside Documents.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Kiku uses your microphone to record voice notes locally.</string>
   <key>CFBundleDocumentTypes</key><array><dict>
     <key>CFBundleTypeName</key><string>Markdown</string>
     <key>CFBundleTypeRole</key><string>Editor</string>

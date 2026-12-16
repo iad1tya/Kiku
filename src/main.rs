@@ -134,6 +134,7 @@ mod font_downloads;
 mod graph;
 mod inspector;
 mod pdf_pane;
+mod ai;
 mod publish;
 #[cfg(target_os = "ios")]
 mod url_session;
