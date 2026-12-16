@@ -2822,6 +2822,7 @@ impl Workspace {
         let assets_page = self.render_assets_page(window, cx);
         let publish_dlg = self.render_publish_dialog(cx);
         let ai_chat = self.render_ai_chat(cx);
+        let voice_pill = self.render_voice_pill(cx);
         let email_login = self.render_email_login(window, cx);
         let e2ee_recover = self.render_e2ee_recover(window, cx);
         let history = self.render_history(window, cx);
@@ -3160,6 +3161,7 @@ impl Workspace {
             .children(comments_page)
             .children(assets_page)
             .children(publish_dlg)
+            .children(voice_pill)
             .children(email_login)
             .children(e2ee_recover)
             .children(trash_menu)

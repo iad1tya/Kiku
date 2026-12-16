@@ -2827,6 +2827,15 @@ impl Editor {
         self.changed(window, cx);
     }
 
+    pub(crate) fn insert_markdown_at_cursor(&mut self, md: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.guard(window, cx) || md.trim().is_empty() {
+            return;
+        }
+        self.core.paste_markdown(md);
+        self.slash = None;
+        self.changed(window, cx);
+    }
+
     pub(super) fn on_undo(&mut self, _: &k::Undo, window: &mut Window, cx: &mut Context<Self>) {
         // a comment just deleted comes back first (comments are outside the page's history)
         if self.undo_comment_delete(window, cx) {

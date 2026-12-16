@@ -623,6 +623,75 @@ pub fn transcribe_wav(model_name: &str, wav_path: &Path) -> anyhow::Result<Strin
     Ok(text)
 }
 
+pub fn format_voice_notes(raw: &str, chat_model: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    if !chat_model.is_empty() && ollama_installed_models().is_some() {
+        let system = "You are a note-taking formatter. Convert dictated speech into clean, well-structured Markdown notes with a concise `## Heading` when appropriate, bullet points (`- `) for lists, types, or steps, and clean punctuation. Return ONLY the Markdown content with no commentary or code fences.";
+        if let Ok(formatted) = ollama_chat(chat_model, system, trimmed) {
+            let clean = formatted.trim();
+            if !clean.is_empty() {
+                return clean.to_string();
+            }
+        }
+    }
+    format_transcript_heuristic(trimmed)
+}
+
+fn format_transcript_heuristic(raw: &str) -> String {
+    let sentences: Vec<&str> = raw
+        .split_terminator(['.', '!', '?'])
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    if sentences.is_empty() {
+        return raw.to_string();
+    }
+    if sentences.len() == 1 && !sentences[0].contains(',') {
+        return format!("{}.", sentences[0]);
+    }
+
+    let mut out = String::new();
+    for (idx, sent) in sentences.iter().enumerate() {
+        let lower = sent.to_ascii_lowercase();
+        if let Some(pos) = ["types of ", "kinds of ", "examples of ", "steps for ", "features of "]
+            .iter()
+            .find_map(|kw| lower.find(kw).map(|i| (i, kw.len())))
+        {
+            let before = sent[..pos.0].trim();
+            if !before.is_empty() {
+                out.push_str(&format!("{before}.\n\n"));
+            }
+            let after = sent[pos.0..].trim();
+            // Split "Types of loop for loop ..., while loop ..."
+            let parts: Vec<&str> = after.split(',').map(str::trim).filter(|p| !p.is_empty()).collect();
+            if parts.len() >= 2 {
+                let first_words: Vec<&str> = parts[0].split_whitespace().collect();
+                if first_words.len() > 3 {
+                    let heading = first_words[..3].join(" ");
+                    let first_item = first_words[3..].join(" ");
+                    out.push_str(&format!("## {heading}\n\n- {first_item}\n"));
+                } else {
+                    out.push_str(&format!("## {}\n\n", parts[0]));
+                }
+                for item in &parts[1..] {
+                    out.push_str(&format!("- {item}\n"));
+                }
+                out.push('\n');
+                continue;
+            }
+        }
+        if idx == 0 && sentences.len() >= 2 {
+            out.push_str(&format!("{sent}.\n\n"));
+        } else {
+            out.push_str(&format!("- {sent}.\n"));
+        }
+    }
+    out.trim().to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -8,8 +8,9 @@ use crate::theme::Theme;
 use crate::ui::{ToastKind, icon};
 use fdl_core::ai::{
     CHAT_MODELS, DeviceSpecs, VOICE_MODELS, download_whisper_model, find_brew, find_ollama,
-    find_whisper_cli, install_whisper_brew, ollama_chat, ollama_installed_models, pull_ollama_model,
-    start_ollama, start_recording, stop_recording, transcribe_wav, whisper_model_path,
+    find_whisper_cli, format_voice_notes, install_whisper_brew, ollama_chat,
+    ollama_installed_models, pull_ollama_model, start_ollama, start_recording, stop_recording,
+    transcribe_wav, whisper_model_path,
 };
 use gpui::{prelude::FluentBuilder, *};
 use std::path::PathBuf;
@@ -71,6 +72,7 @@ pub struct AiChatState {
 pub struct VoiceRecState {
     pub wav_path: PathBuf,
     pub child: Arc<Mutex<Option<Child>>>,
+    pub started_at: std::time::Instant,
     pub transcribing: bool,
 }
 
@@ -925,52 +927,67 @@ impl Workspace {
     }
 
     pub(crate) fn toggle_voice_recording(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(rec) = self.voice_rec.take() {
+        if let Some(rec) = self.voice_rec.as_mut() {
+            if rec.transcribing {
+                return;
+            }
+            rec.transcribing = true;
             let wav = rec.wav_path.clone();
             let child = rec.child.lock().unwrap().take();
-            let model = active_voice_model(self);
-            self.show_toast_kind(ToastKind::Info, tr("正在本地转录语音…", "Transcribing voice locally…"), cx);
+            let voice_model = active_voice_model(self);
+            let chat_model = active_chat_model(self);
             let parent = self.creation_parent();
             let task = cx.background_executor().spawn(async move {
                 if let Some(c) = child {
                     stop_recording(c);
                 }
-                let text = transcribe_wav(&model, &wav)?;
+                let raw = transcribe_wav(&voice_model, &wav)?;
                 let _ = std::fs::remove_file(&wav);
-                Ok::<_, anyhow::Error>(text)
+                let formatted = format_voice_notes(&raw, &chat_model);
+                Ok::<_, anyhow::Error>(formatted)
             });
 
             let win_handle = window.window_handle();
             cx.spawn(async move |w, cx| {
                 let res = task.await;
                 let _ = cx.update_window(win_handle, |_, window, cx| {
-                    let _ = w.update(cx, |w, cx| match res {
-                        Ok(transcript) => {
-                            let doc = crate::model::Document {
-                                title: crate::model::RichText::plain(tr("语音笔记", "Voice Note")),
-                                blocks: transcript
-                                    .lines()
-                                    .map(|l| crate::model::Block::text(l.trim()))
-                                    .collect(),
-                                ..Default::default()
-                            };
-                            match w.store.create_markdown_in(&doc, "", parent.as_deref()) {
-                                Ok(id) => {
-                                    w.entries.set(w.store.list());
-                                    w.sort();
-                                    w.reveal_in_tree(&id);
-                                    w.open(&id, window, cx);
-                                    w.show_toast_kind(ToastKind::Success, tr("已生成语音笔记", "Created voice note"), cx);
+                    let _ = w.update(cx, |w, cx| {
+                        w.voice_rec = None;
+                        match res {
+                            Ok(formatted) => {
+                                if w.view == crate::app::View::Doc
+                                    && let Some(ed) = w.editor.clone()
+                                {
+                                    ed.update(cx, |e, cx| e.insert_markdown_at_cursor(&formatted, window, cx));
+                                    w.show_toast_kind(ToastKind::Success, tr("已插入语音笔记", "Inserted formatted voice note"), cx);
+                                } else {
+                                    let doc = crate::model::Document {
+                                        title: crate::model::RichText::plain(tr("语音笔记", "Voice Note")),
+                                        blocks: vec![crate::model::Block::text("")],
+                                        ..Default::default()
+                                    };
+                                    match w.store.create_markdown_in(&doc, "", parent.as_deref()) {
+                                        Ok(id) => {
+                                            w.entries.set(w.store.list());
+                                            w.sort();
+                                            w.reveal_in_tree(&id);
+                                            w.open(&id, window, cx);
+                                            if let Some(ed) = w.editor.clone() {
+                                                ed.update(cx, |e, cx| e.insert_markdown_at_cursor(&formatted, window, cx));
+                                            }
+                                            w.show_toast_kind(ToastKind::Success, tr("已生成语音笔记", "Created voice note"), cx);
+                                        }
+                                        Err(e) => {
+                                            w.show_toast_with(crate::design::Toast::new(ToastKind::Error, tr("保存失败", "Failed to save note")).description(e.to_string()), cx);
+                                        }
+                                    }
                                 }
-                                Err(e) => {
-                                    w.show_toast_with(crate::design::Toast::new(ToastKind::Error, tr("保存失败", "Failed to save note")).description(e.to_string()), cx);
-                                }
+                                cx.notify();
                             }
-                            cx.notify();
-                        }
-                        Err(e) => {
-                            w.show_toast_with(crate::design::Toast::new(ToastKind::Error, tr("转录失败", "Transcription failed")).description(e.to_string()), cx);
-                            cx.notify();
+                            Err(e) => {
+                                w.show_toast_with(crate::design::Toast::new(ToastKind::Error, tr("转录失败", "Transcription failed")).description(e.to_string()), cx);
+                                cx.notify();
+                            }
                         }
                     });
                 });
@@ -986,14 +1003,101 @@ impl Workspace {
                 self.voice_rec = Some(VoiceRecState {
                     wav_path: wav,
                     child: Arc::new(Mutex::new(Some(child))),
+                    started_at: std::time::Instant::now(),
                     transcribing: false,
                 });
-                self.show_toast_kind(ToastKind::Info, tr("正在录音… 再次点击麦克风结束", "Recording… Click mic again to create note"), cx);
                 cx.notify();
             }
             Err(e) => {
                 self.show_toast_with(crate::design::Toast::new(ToastKind::Error, tr("无法录音", "Could not start recording")).description(e.to_string()), cx);
             }
         }
+    }
+
+    pub(crate) fn render_voice_pill(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let rec = self.voice_rec.as_ref()?;
+        let elapsed = rec.started_at.elapsed().as_secs_f32();
+        let secs = elapsed as u64;
+        let timer = format!("{}:{:02}", secs / 60, secs % 60);
+        let pulse = 0.55 + 0.45 * (elapsed * 4.2).sin();
+        let transcribing = rec.transcribing;
+
+        Some(
+            div()
+                .id("voice-rec-overlay")
+                .absolute()
+                .bottom(px(22.))
+                .left_0()
+                .right_0()
+                .flex()
+                .justify_center()
+                .child(
+                    div()
+                        .id("voice-rec-pill")
+                        .occlude()
+                        .px(px(14.))
+                        .py(px(8.))
+                        .rounded_full()
+                        .bg(color::popover())
+                        .border_1()
+                        .border_color(color::border())
+                        .shadow_lg()
+                        .flex()
+                        .items_center()
+                        .gap(px(12.))
+                        .when(!transcribing, |d| {
+                            d.child(
+                                canvas(
+                                    |_, _, _| {},
+                                    |_, _, window, _| {
+                                        window.request_animation_frame();
+                                    },
+                                )
+                                .absolute()
+                                .size_0(),
+                            )
+                            .child(
+                                div()
+                                    .size(px(8.))
+                                    .rounded_full()
+                                    .bg(rgba(0xef4444ff).opacity(pulse)),
+                            )
+                            .child(
+                                div()
+                                    .h(px(18.))
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(3.))
+                                    .children((0..7).map(|i| {
+                                        let h = 5.0 + 11.0 * ((elapsed * 7.5 + i as f32 * 0.9).sin() * 0.5 + 0.5);
+                                        div().w(px(2.5)).h(px(h)).rounded_full().bg(color::primary())
+                                    })),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(12.5))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(color::foreground())
+                                    .child(format!("{} · {timer}", tr("正在聆听", "Listening"))),
+                            )
+                            .child(
+                                Button::primary("voice-pill-stop")
+                                    .sized(ButtonSize::Xs)
+                                    .label(tr("完成", "Stop"))
+                                    .on_click(cx.listener(|w, _, window, cx| w.toggle_voice_recording(window, cx))),
+                            )
+                        })
+                        .when(transcribing, |d| {
+                            d.child(Spinner::new(13.).id("voice-pill-spin")).child(
+                                div()
+                                    .text_size(px(12.5))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(color::foreground())
+                                    .child(tr("正在转录并排版…", "Transcribing & formatting…")),
+                            )
+                        }),
+                )
+                .into_any_element(),
+        )
     }
 }
