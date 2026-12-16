@@ -140,15 +140,52 @@ pub fn home_alerts(e: &E2ee, locked: usize, on: &OnAct) -> Vec<AnyElement> {
     alerts(&e, on)
 }
 
+static E2EE_BANNER_DISMISSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 impl Workspace {
     /// [`home_alerts`] laid out for a page (`pad`: its sides), or None when nothing needs the person.
     pub(crate) fn e2ee_banner(&self, pad: f32, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if E2EE_BANNER_DISMISSED.load(std::sync::atomic::Ordering::Relaxed) {
+            return None;
+        }
         let s = Cloud::status(cx);
         if !s.e2ee.on || !matches!(s.account, AccountState::SignedIn { .. }) { return None }
         let locked = s.elsewhere.iter().filter(|l| crate::cloud::locked(l)).count() + s.folders.iter().filter(|f| matches!(f.state, SyncState::Attention(Reason::Locked))).count();
         let e = s.e2ee.clone();
         let items = home_alerts(&e, locked, &self.cloud_on(cx));
-        (!items.is_empty()).then(|| div().id("home-e2ee").w_full().flex_none().px(px(pad)).pt(px(8.)).pb(px(4.)).flex().flex_col().gap(px(8.)).children(items).into_any_element())
+        (!items.is_empty()).then(|| {
+            div()
+                .id("home-e2ee")
+                .w_full()
+                .flex_none()
+                .px(px(pad))
+                .pt(px(8.))
+                .pb(px(4.))
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .children(items.into_iter().enumerate().map(|(i, item)| {
+                    div()
+                        .relative()
+                        .child(item)
+                        .when(i == 0, |d| {
+                            d.child(
+                                Button::ghost("home-e2ee-dismiss")
+                                    .sized(ButtonSize::Xs)
+                                    .icon("x")
+                                    .absolute()
+                                    .top(px(8.))
+                                    .right(px(8.))
+                                    .on_click(cx.listener(|_, _, _, cx| {
+                                        E2EE_BANNER_DISMISSED.store(true, std::sync::atomic::Ordering::Relaxed);
+                                        cx.notify();
+                                    })),
+                            )
+                        })
+                        .into_any_element()
+                }))
+                .into_any_element()
+        })
     }
 }
 

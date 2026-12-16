@@ -62,6 +62,46 @@ fn save_token(token: &str) {
     }
 }
 
+fn find_npx() -> Option<(PathBuf, String)> {
+    let bin_name = if cfg!(windows) { "npx.cmd" } else { "npx" };
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    if let Some(path_os) = std::env::var_os("PATH") {
+        dirs.extend(std::env::split_paths(&path_os));
+    }
+    #[cfg(not(windows))]
+    {
+        for p in ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"] {
+            dirs.push(PathBuf::from(p));
+        }
+        if let Some(home) = dirs::home_dir() {
+            dirs.push(home.join(".volta/bin"));
+            dirs.push(home.join(".local/bin"));
+            dirs.push(home.join(".fnm/aliases/default/bin"));
+            let nvm = home.join(".nvm/versions/node");
+            if let Ok(entries) = std::fs::read_dir(&nvm) {
+                let mut vers: Vec<PathBuf> = entries.flatten().map(|e| e.path().join("bin")).collect();
+                vers.sort();
+                vers.reverse();
+                dirs.extend(vers);
+            }
+        }
+    }
+    for d in &dirs {
+        let cand = d.join(bin_name);
+        if cand.is_file() {
+            let mut merged: Vec<PathBuf> = vec![d.clone()];
+            for p in &dirs {
+                if p != d && !merged.contains(p) {
+                    merged.push(p.clone());
+                }
+            }
+            let joined = std::env::join_paths(merged).ok()?.to_string_lossy().into_owned();
+            return Some((cand, joined));
+        }
+    }
+    None
+}
+
 fn strip_ansi(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars().peekable();
@@ -198,8 +238,15 @@ impl Workspace {
             if !deploy_cf {
                 return Ok((stats, None));
             }
-            let mut cmd = std::process::Command::new("npx");
+            let Some((npx_bin, path_env)) = find_npx() else {
+                return Err(anyhow::anyhow!("{}", tr(
+                    "未找到 Node.js / npx，请先安装 Node.js（例如 brew install node）后再发布到 Cloudflare。",
+                    "Node.js / npx was not found. Install Node.js (e.g. brew install node) to publish to Cloudflare.",
+                )));
+            };
+            let mut cmd = std::process::Command::new(&npx_bin);
             cmd.args(["--yes", "wrangler", "deploy"])
+                .env("PATH", &path_env)
                 .env("WRANGLER_HIDE_BANNER", "true")
                 .env("NO_COLOR", "1")
                 .current_dir(&out_dir);
