@@ -41,8 +41,8 @@ chmod +x "$OUTPUT"
 test -x "$stage/squashfs-root/AppRun"
 test -x "$stage/squashfs-root/usr/bin/kiku-cli"
 ln -s "$OUTPUT" "$stage/kiku-cli"
-QUIET_NO_TELEMETRY=1 "$stage/kiku-cli" version | grep -q '^quiet '
-QUIET_NO_TELEMETRY=1 "$OUTPUT" --cli version | grep -q '^quiet '
+QUIET_NO_TELEMETRY=1 "$stage/kiku-cli" version | grep -q '^kiku-cli '
+QUIET_NO_TELEMETRY=1 "$OUTPUT" --cli version | grep -q '^kiku-cli '
 payload="$stage/squashfs-root/usr/bin/kiku"
 LD_LIBRARY_PATH="$stage/squashfs-root/usr/lib" ldd "$payload" > "$OUTPUT.libraries.txt"
 if grep -q 'not found' "$OUTPUT.libraries.txt"; then cat "$OUTPUT.libraries.txt" >&2; exit 1; fi
