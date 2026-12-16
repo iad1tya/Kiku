@@ -50,4 +50,6 @@ dependencies {
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.0")
+    // In-app QR code scanner for pairing with Kiku Desktop.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 }

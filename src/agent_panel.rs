@@ -196,7 +196,7 @@ pub fn context_block(doc: Option<&Doc>) -> Block { context_in(crate::settings::l
 #[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
 fn context_in(l: Lang, doc: Option<&Doc>) -> Block {
     match doc {
-        None => Block { title: Some("Quiet".into()), text: say!(l, "Quiet：没有打开文档", "Quiet: no document open") },
+        None => Block { title: Some("Kiku".into()), text: say!(l, "Kiku: no document open", "Kiku: no document open") },
         Some(doc) => Block { title: Some(say!(l, "Quiet：{}", "Quiet: {}", doc.title)), text: say!(l, "正在 Quiet 里看《{}》\n文档（quiet CLI 路径）：{}", "Open in Quiet: “{}”\nDocument (quiet CLI path): {}", doc.title, doc.path) },
     }
 }

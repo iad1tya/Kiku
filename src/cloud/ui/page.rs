@@ -428,7 +428,7 @@ pub fn folder_row(f: &FolderSync, signed_in: bool, on: &OnAct, place: Option<Str
 fn web() -> bool { crate::cloud::web_client() }
 
 /// iOS: the folders are this phone's or tablet's, arather than a.
-pub(crate) fn phone_like() -> bool { crate::cloud::sync_first() }
+pub(crate) fn phone_like() -> bool { cfg!(mobile) }
 
 /// The folders: this computer's (with, then, folded into a row each, the cloud's others and the
 /// ones removed from the cloud lately.

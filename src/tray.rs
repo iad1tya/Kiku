@@ -160,7 +160,7 @@ mod imp {
             let class = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: instance(), lpszClassName: w!("QuietTray"), ..Default::default() };
             RegisterClassW(&class);
             TASKBAR_CREATED.set(RegisterWindowMessageW(w!("TaskbarCreated")));
-            let hwnd = match CreateWindowExW(WS_EX_TOOLWINDOW, w!("QuietTray"), w!("Quiet"), WINDOW_STYLE(0), 0, 0, 0, 0, None, None, Some(instance()), None) {
+            let hwnd = match CreateWindowExW(WS_EX_TOOLWINDOW, w!("KikuTray"), w!("Kiku"), WINDOW_STYLE(0), 0, 0, 0, 0, None, None, Some(instance()), None) {
                 Ok(h) => h,
                 Err(e) => { crate::logging::write(&format!("tray: window: {e}")); return false }
             };
@@ -177,7 +177,7 @@ mod imp {
         d.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
         d.uCallbackMessage = WM_TRAY;
         d.hIcon = icon(LIM_SMALL);
-        fill(&mut d.szTip, "Quiet");
+        fill(&mut d.szTip, "Kiku");
         unsafe {
             if !Shell_NotifyIconW(NIM_ADD, &d).as_bool() { crate::logging::write(&format!("tray: NIM_ADD: {}", windows::core::Error::from_win32())); return false }
             d.Anonymous.uVersion = NOTIFYICON_VERSION_4;
@@ -266,10 +266,10 @@ mod imp {
     }
 
     impl ksni::Tray for Tray {
-        fn id(&self) -> String { "quiet-md".into() }
-        fn title(&self) -> String { "Quiet".into() }
+        fn id(&self) -> String { "kiku".into() }
+        fn title(&self) -> String { "Kiku".into() }
         fn icon_pixmap(&self) -> Vec<ksni::Icon> { icons() }
-        fn tool_tip(&self) -> ksni::ToolTip { ksni::ToolTip { title: "Quiet".into(), ..Default::default() } }
+        fn tool_tip(&self) -> ksni::ToolTip { ksni::ToolTip { title: "Kiku".into(), ..Default::default() } }
         fn activate(&mut self, _x: i32, _y: i32) { send(Cmd::Open) }
         fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
             let mut v = vec![];

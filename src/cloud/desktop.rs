@@ -602,7 +602,7 @@ pub fn separate(key: &str, cx: &mut App) {
         let _ = local::turn_off(&home, &key);
         let mut api = home.api(http, local::platform());
         api.token = Some(token);
-        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Quiet".into());
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Kiku".into());
         let r = local::turn_on(&home, &api, &key, &path, &name, Some(""));
         let _ = tx.send(Event::Linked(key, r));
     });

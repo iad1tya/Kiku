@@ -704,7 +704,7 @@ pub fn link(home: Home, http: Arc<dyn Http + Send + Sync>, token: String, key: S
     background("cloud-link", move || {
         let mut api = home.api(http, local::platform());
         api.token = Some(token);
-        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Quiet".into());
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Kiku".into());
         let r = local::turn_on(&home, &api, &key, &path, &name, join.as_deref());
         let _ = tx.send(Event::Linked(key, r));
     });

@@ -133,9 +133,13 @@ pub fn setup(s: &CloudStatus, on: &OnAct, inputs: Option<Inputs>) -> Div {
     let body = div().w_full().flex().flex_col().gap(px(g.section_gap)).children(offered).children(failure);
     let body = body.children(known_group(s, on));
     if !deploys {
-        let intro = Card::new("sync-own-intro").w_full().items_center().px(px(32.)).py(px(24.)).gap(px(8.))
-            .child(title(tr("用你自己的服务器同步", "Sync through a server of your own")))
-            .child(muted(tr("服务器在你自己的 Cloudflare 账号里，文件只经过你的账号。", "The server is in your own Cloudflare account, and your files only pass through it.")).max_w(px(440.)).text_center());
+        let intro = Card::new("sync-own-intro").w_full().items_center().px(px(32.)).py(px(24.)).gap(px(10.))
+            .child(div().size(px(44.)).rounded_full().bg(color::muted()).flex().items_center().justify_center().child(icon("cloud", 20., color::foreground())))
+            .child(title(tr("用你自己的服务器同步", "Sync with Kiku Desktop")))
+            .child(muted(tr("用相机扫描电脑上 设置 › 同步 里的二维码，即可配对并同步所有文件夹。", "Scan the QR code in Settings › Sync on your desktop to pair and sync all your folders and storage.")).max_w(px(440.)).text_center())
+            .when(cfg!(mobile), |c| c.child(div().pt(px(4.)).child(
+                Button::primary("sync-own-scan-qr").icon("cloud").label(tr("扫码连接电脑", "Scan Desktop QR Code")).on_click(send(on, Act::ScanPair))
+            )));
         return body.child(intro).child(connect_group);
     }
     match s.setup {

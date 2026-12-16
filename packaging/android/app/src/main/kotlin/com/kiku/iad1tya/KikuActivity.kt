@@ -120,6 +120,34 @@ class KikuActivity : GpuiActivity() {
     }
 
     fun cancelGoogleSignIn() { runOnUiThread { signIn?.cancel(); signIn = null } }
+
+    fun scanQr(downloading: String, failed: String) {
+        runOnUiThread {
+            runCatching {
+                val opts = com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
+                    .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE)
+                    .enableAutoZoom()
+                    .build()
+                val scanner = com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(this, opts)
+                scanner.startScan()
+                    .addOnSuccessListener { barcode ->
+                        val raw = barcode.rawValue?.trim() ?: return@addOnSuccessListener
+                        val uri = if (raw.startsWith("quietmd://") || raw.startsWith("kiku://")) {
+                            android.net.Uri.parse(raw)
+                        } else {
+                            android.net.Uri.parse("quietmd://open?view=sync&connect=${android.net.Uri.encode(raw)}")
+                        }
+                        onNewIntent(Intent(Intent.ACTION_VIEW, uri))
+                    }
+                    .addOnFailureListener { e ->
+                        val msg = if (e.message?.contains("Waiting for", ignoreCase = true) == true) downloading else failed
+                        android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
+                    }
+            }.onFailure {
+                android.widget.Toast.makeText(this, failed, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 }
 
 private const val TEST_IME = "com.kiku.iad1tya.TEST_IME"

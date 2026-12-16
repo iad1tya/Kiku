@@ -242,7 +242,7 @@ pub fn has_play_services() -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_s1dashu_quietmd_QuietNative_google(mut env: JNIEnv, _: JClass, token: JString, error: JString) {
+pub extern "system" fn Java_com_kiku_iad1tya_KikuNative_google(mut env: JNIEnv, _: JClass, token: JString, error: JString) {
     let text = |env: &mut JNIEnv, s: &JString| if s.is_null() { None } else { env.get_string(s).ok().map(String::from) };
     let r = match (text(&mut env, &token), text(&mut env, &error)) {
         (Some(t), _) if !t.is_empty() => Ok(t),
@@ -255,6 +255,6 @@ pub extern "system" fn Java_com_s1dashu_quietmd_QuietNative_google(mut env: JNIE
 static ONLINE: AtomicBool = AtomicBool::new(false);
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_s1dashu_quietmd_QuietNative_online(_: JNIEnv, _: JClass) { ONLINE.store(true, Ordering::Relaxed) }
+pub extern "system" fn Java_com_kiku_iad1tya_KikuNative_online(_: JNIEnv, _: JClass) { ONLINE.store(true, Ordering::Relaxed) }
 
 pub fn take_online() -> bool { ONLINE.swap(false, Ordering::Relaxed) }

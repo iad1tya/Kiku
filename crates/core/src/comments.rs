@@ -94,7 +94,7 @@ pub fn reactions_of(r: &Reply) -> Vec<(String, Vec<String>)> {
 pub fn valid_reaction(e: &str) -> bool { !e.is_empty() && e.len() <= 16 && !e.contains(|c: char| c.is_ascii() || c.is_whitespace()) }
 
 pub fn system_author() -> String {
-    ["USER", "USERNAME", "LOGNAME"].iter().filter_map(|k| std::env::var(k).ok()).find(|v| !v.trim().is_empty()).unwrap_or_else(|| "我".to_string())
+    ["USER", "USERNAME", "LOGNAME"].iter().filter_map(|k| std::env::var(k).ok()).find(|v| !v.trim().is_empty()).unwrap_or_else(|| "Aditya".to_string())
 }
 
 /// A fresh id: `prefix` and 12 base-36 digits from a random UUID.

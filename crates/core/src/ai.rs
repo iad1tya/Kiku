@@ -677,7 +677,7 @@ pub fn start_recording(wav_path: &Path) -> anyhow::Result<Child> {
     } else if let Some(ffmpeg) = find_bin(&["ffmpeg"], &["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]) {
         #[cfg(target_os = "macos")]
         let args = ["-y", "-f", "avfoundation", "-i", ":0", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le"];
-        #[cfg(target_os = "linux")]
+        #[cfg(not(any(target_os = "macos", windows)))]
         let args = ["-y", "-f", "pulse", "-i", "default", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le"];
         #[cfg(windows)]
         let args = ["-y", "-f", "dshow", "-i", "audio=Microphone", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le"];

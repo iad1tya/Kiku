@@ -21,12 +21,7 @@ pub enum Provider { Apple, Google, Email }
 
 /// The providers offered, in order: Sign in with Apple first (App Review 4.8 asks for it beside
 /// any other account sign-in; its sheet in `ios_apple`, its token to the service's `/v1/auth/apple`).
-#[cfg(not(target_os = "android"))]
-pub const PROVIDERS: &[Provider] = &[Provider::Apple, Provider::Google, Provider::Email];
-/// Android: Google first (the system's account sheet); Apple after it, through the browser, for an
-/// account made on an iPhone.
-#[cfg(target_os = "android")]
-pub const PROVIDERS: &[Provider] = &[Provider::Google, Provider::Apple, Provider::Email];
+pub const PROVIDERS: &[Provider] = &[];
 
 impl Provider {
     fn label(self) -> &'static str {
@@ -70,10 +65,8 @@ pub(crate) fn shimmer(k: f32) -> f32 {
 impl Workspace {
     /// Whether the sign-in page covers the app: on iOS, signed out or signing in, once the runtime
     /// has read the keychain (until then the window shows only its background, not a flash of it).
-    pub(crate) fn sign_in_gate(&self, cx: &App) -> Option<bool> {
-        if !super::super::sync_first() { return None }
-        if !Cloud::ready(cx) { return Some(false) }
-        matches!(Cloud::status(cx).account, AccountState::SignedOut | AccountState::SigningIn).then_some(true)
+    pub(crate) fn sign_in_gate(&self, _cx: &App) -> Option<bool> {
+        None
     }
 
     /// The whole window, signed out: the mark and name, one sentence, then the providers' buttons
@@ -116,7 +109,7 @@ impl Workspace {
         page.pt(px(top)).pb(px(bottom.max(16.).max(keyboard) + 8.)).px(px(24.)).flex().flex_col().items_center()
             .child(div().flex_1().min_h(px(24.)))
             .when(!folded, |d| d.child(img(crate::settings::about_icon()).size(px(88.)).flex_none()))
-            .child(div().when(!folded, |d| d.pt(px(20.))).text_size(px(34.)).line_height(px(41.)).font_weight(FontWeight::BOLD).text_color(color::foreground()).child("Quiet"))
+            .child(div().when(!folded, |d| d.pt(px(20.))).text_size(px(34.)).line_height(px(41.)).font_weight(FontWeight::BOLD).text_color(color::foreground()).child("Kiku"))
             .when(!folded, |d| d.child(div().pt(px(8.)).max_w(px(col)).text_center().text_size(px(text(17.))).line_height(px(text(24.))).text_color(color::muted_foreground())
                 .child(tr("登录后，你在电脑上同步的文件夹都在这里，改动随写随存，回到电脑上接着写。", "Sign in and the folders you sync on your computer are here. What you write saves as you go and is waiting back on your computer."))))
             .child(if phone { div().flex_1().min_h(px(if folded { 16. } else { 32. })) } else { div().h(px(40.)).flex_none() })
@@ -285,10 +278,10 @@ pub fn scan_pair() -> Result<(), &'static str> {
     #[cfg(target_os = "ios")]
     return match crate::ios_scan::scan() {
         crate::ios_scan::Scan::Started => Ok(()),
-        crate::ios_scan::Scan::Denied => Err(tr("Quiet 没有使用相机的权限，可以在系统设置里打开。", "Quiet isn’t allowed to use the camera. You can turn it on in Settings.")),
+        crate::ios_scan::Scan::Denied => Err(tr("Kiku 没有使用相机的权限，可以在系统设置里打开。", "Kiku isn’t allowed to use the camera. You can turn it on in Settings.")),
         crate::ios_scan::Scan::Unavailable => Err(tr("这台设备上没有可用的相机。", "There’s no camera available on this device.")),
     };
     #[cfg(target_os = "android")]
     return if crate::android::has_play_services() && crate::android::scan_qr() { Ok(()) }
-        else { Err(tr("这台设备不能在 Quiet 里扫码，可以用系统相机扫另一台设备上的二维码。", "This device can’t scan in Quiet. Scan the code on your other device with the system camera instead.")) };
+        else { Err(tr("这台设备不能在 Kiku 里扫码，可以用系统相机扫另一台设备上的二维码。", "This device can’t scan in Kiku. Scan the code on your other device with the system camera instead.")) };
 }

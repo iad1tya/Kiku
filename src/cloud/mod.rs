@@ -122,7 +122,7 @@ pub fn init(cx: &mut App) {
 
 /// Nothing works without sync here (iOS, as the web client): the app opens on signing in, then on
 /// the account's folders (`ui::mobile`), and holds only folders from the cloud.
-pub fn sync_first() -> bool { cfg!(mobile) }
+pub fn sync_first() -> bool { false }
 
 /// The phone apps are offered (12-14, the user: 「:
 /// off, the desktop and the web send no one to a phone — no QR codes to scan, no 「;
@@ -662,7 +662,7 @@ pub fn locked(l: &fdl_core::remote::cloud::api::Library) -> bool { l.encrypted()
 pub(crate) fn default_place(name: &str, cx: &App) -> PathBuf {
     let docs = dirs::document_dir().or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Documents"))).unwrap_or_default();
     let clean: String = name.chars().map(|c| if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') { '_' } else { c }).collect();
-    let clean = if clean.trim().is_empty() { "Quiet".to_string() } else { clean.trim().to_string() };
+    let clean = if clean.trim().is_empty() { "Kiku".to_string() } else { clean.trim().to_string() };
     let first = docs.join(&clean);
     let synced = |p: &std::path::Path| {
         let store = cx.global::<crate::shared_store::SharedStore>();

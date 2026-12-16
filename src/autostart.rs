@@ -88,7 +88,7 @@ mod imp {
 #[cfg(windows)]
 mod imp {
     const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-    const NAME: &str = "Quiet";
+    const NAME: &str = "Kiku";
 
     fn command() -> Option<String> { Some(format!("\"{}\" {}", std::env::current_exe().ok()?.display(), super::BACKGROUND)) }
 

@@ -3396,12 +3396,11 @@ __name(claimOpen, "claimOpen");
 var appLink = /* @__PURE__ */ __name((link2) => `quietmd://open?view=sync&connect=${encodeURIComponent(link2)}`, "appLink");
 function linkPage(req, base, key, fresh) {
   const link2 = `${base}/pair#${key}`;
-  return page(req, tr(req, "\u8FDE\u63A5\u5230 Quiet", "Connect Quiet"), `<h1>${fresh ? tr(req, "\u670D\u52A1\u5668\u8BBE\u7F6E\u597D\u4E86", "Your server is ready") : tr(req, "\u8FDE\u63A5\u94FE\u63A5", "Connection link")}</h1>
-<p>${tr(req, "\u5728\u88C5\u4E86 Quiet \u7684\u7535\u8111\u4E0A\u70B9\u4E0B\u9762\u7684\u6309\u94AE\uFF0CQuiet \u4F1A\u95EE\u300C\u8FDE\u63A5\u5230\u8FD9\u53F0\u670D\u52A1\u5668\uFF1F\u300D\uFF0C\u70B9\u300C\u8FDE\u63A5\u300D\u3002", "On a computer with Quiet, click the button; Quiet asks whether to connect to this server: choose Connect.")}</p>
-<p><a class="btn" href="${esc(appLink(link2))}">${tr(req, "\u5728 Quiet \u4E2D\u6253\u5F00", "Open in Quiet")}</a></p>
-<p class="muted">${tr(req, "\u6309\u94AE\u6CA1\u53CD\u5E94\uFF0C\u5C31\u590D\u5236\u4E0B\u9762\u8FD9\u884C\uFF0C\u7C98\u8D34\u5230 Quiet \u7684\u300C\u8BBE\u7F6E \u203A \u540C\u6B65 \u203A \u81EA\u5DF1\u7684\u670D\u52A1\u5668 \u203A \u8FDE\u63A5\u5DF2\u6709\u7684\u670D\u52A1\u5668\u300D\uFF1A", "If nothing happens, copy this line and paste it in Quiet: Settings \u203A Sync \u203A Your own server \u203A Connect to a server you have.")}</p>
-<code class="link">${esc(link2)}</code>
-<p class="muted">${tr(req, '\u8FD9\u4E2A\u94FE\u63A5\u5C31\u662F\u670D\u52A1\u5668\u7684\u94A5\u5319\uFF0C\u53EA\u7528\u5728\u4F60\u81EA\u5DF1\u7684\u8BBE\u5907\u4E0A\u3002\u5173\u6389\u8FD9\u9875\u540E\u5B83\u4E0D\u4F1A\u518D\u663E\u793A\uFF1A\u624B\u673A\u548C\u522B\u7684\u7535\u8111\uFF0C\u5728\u5DF2\u7ECF\u8FDE\u4E0A\u7684\u7535\u8111\u4E0A\u70B9\u300C\u6DFB\u52A0\u8BBE\u5907\u300D\u626B\u7801\u5C31\u884C\u3002\u8FD8\u6CA1\u88C5 Quiet\uFF1F\u5230 <a href="https://quiet.md">quiet.md</a> \u4E0B\u8F7D\u3002', `This link is the server's key: use it only on your own devices. It isn't shown again once you close this page; to add a phone or another computer, choose Add Device on one that's connected and scan its code. No Quiet yet? Get it at <a href="https://quiet.md">quiet.md</a>.`)}</p>`);
+  return page(req, "Connect Kiku", `<h1>${fresh ? "Your server is ready" : "Pairing with your desktop"}</h1>
+<p class="muted">Tap below to pair and open Kiku.</p>
+<p><a class="btn" href="${esc(appLink(link2))}">Open Kiku</a></p>
+<p class="muted">Or copy this link into Kiku: Settings \u203A Sync:</p>
+<code class="link">${esc(link2)}</code>`);
 }
 __name(linkPage, "linkPage");
 async function home(env, base, req) {
@@ -3450,10 +3449,9 @@ async function linkFor(env, base, req) {
 __name(linkFor, "linkFor");
 function pairPage(req) {
   const script = `var h=location.hash;if(/^#q[kp]_[a-z2-7]+$/.test(h)){var a=document.getElementById("open");a.href="quietmd://open?view=sync&connect="+encodeURIComponent(location.origin+"/pair"+h);a.parentNode.hidden=false;document.getElementById("copy").hidden=true}`;
-  return page(req, tr(req, "\u8FDE\u63A5\u5230 Quiet", "Connect to Quiet"), `<h1>${tr(req, "\u5728 Quiet \u4E2D\u6253\u5F00\u8FD9\u4E2A\u94FE\u63A5", "Open this link in Quiet")}</h1>
-<p hidden><a class="btn" id="open" href="#">${tr(req, "\u5728 Quiet \u4E2D\u6253\u5F00", "Open in Quiet")}</a></p>
-<p class="muted">${tr(req, 'Quiet \u4F1A\u95EE\u300C\u8FDE\u63A5\u5230\u8FD9\u53F0\u670D\u52A1\u5668\uFF1F\u300D\uFF0C\u70B9\u300C\u8FDE\u63A5\u300D\u3002\u8FD8\u6CA1\u88C5 Quiet\uFF1F\u5230 <a href="https://quiet.md">quiet.md</a> \u4E0B\u8F7D\u3002', 'Quiet asks whether to connect to this server: choose Connect. No Quiet yet? Get it at <a href="https://quiet.md">quiet.md</a>.')}</p>
-<p id="copy">${tr(req, "\u8FD9\u662F\u628A\u8BBE\u5907\u8FDE\u63A5\u5230 Quiet \u540C\u6B65\u670D\u52A1\u5668\u7684\u94FE\u63A5\u3002\u590D\u5236\u8FD9\u4E00\u9875\u7684\u5B8C\u6574\u5730\u5740\uFF08\u8FDE\u540C # \u540E\u9762\u7684\u90E8\u5206\uFF09\uFF0C\u7C98\u8D34\u5230 Quiet \u7684\u300C\u8BBE\u7F6E \u203A \u540C\u6B65 \u203A \u81EA\u5DF1\u7684\u670D\u52A1\u5668 \u203A \u8FDE\u63A5\u5DF2\u6709\u7684\u670D\u52A1\u5668\u300D\u3002", "This is a link to connect a device to a Quiet sync server. Copy this page's address (all of it, with the part after #) and paste it in Quiet: Settings \u203A Sync \u203A Your own server \u203A Connect to a server you have.")}</p>`, 200, script);
+  return page(req, "Connect to Kiku", `<h1>Pairing with your desktop</h1>
+<p hidden><a class="btn" id="open" href="#">Open Kiku</a></p>
+<p id="copy" class="muted">Copy this page's full address (including the # part) and paste it in Kiku: Settings \u203A Sync.</p>`, 200, script);
 }
 __name(pairPage, "pairPage");
 

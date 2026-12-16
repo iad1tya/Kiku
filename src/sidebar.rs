@@ -92,7 +92,14 @@ impl Workspace {
     fn account_row(&self, cx: &mut Context<Self>) -> Stateful<Div> {
         use fdl_core::remote::cloud::status::AccountState;
         let who = match &crate::cloud::Cloud::status(cx).account {
-            AccountState::SignedIn { email, name, picture } => Some((name.clone(), email.clone(), picture.clone())),
+            AccountState::SignedIn { email, name, picture } => {
+                let display_name = if name.trim().is_empty() || name == "Quiet" {
+                    crate::settings::tr("已连接", "Connected").to_string()
+                } else {
+                    name.clone()
+                };
+                Some((display_name, email.clone(), picture.clone()))
+            }
             _ => None,
         };
         let open = self.account_menu.is_some();
@@ -113,11 +120,15 @@ impl Workspace {
             // One action, as ChatGPT's or Linear's signed-out sidebars: the whole row is, the
             // person in the avatar's place, so nothing moves when it turns into the account.
             None => row.h(px(ACCOUNT_H)).gap(px(ACCOUNT_GAP)).line_height(px(18.))
-                .child(div().size(px(ACCOUNT_AVATAR)).flex_none().flex().items_center().justify_center().child(icon("ft-person", ROW_ICON, Theme::icon())))
-                .child(div().flex_1().min_w_0().truncate().font_weight(FontWeight::MEDIUM).child(crate::settings::tr("登录", "Sign in")))
-                // In a browser, the ways to sign in› rather than Google at once: where
-                // accounts.google.com doesn't load (mainland China),is right there.
-                .on_click(cx.listener(|w, _, _, cx| if crate::cloud::web_client() { w.open_settings(crate::settings::Page::Sync, cx); cx.notify() } else { crate::cloud::Cloud::sign_in(cx) })),
+                .child(div().size(px(ACCOUNT_AVATAR)).flex_none().flex().items_center().justify_center().child(icon("cloud", ROW_ICON, Theme::icon())))
+                .child(div().flex_1().min_w_0().truncate().font_weight(FontWeight::MEDIUM).child(crate::settings::tr("同步", "Sync")))
+                .on_click(cx.listener(|w, _, _, cx| {
+                    w.open_settings(crate::settings::Page::Sync, cx);
+                    if cfg!(mobile) {
+                        crate::cloud::scan_pair(cx);
+                    }
+                    cx.notify();
+                })),
         }
     }
 
@@ -128,17 +139,21 @@ impl Workspace {
         use fdl_core::remote::cloud::status::AccountState;
         let b = self.account_menu?;
         let AccountState::SignedIn { email, name, picture } = crate::cloud::Cloud::status(cx).account.clone() else { return None };
+        let display_name = if name.trim().is_empty() || name == "Quiet" {
+            crate::settings::tr("已连接", "Connected").to_string()
+        } else {
+            name
+        };
         let item = |id: &'static str, label: &'static str| MenuItem::new(id).label(label);
-        let menu_h = 2. * crate::design::menu::PAD + ACCOUNT_LABEL_H + 3. * ROW_ITEM + 2. * ROW_DIVIDER;
+        let menu_h = 2. * crate::design::menu::PAD + ACCOUNT_LABEL_H + 2. * ROW_ITEM + 2. * ROW_DIVIDER;
         let (pos, corner) = crate::design::hang(b, crate::design::Align::Start, Some(menu_h));
         let menu = Popover::new("account-menu").menu().w(px(f32::from(b.size.width).max(224.)))
             .on_mouse_down_out(cx.listener(|w, _, _, cx| { w.account_menu = None; cx.notify(); }))
-            .child(div().h(px(ACCOUNT_LABEL_H)).px(px(4.)).flex().items_center().child(account_who(&name, &email, picture, 32., 8.)))
+            .child(div().h(px(ACCOUNT_LABEL_H)).px(px(4.)).flex().items_center().child(account_who(&display_name, &email, picture, 32., 8.)))
             .child(MenuSeparator::new())
-            .child(item("am-settings", crate::settings::tr("设置", "Settings")).on_click(cx.listener(|w, _, _, cx| { w.account_menu = None; w.show_view(View::Settings, cx); })))
-            .child(item("am-account", crate::settings::tr("账号", "Account")).on_click(cx.listener(|w, _, _, cx| { w.account_menu = None; w.open_settings(crate::settings::Page::Sync, cx); cx.notify(); })))
+            .child(item("am-account", crate::settings::tr("同步与存储", "Sync & Storage")).on_click(cx.listener(|w, _, _, cx| { w.account_menu = None; w.open_settings(crate::settings::Page::Sync, cx); cx.notify(); })))
             .child(MenuSeparator::new())
-            .child(item("am-sign-out", crate::settings::tr("退出登录", "Sign out")).on_click(cx.listener(|w, _, _, cx| { w.account_menu = None; crate::cloud::Cloud::sign_out(cx); cx.notify(); })));
+            .child(item("am-sign-out", crate::settings::tr("断开连接", "Disconnect")).on_click(cx.listener(|w, _, _, cx| { w.account_menu = None; crate::cloud::Cloud::sign_out(cx); cx.notify(); })));
         Some(deferred(anchored().anchor(corner).position(pos).snap_to_window_with_margin(crate::design::menu::margin()).child(menu)).with_priority(2).into_any_element())
     }
 }
@@ -281,7 +296,8 @@ impl Workspace {
             .flex()
             .items_center()
             .title_bar();
-        if crate::design::touch() { return head.pl(px(TOUCH_BUTTON_X)).pr(px(SB_X + 4.)).child(div().flex_1())
+        if crate::design::touch() { return head.pl(px(SB_X + 12.)).pr(px(SB_X + 4.))
+            .child(div().flex_1().text_size(px(18.)).font_weight(FontWeight::SEMIBOLD).text_color(Theme::text()).child("Kiku"))
             .child(div().flex_none().flex().items_center().gap(px(crate::app::HEADER_ACTIONS_GAP)).children(first).child(toggle)); }
         if !theme::traffic_lights() {
             return head.pl(px(theme::traffic_lights_w() + 4.)).pr(px(SB_X + 4.))
@@ -383,7 +399,7 @@ impl Workspace {
                     .child(self.account_row(cx)))
                     .children(self.account_menu(cx))
             })
-            .when(self.batch.is_none() && !nav_user, |d| {
+            .when(self.batch.is_none() && !cfg!(mobile) && !nav_user, |d| {
                 d.child(footer_slot(
                     div().flex().flex_col().gap(px(ROW_GAP))
                         .child(footer_row("ft-graph", "graph", crate::settings::tr("知识图谱", "Knowledge Graph"))

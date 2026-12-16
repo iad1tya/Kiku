@@ -26,7 +26,7 @@ fn sample(state: &str) -> CloudStatus {
         if own == "recover" { return CloudStatus { setup: Some(Setup::Token { china: false, recover: Some(addr.into()) }), ..Default::default() } }
         if own == "bad" { return CloudStatus { setup: Some(Setup::Failed { message: crate::cloud::ui::own::not_a_link().into() }), ..Default::default() } }
         let mut s = Cloud::sample("synced");
-        s.account = AccountState::SignedIn { email: String::new(), name: "Quiet".into(), picture: None };
+        s.account = AccountState::SignedIn { email: String::new(), name: "Kiku".into(), picture: None };
         s.usage = Some(fdl_core::remote::cloud::api::Usage { current: 312 << 20, history: 41 << 20, quota: 4 << 30, pending: 0 });
         s.sign_ins.clear();
         s.server = Some(OwnServer { base: "https://quiet-sync.han.workers.dev".into(), info: Some(fdl_core::remote::cloud::api::ServerInfo { version: "0.2.2".into(), storage: "do".into(), region: "apac".into(), key: "set".into(), quota: 4 << 30 }), cloudflare: true });

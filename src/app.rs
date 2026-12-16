@@ -53,7 +53,7 @@ fn menu_bar(markdown: bool) -> Vec<Menu> {
     use crate::settings::tr;
     vec![
         Menu {
-            name: "Quiet".into(),
+            name: "Kiku".into(),
             items: vec![
                 MenuItem::action(tr("关于 Quiet", "About Quiet"), OpenAbout),
                 MenuItem::action(tr("检查更新…", "Check for Updates…"), CheckForUpdates),
