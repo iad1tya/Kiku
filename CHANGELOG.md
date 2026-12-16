@@ -1,3 +1,14 @@
+## v1.0.5
+
+### Highlights
+- **AI Capabilities (Local & Cloud)**:
+  - Added **Settings › AI Capabilities** with automatic hardware detection (CPU, cores, RAM, free disk) and recommended local models for both **Chat with Notes** (Ollama) and **Voice-to-Notes** (Whisper).
+  - Added **Custom Local Models**: automatically detects extra Ollama models installed on your device, and lets you pick any local Whisper GGML `.bin` file for Voice-to-Notes.
+  - Added optional **Cloud API Providers** (**OpenAI**, **Anthropic**, **Google Gemini**, **Groq**, **OpenRouter**, and **Custom** OpenAI-compatible endpoints) with masked API key storage (`ai_api_keys.json`, `0o600`).
+  - Added **Ask Notes** right-side panel with persistent multi-session chat history (`ai_chat_sessions.json`), **New Chat** & **Chat Sessions** switcher, per-session delete, **Clear All Chats** in Settings, Markdown formatting, clickable source note citations, and `Enter`-to-send.
+  - Added **Voice-to-Notes** toolbar dictation with live pulsing recording pill, inline Markdown insertion at the cursor, and structured heading/bullet formatting.
+  - Added live download progress bars with cancel (`×`) support for Ollama and Whisper model downloads.
+
 ## v1.0.4
 
 ### Highlights

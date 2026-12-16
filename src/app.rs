@@ -568,6 +568,7 @@ pub struct Workspace {
     pub pdf_view: Option<crate::pdf_pane::PdfPaneState>,
     pub publish_dlg: Option<crate::publish::PublishDialog>,
     pub ai_chat: Option<crate::ai::AiChatState>,
+    pub ai_fields: Option<crate::ai::AiSettingsFields>,
     pub voice_rec: Option<crate::ai::VoiceRecState>,
     /// 用邮箱登录 under way (`cloud::ui::email`).
     pub email_login: Option<crate::cloud::ui::email::EmailLogin>,
@@ -945,6 +946,7 @@ impl Workspace {
             pdf_view: None,
             publish_dlg: None,
             ai_chat: None,
+            ai_fields: None,
             voice_rec: None,
             email_login: None,
             e2ee_recover: None,
@@ -2576,7 +2578,7 @@ impl Workspace {
                             .on_click(cx.listener(|w, _, window, cx| w.toggle_voice_recording(window, cx))),
                     ))
                     .when(!compact, |d| d.child(
-                        seg("doc-ask", "ask-agent")
+                        seg("doc-ask", "chat")
                             .selected(self.ai_chat.is_some())
                             .tip(crate::settings::tr("向笔记提问", "Ask Your Notes"), None)
                             .on_click(cx.listener(|w, _, window, cx| w.open_ai_chat(window, cx))),

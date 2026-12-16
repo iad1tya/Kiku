@@ -3,7 +3,14 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
+
+static CANCEL_DOWNLOAD: AtomicBool = AtomicBool::new(false);
+
+pub fn cancel_download() {
+    CANCEL_DOWNLOAD.store(true, Ordering::Relaxed);
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HardwareTier {
@@ -293,6 +300,7 @@ pub fn start_ollama() -> anyhow::Result<()> {
 }
 
 pub fn pull_ollama_model(model: &str, mut on_progress: impl FnMut(u8, &str)) -> anyhow::Result<()> {
+    CANCEL_DOWNLOAD.store(false, Ordering::Relaxed);
     if ollama_installed_models().is_none() {
         start_ollama()?;
     }
@@ -308,6 +316,9 @@ pub fn pull_ollama_model(model: &str, mut on_progress: impl FnMut(u8, &str)) -> 
     }
     let reader = BufReader::new(resp.body_mut().as_reader());
     for line in reader.lines().map_while(Result::ok) {
+        if CANCEL_DOWNLOAD.load(Ordering::Relaxed) {
+            anyhow::bail!("Download cancelled");
+        }
         if let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) {
             if let Some(err) = v.get("error").and_then(|e| e.as_str()) {
                 anyhow::bail!("{err}");
@@ -352,6 +363,146 @@ pub fn ollama_chat(model: &str, system: &str, prompt: &str) -> anyhow::Result<St
         .ok_or_else(|| anyhow::anyhow!("Empty response from Ollama"))
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct ApiProviderInfo {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub default_model: &'static str,
+    pub default_base_url: &'static str,
+}
+
+pub const API_PROVIDERS: &[ApiProviderInfo] = &[
+    ApiProviderInfo {
+        id: "openai",
+        label: "OpenAI",
+        default_model: "gpt-4o-mini",
+        default_base_url: "https://api.openai.com/v1/chat/completions",
+    },
+    ApiProviderInfo {
+        id: "anthropic",
+        label: "Anthropic",
+        default_model: "claude-3-5-sonnet-latest",
+        default_base_url: "https://api.anthropic.com/v1/messages",
+    },
+    ApiProviderInfo {
+        id: "gemini",
+        label: "Google Gemini",
+        default_model: "gemini-2.5-flash",
+        default_base_url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    },
+    ApiProviderInfo {
+        id: "groq",
+        label: "Groq",
+        default_model: "llama-3.3-70b-versatile",
+        default_base_url: "https://api.groq.com/openai/v1/chat/completions",
+    },
+    ApiProviderInfo {
+        id: "openrouter",
+        label: "OpenRouter",
+        default_model: "openai/gpt-4o-mini",
+        default_base_url: "https://openrouter.ai/api/v1/chat/completions",
+    },
+    ApiProviderInfo {
+        id: "custom",
+        label: "Custom",
+        default_model: "gpt-4o-mini",
+        default_base_url: "https://api.openai.com/v1/chat/completions",
+    },
+];
+
+pub fn api_provider_info(id: &str) -> Option<&'static ApiProviderInfo> {
+    API_PROVIDERS.iter().find(|p| p.id == id)
+}
+
+pub fn cloud_chat(
+    provider: &str,
+    api_key: &str,
+    model: &str,
+    base_url: &str,
+    system: &str,
+    prompt: &str,
+) -> anyhow::Result<String> {
+    let key = api_key.trim();
+    if key.is_empty() {
+        anyhow::bail!("No API key configured for {provider}. Add your API key in Settings › AI Capabilities.");
+    }
+    let info = api_provider_info(provider);
+    let model = if model.trim().is_empty() {
+        info.map(|i| i.default_model).unwrap_or("gpt-4o-mini")
+    } else {
+        model.trim()
+    };
+    let endpoint = if provider == "custom" && !base_url.trim().is_empty() {
+        base_url.trim()
+    } else {
+        info.map(|i| i.default_base_url).unwrap_or("https://api.openai.com/v1/chat/completions")
+    };
+
+    let agent = ollama_agent(120);
+    if provider == "anthropic" {
+        let payload = serde_json::json!({
+            "model": model,
+            "max_tokens": 2048,
+            "system": system,
+            "messages": [
+                { "role": "user", "content": prompt }
+            ]
+        })
+        .to_string();
+        let mut resp = agent
+            .post(endpoint)
+            .header("Content-Type", "application/json")
+            .header("x-api-key", key)
+            .header("anthropic-version", "2023-06-01")
+            .send(payload.as_bytes())?;
+        let status = resp.status().as_u16();
+        let text = resp.body_mut().read_to_string()?;
+        let json: serde_json::Value = serde_json::from_str(&text)
+            .map_err(|_| anyhow::anyhow!("Anthropic error (HTTP {status}): {text}"))?;
+        if let Some(err) = json.get("error").and_then(|e| e.get("message")).and_then(|m| m.as_str()) {
+            anyhow::bail!("{err}");
+        }
+        return json
+            .get("content")
+            .and_then(|c| c.as_array())
+            .and_then(|arr| arr.iter().find_map(|b| b.get("text").and_then(|t| t.as_str())))
+            .map(str::to_string)
+            .ok_or_else(|| anyhow::anyhow!("Empty response from Anthropic (HTTP {status})"));
+    }
+
+    let payload = serde_json::json!({
+        "model": model,
+        "messages": [
+            { "role": "system", "content": system },
+            { "role": "user", "content": prompt }
+        ]
+    })
+    .to_string();
+    let mut req = agent
+        .post(endpoint)
+        .header("Content-Type", "application/json")
+        .header("Authorization", &format!("Bearer {key}"));
+    if provider == "openrouter" {
+        req = req.header("HTTP-Referer", "https://github.com/iad1tya/Kiku").header("X-Title", "Kiku");
+    }
+    let mut resp = req.send(payload.as_bytes())?;
+    let status = resp.status().as_u16();
+    let text = resp.body_mut().read_to_string()?;
+    let json: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|_| anyhow::anyhow!("API error (HTTP {status}): {text}"))?;
+    if let Some(err) = json.get("error").and_then(|e| e.get("message")).and_then(|m| m.as_str()) {
+        anyhow::bail!("{err}");
+    }
+    json.get("choices")
+        .and_then(|c| c.as_array())
+        .and_then(|arr| arr.first())
+        .and_then(|c| c.get("message"))
+        .and_then(|m| m.get("content"))
+        .and_then(|c| c.as_str())
+        .map(str::to_string)
+        .ok_or_else(|| anyhow::anyhow!("Empty response from {provider} (HTTP {status})"))
+}
+
 pub fn models_dir() -> PathBuf {
     crate::store::Store::settings_dir().join("models")
 }
@@ -361,6 +512,7 @@ pub fn whisper_model_path(name: &str) -> PathBuf {
 }
 
 pub fn download_whisper_model(name: &str, mut on_progress: impl FnMut(u8, u64, u64)) -> anyhow::Result<PathBuf> {
+    CANCEL_DOWNLOAD.store(false, Ordering::Relaxed);
     let dst = whisper_model_path(name);
     if dst.is_file() {
         let len = dst.metadata().map(|m| m.len()).unwrap_or(0);
@@ -401,6 +553,12 @@ pub fn download_whisper_model(name: &str, mut on_progress: impl FnMut(u8, u64, u
         .spawn()
     {
         loop {
+            if CANCEL_DOWNLOAD.load(Ordering::Relaxed) {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = std::fs::remove_file(&tmp);
+                anyhow::bail!("Download cancelled");
+            }
             let got = tmp.metadata().map(|m| m.len()).unwrap_or(0);
             let pct = if total > 0 { ((got * 100) / total).min(99) as u8 } else { 0 };
             on_progress(pct, got, total);
@@ -442,6 +600,10 @@ pub fn download_whisper_model(name: &str, mut on_progress: impl FnMut(u8, u64, u
     let mut got = 0u64;
     let mut last_pct = 255u8;
     loop {
+        if CANCEL_DOWNLOAD.load(Ordering::Relaxed) {
+            let _ = std::fs::remove_file(&tmp);
+            anyhow::bail!("Download cancelled");
+        }
         let n = reader.read(&mut buf)?;
         if n == 0 {
             break;
@@ -601,9 +763,14 @@ pub fn transcribe_wav(model_name: &str, wav_path: &Path) -> anyhow::Result<Strin
         anyhow::bail!("No audio was recorded. Check System Settings › Privacy & Security › Microphone for Kiku.");
     }
     let bin = find_whisper_cli().ok_or_else(|| anyhow::anyhow!("whisper-cli not found. Install it in Settings › AI Capabilities."))?;
-    let model = whisper_model_path(model_name);
+    let custom_path = Path::new(model_name);
+    let model = if custom_path.is_file() {
+        custom_path.to_path_buf()
+    } else {
+        whisper_model_path(model_name)
+    };
     if !model.is_file() {
-        anyhow::bail!("Whisper model '{model_name}' not downloaded yet. Download it in Settings › AI Capabilities.");
+        anyhow::bail!("Whisper model '{model_name}' not downloaded yet. Download or select it in Settings › AI Capabilities.");
     }
     let out = Command::new(bin)
         .arg("-m")
@@ -624,12 +791,31 @@ pub fn transcribe_wav(model_name: &str, wav_path: &Path) -> anyhow::Result<Strin
 }
 
 pub fn format_voice_notes(raw: &str, chat_model: &str) -> String {
+    format_voice_notes_with_provider(raw, chat_model, "", "", "", "")
+}
+
+pub fn format_voice_notes_with_provider(
+    raw: &str,
+    chat_model: &str,
+    provider: &str,
+    api_key: &str,
+    api_model: &str,
+    base_url: &str,
+) -> String {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return String::new();
     }
+    let system = "You are a note-taking formatter. Convert dictated speech into clean, well-structured Markdown notes with a concise `## Heading` when appropriate, bullet points (`- `) for lists, types, or steps, and clean punctuation. Return ONLY the Markdown content with no commentary or code fences.";
+    if !provider.is_empty() && provider != "ollama" && !api_key.trim().is_empty() {
+        if let Ok(formatted) = cloud_chat(provider, api_key, api_model, base_url, system, trimmed) {
+            let clean = formatted.trim();
+            if !clean.is_empty() {
+                return clean.to_string();
+            }
+        }
+    }
     if !chat_model.is_empty() && ollama_installed_models().is_some() {
-        let system = "You are a note-taking formatter. Convert dictated speech into clean, well-structured Markdown notes with a concise `## Heading` when appropriate, bullet points (`- `) for lists, types, or steps, and clean punctuation. Return ONLY the Markdown content with no commentary or code fences.";
         if let Ok(formatted) = ollama_chat(chat_model, system, trimmed) {
             let clean = formatted.trim();
             if !clean.is_empty() {
@@ -654,27 +840,37 @@ fn format_transcript_heuristic(raw: &str) -> String {
     }
 
     let mut out = String::new();
+    // Derive a clean topic heading from the first 2-4 words if multi-sentence
+    if sentences.len() >= 2 {
+        let first_words: Vec<&str> = sentences[0].split_whitespace().collect();
+        if let Some(topic) = first_words.first() {
+            let clean_topic = topic.trim_matches(|c: char| !c.is_alphanumeric());
+            if clean_topic.len() >= 3 {
+                out.push_str(&format!("## {clean_topic}\n\n"));
+            }
+        }
+    }
+
     for (idx, sent) in sentences.iter().enumerate() {
         let lower = sent.to_ascii_lowercase();
-        if let Some(pos) = ["types of ", "kinds of ", "examples of ", "steps for ", "features of "]
+        if let Some((pos, _)) = ["types of ", "kinds of ", "examples of ", "steps for ", "features of "]
             .iter()
             .find_map(|kw| lower.find(kw).map(|i| (i, kw.len())))
         {
-            let before = sent[..pos.0].trim();
+            let before = sent[..pos].trim();
             if !before.is_empty() {
                 out.push_str(&format!("{before}.\n\n"));
             }
-            let after = sent[pos.0..].trim();
-            // Split "Types of loop for loop ..., while loop ..."
+            let after = sent[pos..].trim();
             let parts: Vec<&str> = after.split(',').map(str::trim).filter(|p| !p.is_empty()).collect();
             if parts.len() >= 2 {
                 let first_words: Vec<&str> = parts[0].split_whitespace().collect();
                 if first_words.len() > 3 {
                     let heading = first_words[..3].join(" ");
                     let first_item = first_words[3..].join(" ");
-                    out.push_str(&format!("## {heading}\n\n- {first_item}\n"));
+                    out.push_str(&format!("### {heading}\n\n- {first_item}\n"));
                 } else {
-                    out.push_str(&format!("## {}\n\n", parts[0]));
+                    out.push_str(&format!("### {}\n\n", parts[0]));
                 }
                 for item in &parts[1..] {
                     out.push_str(&format!("- {item}\n"));
