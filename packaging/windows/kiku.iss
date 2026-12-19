@@ -49,11 +49,13 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
 SelectDirLabel3=Choose an install folder. Your notes are stored separately.
-SelectTasksLabel2=Make Quiet easier to reach.
-FinishedLabel=Quiet is ready. A quiet place for your notes.
+SelectTasksLabel2=Make Kiku easier to reach.
+FinishedLabel=Kiku is ready. A calm place for your notes.
 
 [Tasks]
+Name: "startmenu"; Description: "Create a Start Menu shortcut"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
+Name: "contextmenu"; Description: "Add ""Open with Kiku"" to the folder context menu"
 Name: "addtopath"; Description: "Add the kiku-cli command to PATH (for the terminal and AI agents)"
 
 [Files]
@@ -63,36 +65,43 @@ Source: "{#AppSource}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"
 Source: "..\..\THIRD_PARTY.md"; DestDir: "{app}"
 
-; The shortcuts were named Quiet.md before 0.2.1.
+; The shortcuts were named Kiku.md before.
 [InstallDelete]
-Type: files; Name: "{userprograms}\Kiku.md.lnk"
-Type: files; Name: "{userdesktop}\Kiku.md.lnk"
+Type: files; Name: "{userprograms}\Kiku.md.lnk"; Check: not IsStage
+Type: files; Name: "{userdesktop}\Kiku.md.lnk"; Check: not IsStage
+Type: files; Name: "{userprograms}\Kiku.lnk"; Tasks: not startmenu; Check: not IsStage
+
+[UninstallDelete]
+Type: files; Name: "{app}\registration"
+Type: filesandordirs; Name: "{app}\.update-old-*"
 
 [Icons]
-Name: "{userprograms}\Kiku"; Filename: "{app}\kiku.exe"; WorkingDir: "{app}"
-Name: "{userdesktop}\Kiku"; Filename: "{app}\kiku.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{userprograms}\Kiku"; Filename: "{app}\kiku.exe"; WorkingDir: "{app}"; Tasks: startmenu; Check: not IsStage
+Name: "{userdesktop}\Kiku"; Filename: "{app}\kiku.exe"; WorkingDir: "{app}"; Tasks: desktopicon; Check: not IsStage
 
 ; "Open with" for Markdown files and folders (not the default app): they are edited in place.
 [Registry]
-Root: HKA; Subkey: "Software\Classes\QuietMd.Markdown"; ValueType: string; ValueName: ""; ValueData: "Markdown"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\QuietMd.Markdown\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\kiku.exe,0"
-Root: HKA; Subkey: "Software\Classes\QuietMd.Markdown\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\kiku.exe"" ""%1"""
-Root: HKA; Subkey: "Software\Classes\.md\OpenWithProgids"; ValueType: string; ValueName: "QuietMd.Markdown"; ValueData: ""; Flags: uninsdeletevalue
-Root: HKA; Subkey: "Software\Classes\.markdown\OpenWithProgids"; ValueType: string; ValueName: "QuietMd.Markdown"; ValueData: ""; Flags: uninsdeletevalue
-Root: HKA; Subkey: "Software\Classes\Applications\kiku.exe\SupportedTypes"; ValueType: string; ValueName: ".md"; ValueData: ""; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\Applications\kiku.exe\SupportedTypes"; ValueType: string; ValueName: ".markdown"; ValueData: ""
-; Folders: "Open with Kiku" in the Explorer's context menu, listed under.
-Root: HKA; Subkey: "Software\Classes\Directory\shell\QuietMd"; ValueType: string; ValueName: ""; ValueData: "Open with Kiku"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\Directory\shell\QuietMd"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\kiku.exe,0"
-Root: HKA; Subkey: "Software\Classes\Directory\shell\QuietMd\command"; ValueType: string; ValueName: ""; ValueData: """{app}\kiku.exe"" ""%1"""
-; quietmd:// links (`quiet open`): they only navigate, see crates/core/src/app_url.rs.
-Root: HKA; Subkey: "Software\Classes\quietmd"; ValueType: string; ValueName: ""; ValueData: "URL:Kiku link"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\quietmd"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
-Root: HKA; Subkey: "Software\Classes\quietmd\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\kiku.exe,0"
-Root: HKA; Subkey: "Software\Classes\quietmd\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\kiku.exe"" ""%1"""
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Kiku"; Flags: uninsdeletevalue dontcreatekey; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\QuietMd.Markdown"; ValueType: string; ValueName: ""; ValueData: "Markdown"; Flags: uninsdeletekey; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\QuietMd.Markdown\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\kiku.exe,0"; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\QuietMd.Markdown\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\kiku.exe"" ""%1"""; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\.md\OpenWithProgids"; ValueType: string; ValueName: "QuietMd.Markdown"; ValueData: ""; Flags: uninsdeletevalue; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\.markdown\OpenWithProgids"; ValueType: string; ValueName: "QuietMd.Markdown"; ValueData: ""; Flags: uninsdeletevalue; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\Applications\kiku.exe\SupportedTypes"; ValueType: string; ValueName: ".md"; ValueData: ""; Flags: uninsdeletekey; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\Applications\kiku.exe\SupportedTypes"; ValueType: string; ValueName: ".markdown"; ValueData: ""; Check: not IsStage
+; Folders: "Open with Kiku" in the Explorer's context menu.
+Root: HKA; Subkey: "Software\Classes\Directory\shell\QuietMd"; ValueType: string; ValueName: ""; ValueData: "Open with Kiku"; Flags: uninsdeletekey; Tasks: contextmenu; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\Directory\shell\QuietMd"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\kiku.exe,0"; Tasks: contextmenu; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\Directory\shell\QuietMd\command"; ValueType: string; ValueName: ""; ValueData: """{app}\kiku.exe"" ""%1"""; Tasks: contextmenu; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\Directory\shell\QuietMd"; ValueType: none; Flags: deletekey dontcreatekey; Tasks: not contextmenu; Check: not IsStage
+; quietmd:// links (`kiku-cli open`): they only navigate, see crates/core/src/app_url.rs.
+Root: HKA; Subkey: "Software\Classes\quietmd"; ValueType: string; ValueName: ""; ValueData: "URL:Kiku link"; Flags: uninsdeletekey; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\quietmd"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\quietmd\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\kiku.exe,0"; Check: not IsStage
+Root: HKA; Subkey: "Software\Classes\quietmd\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\kiku.exe"" ""%1"""; Check: not IsStage
 
 [Run]
-Filename: "{app}\kiku.exe"; Description: "Launch Kiku"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\kiku.exe"; Description: "Launch Kiku"; Flags: nowait postinstall skipifsilent; Check: not IsStage
 ; The in-app updater installs silently with /UPDATE=1 and expects the app back afterwards.
 Filename: "{app}\kiku.exe"; Flags: nowait; Check: IsUpdate
 
@@ -100,6 +109,11 @@ Filename: "{app}\kiku.exe"; Flags: nowait; Check: IsUpdate
 function IsUpdate: Boolean;
 begin
   Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
+
+function IsStage: Boolean;
+begin
+  Result := ExpandConstant('{param:STAGE|0}') = '1';
 end;
 
 // The install folder on the current user's PATH (HKCU\Environment), once however

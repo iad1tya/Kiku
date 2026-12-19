@@ -15,6 +15,10 @@ pub mod board;
 pub mod changes;
 pub mod clip_html;
 pub mod comments;
+pub mod comment_sidecar;
+pub mod conflict_record;
+#[cfg(not(target_family = "wasm"))]
+pub mod control;
 pub mod data_images;
 pub mod diagram;
 pub mod diff;

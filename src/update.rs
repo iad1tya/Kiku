@@ -92,7 +92,7 @@ pub fn init(cx: &mut App) {
     cx.spawn(async |cx| {
         cx.background_executor().timer(Duration::from_secs(3)).await;
         loop {
-            cx.update(|cx| if policy_due(cx) { check_policy(cx) });
+            cx.update(|cx| if crate::settings::prefs().auto_update && policy_due(cx) { check_policy(cx) });
             cx.background_executor().timer(LOOK_EVERY).await;
         }
     }).detach();

@@ -29,13 +29,36 @@ for package in libxkbcommon0 libxkbcommon-x11-0 libxau6 libxdmcp6 libxcb-xkb1 li
   install -Dm644 "/usr/share/doc/$package/copyright" "$appdir/usr/share/doc/$package/copyright"
 done
 convert assets/branding/app-icon.png -resize 512x512 "$stage/com.kiku.iad1tya.png"
+desktop="$stage/com.kiku.iad1tya.desktop"
+cat packaging/linux/com.kiku.iad1tya.desktop - <<DESKTOP > "$desktop"
+X-AppImage-Name=Kiku
+X-AppImage-Version=$version
+X-AppImage-Arch=x86_64
+X-AppImage-Homepage=https://github.com/iad1tya/Kiku
+X-AppImage-UpdateURL=https://github.com/iad1tya/Kiku
+DESKTOP
+update_info="gh-releases-zsync|iad1tya|Kiku|latest|kiku-*-x86_64.AppImage.zsync"
 export APPIMAGE_EXTRACT_AND_RUN=1
 export OUTPUT="$out/kiku-$version-x86_64.AppImage"
 export VERSION="$version"
+export LDAI_UPDATE_INFORMATION="$update_info"
 "$tool" --appdir "$appdir" --executable "${CARGO_TARGET_DIR:-target}/dist/kiku" --executable "${CARGO_TARGET_DIR:-target}/dist/kiku-cli" \
-  --desktop-file packaging/linux/com.kiku.iad1tya.desktop \
+  --desktop-file "$desktop" \
   --icon-file "$stage/com.kiku.iad1tya.png" --custom-apprun packaging/linux/AppRun --output appimage
 chmod +x "$OUTPUT"
+if command -v zsyncmake >/dev/null 2>&1; then
+  if [ ! -f "$OUTPUT.zsync" ]; then
+    if [ -f "$(basename "$OUTPUT").zsync" ]; then
+      mv "$(basename "$OUTPUT").zsync" "$OUTPUT.zsync"
+    else
+      (cd "$out" && zsyncmake -u "$(basename "$OUTPUT")" "$(basename "$OUTPUT")")
+    fi
+  fi
+  test -s "$OUTPUT.zsync"
+fi
+if command -v readelf >/dev/null 2>&1; then
+  readelf -p .upd_info "$OUTPUT" | grep -qF "$update_info"
+fi
 # Inspect the packaged payload, not only the original executable.
 (cd "$stage" && "$OUTPUT" --appimage-extract >/dev/null)
 test -x "$stage/squashfs-root/AppRun"

@@ -41,6 +41,8 @@ pub struct Args {
     pos: Vec<String>,
     opt: HashMap<String, Vec<String>>,
     flags: Vec<String>,
+    /// The options the command looked at: any other was given for nothing (`kiku-cli ls --to x`).
+    read: std::cell::RefCell<std::collections::HashSet<String>>,
 }
 
 const FLAGS: &[&str] = &["force", "json", "dry-run", "section", "no-heading", "recursive", "done", "undone", "markdown", "start", "end", "help", "version", "replace", "full", "any", "create-fields", "two-way", "single", "stats", "open", "trash", "seq-auto", "no-seq-auto", "relative", "all", "regex", "device", "merge", "everywhere", "token-stdin", "wrangler", "page", "solved", "history", "duplicates", "deleted", "internal", "off", "now", "exact", "qr", "chinese"];
@@ -52,7 +54,7 @@ pub fn parse(raw: Vec<String>) -> R<Args> {
 }
 
 fn parse_as(raw: Vec<String>, table: bool) -> R<Args> {
-    let mut a = Args { pos: vec![], opt: HashMap::new(), flags: vec![] };
+    let mut a = Args { pos: vec![], opt: HashMap::new(), flags: vec![], read: Default::default() };
     let mut it = raw.into_iter().peekable();
     while let Some(s) = it.next() {
         if s == "--" { a.pos.extend(it.by_ref()); break; }
@@ -82,9 +84,17 @@ pub fn wants_json(raw: &[String]) -> bool { raw.iter().any(|s| s == "--json" || 
 
 impl Args {
     fn has(&self, f: &str) -> bool { self.flags.iter().any(|x| x == f) }
-    fn get(&self, k: &str) -> Option<&str> { self.opt.get(k).and_then(|v| v.last()).map(String::as_str) }
-    fn all(&self, k: &str) -> &[String] { self.opt.get(k).map_or(&[], Vec::as_slice) }
-    fn nth(&self, i: usize, what: &str) -> R<&str> { self.pos.get(i).map(String::as_str).ok_or_else(|| fail("usage", format!("missing {what}")).hint("`quiet help COMMAND` shows how to call it")) }
+    fn get(&self, k: &str) -> Option<&str> { self.seen(k); self.opt.get(k).and_then(|v| v.last()).map(String::as_str) }
+    fn all(&self, k: &str) -> &[String] { self.seen(k); self.opt.get(k).map_or(&[], Vec::as_slice) }
+    fn seen(&self, k: &str) { if self.opt.contains_key(k) { self.read.borrow_mut().insert(k.to_string()); } }
+    #[allow(dead_code)]
+    fn unused(&self) -> Vec<String> {
+        let read = self.read.borrow();
+        let mut v: Vec<String> = self.opt.keys().filter(|k| !read.contains(*k) && *k != "library").map(|k| format!("--{k}")).collect();
+        v.sort();
+        v
+    }
+    fn nth(&self, i: usize, what: &str) -> R<&str> { self.pos.get(i).map(String::as_str).ok_or_else(|| fail("usage", format!("missing {what}")).hint("`kiku-cli help COMMAND` shows how to call it")) }
 }
 
 /// Standard input, or what an MCP client sent in its place.
