@@ -343,8 +343,8 @@ fn the_service_holds_its_rules() {
     let bytes = fake_commit.encode();
     let sha = object::object_sha(Kind::Commit, &bytes);
     let send = |method: &str, path: &str, body: Vec<u8>, kind: Option<&str>| {
-        let mut headers = vec![("Authorization".into(), format!("Bearer {token}")), ("Quiet-Protocol".into(), "1".into())];
-        if let Some(k) = kind { headers.push(("Quiet-Object".into(), k.into())) }
+        let mut headers = vec![("Authorization".into(), format!("Bearer {token}")), (api::H_PROTOCOL.into(), "1".into())];
+        if let Some(k) = kind { headers.push((api::H_OBJECT.into(), k.into())) }
         crate::remote::Http::send(&*cloud, crate::remote::Request { method: method.into(), url: format!("https://api.test{path}"), headers, body: Some(body) }).unwrap()
     };
     assert_eq!(send("PUT", &format!("/v1/objects/{sha}"), bytes.clone(), Some("commit")).status, 200);
@@ -486,7 +486,7 @@ fn another_device_moving_first_is_merged_and_retried() {
     assert_eq!(a.files().len(), 3);
     let log: api::Log = serde_json::from_slice(&crate::remote::Http::send(&*cloud, crate::remote::Request {
         method: "GET".into(), url: format!("https://api.test/v1/libraries/{lib}/log"),
-        headers: vec![("Authorization".into(), format!("Bearer {token}")), ("Quiet-Protocol".into(), "1".into())], body: None,
+        headers: vec![("Authorization".into(), format!("Bearer {token}")), (api::H_PROTOCOL.into(), "1".into())], body: None,
     }).unwrap().body).unwrap();
     assert_eq!(log.commits.len(), 3);
     assert_eq!(log.commits[0].device_name, "Mac");

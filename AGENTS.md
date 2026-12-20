@@ -149,6 +149,7 @@ MACOSX_DEPLOYMENT_TARGET=13.0 cargo build --release -p kiku -p kiku_cli
 ```
 
 > **Cleanup**: Always remove `.DS_Store`, `__pycache__`, `*.pyc`, `*.tmp`, `*.bak`, and any staging files before committing.
+> **Pre-Push Verification**: Every time before pushing code, always run full local verification (`cargo check -p kiku -p kiku_cli`, `cargo test -p fdl_core`, `cargo test -p kiku_cli`, and `cargo test -p kiku_web_sync`) and fix any failures (including Windows/Linux `build.rs` or `cloud/shared/protocol.json` mismatches) before pushing.
 > **Git Commits & Pushes**: Every time code is pushed, always write a clear, proper commit description summarizing what changed and why.
 > **Releases**: Whenever the user asks to push a release, always write proper, well-structured release notes (in `CHANGELOG.md` and on the GitHub Release) summarizing all new features, improvements, and fixes.
 > **Website & Docs Sync**: Whenever `README.md`, `cloud/README.md`, `skills/kiku/SKILL.md`, or `CHANGELOG.md` are updated, always keep the corresponding pages in `website/docs/` (`getting-started.html`, `cloudflare-sync.html`, `agent-cli.html`, `changelog.html`) in sync (and vice versa).
