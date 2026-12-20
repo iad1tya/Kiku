@@ -1,5 +1,5 @@
-//!(#710):›notes where the page stands, and once it is scrolled away a button at
-//! the page's lower right goes back. One mark a document, kept until Quiet quits, nothing written to the file.
+//! 阅读位置标记 (#710): 视图 › 标记阅读位置 notes where the page stands, and once it is scrolled away a button at
+//! the page's lower right goes back. One mark a document, kept until Kiku quits, nothing written to the file.
 
 use super::render::Item;
 use super::view::Editor;
@@ -42,7 +42,7 @@ impl Editor {
         let top = self.list.logical_scroll_top();
         let (block, text) = self.place_rows().get(top.item_ix).map_or((None, String::new()), |r| (r.0, r.1.to_string()));
         PLACES.with(|p| p.borrow_mut().insert(self.doc_id.clone(), Place { block, text, ix: top.item_ix, y: f32::from(top.offset_in_item) }));
-        self.toast_kind(crate::editor_ui::ToastKind::Success, crate::settings::tr("已标记阅读位置", "Place marked"), cx);
+        self.toast_kind(crate::editor_ui::ToastKind::Success, crate::l10n::tr("已标记阅读位置", "Place marked"), cx);
         cx.notify();
     }
 
@@ -58,7 +58,7 @@ impl Editor {
         cx.notify();
     }
 
-    ///, while the marked line is out of view.
+    /// 回到标记, while the marked line is out of view.
     pub(super) fn place_el(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let p = PLACES.with(|p| p.borrow().get(&self.doc_id).cloned())?;
         let ix = find(&p, &self.place_rows());
@@ -66,9 +66,9 @@ impl Editor {
         if self.list.bounds_for_item(ix).is_some_and(|b| { let y = b.top() + px(p.y); y >= view.top() - px(SLACK) && y < view.bottom() }) { return None }
         Some(div().absolute().bottom(px(40.)).right(px(34.)).occlude().flex().items_center().p(px(3.)).gap(px(2.))
             .rounded(px(crate::design::R)).bg(color::popover()).shadow(shadow::popover())
-            .child(Button::ghost("place-back").sized(ButtonSize::Sm).icon("undo").label(crate::settings::tr("回到标记", "Back to mark"))
+            .child(Button::ghost("place-back").sized(ButtonSize::Sm).icon("undo").label(crate::l10n::tr("回到标记", "Back to mark"))
                 .on_click(cx.listener(|e, _, _, cx| e.return_to_place(cx))))
-            .child(Button::ghost("place-clear").icon("x").sized(ButtonSize::Xs).tip_above(crate::settings::tr("清除标记", "Clear mark"), None).on_click(cx.listener(|e, _, _, cx| e.clear_place(cx))))
+            .child(Button::ghost("place-clear").icon("x").sized(ButtonSize::Xs).tip_above(crate::l10n::tr("清除标记", "Clear mark"), None).on_click(cx.listener(|e, _, _, cx| e.clear_place(cx))))
             .into_any_element())
     }
 }

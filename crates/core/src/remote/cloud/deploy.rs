@@ -12,7 +12,7 @@
 //! finished by deploying again.
 
 use super::api;
-use super::local::{Connection, query};
+use crate::app_url::{Connection, query};
 use super::super::{Error, Http, Request, Result};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -37,7 +37,7 @@ pub fn token_page() -> String {
         { "key": "workers_routes", "type": "edit" },
         { "key": "zone", "type": "read" },
     ]);
-    format!("https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys={}&name={}&accountId=*&zoneId=all", query(&groups.to_string()), query("Kiku Sync"))
+    format!("https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys={}&name={}&accountId=*&zoneId=all", query(&groups.to_string()), query("Quiet Sync"))
 }
 
 /// Where files go: `Auto` is R2 when the account has it turned on, else Durable Objects.
@@ -66,7 +66,7 @@ pub struct Options {
 }
 
 impl Options {
-    pub fn new(version: &str) -> Options { Options { name: "kiku-sync".into(), account: None, storage: Storage::Auto, region: None, domain: None, quota: None, version: version.into() } }
+    pub fn new(version: &str) -> Options { Options { name: "quiet-sync".into(), account: None, storage: Storage::Auto, region: None, domain: None, quota: None, version: version.into() } }
 }
 
 /// The steps, for a progress list.
@@ -124,8 +124,8 @@ impl<'a> Cloudflare<'a> {
     }
 
     fn error(&self, path: &str, f: Failed) -> Error {
-        if f.status == 401 || f.code == 10000 || f.code == 9109 { return Error::Auth("Cloudflare didn't accept this token: make a new one with the page Kiku opens".into()) }
-        if f.status == 403 { return Error::Other(format!("this token isn't allowed to do that ({path}): make it with the permissions Kiku's link fills in ({})", f.message)) }
+        if f.status == 401 || f.code == 10000 || f.code == 9109 { return Error::Auth("Cloudflare didn't accept this token: make a new one with the page Quiet opens".into()) }
+        if f.status == 403 { return Error::Other(format!("this token isn't allowed to do that ({path}): make it with the permissions Quiet's link fills in ({})", f.message)) }
         Error::Other(format!("Cloudflare: {} ({path})", f.message))
     }
 
@@ -142,7 +142,7 @@ impl<'a> Cloudflare<'a> {
         match self.raw("GET", &format!("/accounts/{acc}/workers/subdomain"), None)? {
             Ok(v) if v["subdomain"].as_str().is_some_and(|s| !s.is_empty()) => Ok(v["subdomain"].as_str().unwrap().into()),
             Ok(_) | Err(Failed { status: 404, .. }) | Err(Failed { code: 10007, .. }) => {
-                let name = format!("kiku-{}", &uuid::Uuid::new_v4().simple().to_string()[..8]);
+                let name = format!("quiet-{}", &uuid::Uuid::new_v4().simple().to_string()[..8]);
                 let v = self.call("PUT", &format!("/accounts/{acc}/workers/subdomain"), Some(json!({ "subdomain": name })))?;
                 Ok(v["subdomain"].as_str().unwrap_or(&name).into())
             }
@@ -154,7 +154,7 @@ impl<'a> Cloudflare<'a> {
     fn database(&self, acc: &str, name: &str, region: &str) -> Result<String> {
         let found = self.call("GET", &format!("/accounts/{acc}/d1/database?name={}", query(name)), None)?;
         if let Some(db) = found.as_array().and_then(|l| l.iter().find(|d| d["name"] == name)) { return Ok(db["uuid"].as_str().unwrap_or_default().into()) }
-        let v = self.call("POST", &format!("/accounts/{acc}/d1/database"), Some(json!({ "name": name, "primary_location_hint": region })))?;
+        let v = self.call("POST", &format!("/accounts/{acc}/d1/database"), Some(json!({ "name": name, "primary_location_hint": storage_region(region).to_uppercase() })))?;
         v["uuid"].as_str().map(String::from).ok_or_else(|| Error::Other("Cloudflare made the database but didn't say its id".into()))
     }
 
@@ -171,7 +171,7 @@ impl<'a> Cloudflare<'a> {
     }
 
     fn bucket(&self, acc: &str, name: &str, region: &str) -> Result<()> {
-        match self.raw("POST", &format!("/accounts/{acc}/r2/buckets"), Some((json!({ "name": name, "locationHint": region }).to_string().into_bytes(), "application/json".into())))? {
+        match self.raw("POST", &format!("/accounts/{acc}/r2/buckets"), Some((json!({ "name": name, "locationHint": storage_region(region) }).to_string().into_bytes(), "application/json".into())))? {
             Ok(_) | Err(Failed { code: 10004, .. }) => Ok(()),
             Err(f) => Err(self.error("r2/buckets", f)),
         }
@@ -242,6 +242,10 @@ pub fn country_here(http: &dyn Http) -> Option<String> {
     http.send(Request { method: "GET".into(), url: "https://www.cloudflare.com/cdn-cgi/trace".into(), headers: vec![], body: None }).ok()
         .and_then(|r| String::from_utf8(r.body).ok()).and_then(|t| t.lines().find_map(|l| l.strip_prefix("loc=").map(str::to_string)))
 }
+
+/// Where D1 and R2 can put `region` (a Durable Objects one): they have no South America, Africa or
+/// Middle East and refuse those (#812), so the nearest of theirs. D1 takes it in capitals.
+fn storage_region(region: &str) -> &str { match region { "sam" => "enam", "afr" => "weur", "me" => "eeur", r => r } }
 
 /// The region nearest this computer; `weur` when it can't tell.
 pub fn region_here(http: &dyn Http) -> String { country_here(http).map_or_else(|| "weur".into(), |c| region_of(&c).into()) }
@@ -374,12 +378,12 @@ pub fn upgrade(http: &dyn Http, token: &str, account: Option<&str>, name: &str, 
 }
 
 /// A new key for the server at `base`, made with a Cloudflare token of the account it runs on, for when no
-/// device is connected any more and its link is lost: the Worker serving `base` is found (its
-/// workers.dev name, or the custom domain's), the key is written to its database asdoes, and
+/// device is connected any more and its link is lost (找回): the Worker serving `base` is found (its
+/// workers.dev name, or the custom domain's), the key is written to its database as 更换密钥 does, and
 /// the link to connect with comes back. The old key and links stop working; connected devices stay so.
 pub fn recover(http: &dyn Http, token: &str, base: &str) -> Result<Connection> {
     let cf = Cloudflare::new(http, token);
-    let host = super::local::host(base).replace('_', ":");
+    let host = crate::app_url::host(base).replace('_', ":");
     let accounts = cf.accounts()?;
     let mut found = None;
     for a in &accounts {
@@ -397,13 +401,13 @@ pub fn recover(http: &dyn Http, token: &str, base: &str) -> Result<Connection> {
     }
     let Some((acc, name)) = found else { return Err(Error::NotFound(format!("no Worker serving {host} in the Cloudflare account this token reaches: make the token while signed in to the account you deployed with"))) };
     let bindings = cf.bindings(&acc, &name)?;
-    if !bindings.iter().any(|b| b["name"] == "MODE" && b["text"] == "selfhost") { return Err(Error::Other(format!("{name} isn't a Kiku sync server"))) }
+    if !bindings.iter().any(|b| b["name"] == "MODE" && b["text"] == "selfhost") { return Err(Error::Other(format!("{name} isn't a Quiet sync server"))) }
     let db = bindings.iter().find(|b| b["type"] == "d1" && b["name"] == "DB").and_then(|b| b["id"].as_str().or(b["database_id"].as_str())).map(String::from)
         .ok_or_else(|| Error::Other(format!("{name} has no database (DB)")))?;
     let key = new_key();
     let hash: String = sha2::Digest::finalize(sha2::Digest::chain_update(<sha2::Sha256 as sha2::Digest>::new(), key.as_bytes())).iter().map(|b| format!("{b:02x}")).collect();
     let t = super::now();
-    // As the server's(cloud/api/src/selfhost.ts setKey): the hash only, the key itself never leaves here but in the link.
+    // As the server's 更换密钥 (cloud/api/src/selfhost.ts setKey): the hash only, the key itself never leaves here but in the link.
     cf.sql(&acc, &db, &format!("INSERT OR REPLACE INTO selfhost (k, v) VALUES ('key_hash', '{hash}'), ('key_set_at', '{t}')"))?;
     let _ = cf.sql(&acc, &db, &format!("INSERT INTO audit (user_id, kind, detail, time) VALUES ('u_owner', 'key', 'recovered with Cloudflare', {t})"));
     Ok(Connection { base: base.trim_end_matches('/').to_string(), secret: key })
@@ -411,7 +415,7 @@ pub fn recover(http: &dyn Http, token: &str, base: &str) -> Result<Connection> {
 
 /// The Worker name and account of a server at `base` on workers.dev (`<name>.<sub>.workers.dev`), for upgrading it.
 pub fn worker_name(base: &str) -> Option<String> {
-    let host = super::local::host(base);
+    let host = crate::app_url::host(base);
     host.strip_suffix(".workers.dev").and_then(|h| h.split('.').next()).map(String::from)
 }
 
@@ -449,11 +453,12 @@ mod tests {
                 ("GET", "/accounts?per_page=50") => ok(json!([{ "id": "acc1", "name": "Han's Account" }])),
                 ("GET", "/accounts/acc1/workers/subdomain") => if *self.sub.lock().unwrap() { ok(json!({ "subdomain": "han" })) } else { fail(404, 10007) },
                 ("PUT", "/accounts/acc1/workers/subdomain") => { *self.sub.lock().unwrap() = true; ok(json!({ "subdomain": "han" })) }
-                ("GET", "/accounts/acc1/workers/domains") => ok(json!([{ "hostname": "sync.example.com", "service": "kiku-sync", "zone_name": "example.com" }])),
+                ("GET", "/accounts/acc1/workers/domains") => ok(json!([{ "hostname": "sync.example.com", "service": "quiet-sync", "zone_name": "example.com" }])),
                 ("GET", p) if p.starts_with("/accounts/acc1/d1/database?name=") => ok(json!(self.dbs.lock().unwrap().iter().map(|n| json!({ "name": n, "uuid": format!("db-{n}") })).collect::<Vec<_>>())),
                 ("POST", "/accounts/acc1/d1/database") => {
                     let b: Value = serde_json::from_slice(req.body.as_deref().unwrap()).unwrap();
-                    assert!(b["primary_location_hint"].is_string());
+                    // D1's own names, in capitals, never a Durable Objects one it doesn't have (#812)
+                    assert!(["WNAM", "ENAM", "WEUR", "EEUR", "APAC", "OC"].contains(&b["primary_location_hint"].as_str().unwrap()));
                     let n = b["name"].as_str().unwrap().to_string();
                     self.dbs.lock().unwrap().push(n.clone());
                     ok(json!({ "uuid": format!("db-{n}") }))
@@ -468,7 +473,7 @@ mod tests {
                     let ty = req.headers.iter().find(|(k, _)| k == "Content-Type").unwrap().1.clone();
                     let boundary = ty.split("boundary=").nth(1).unwrap().to_string();
                     let body = String::from_utf8(req.body.unwrap()).unwrap();
-                    assert!(body.contains("Kiku's self-hosted sync server"), "the worker goes up");
+                    assert!(body.contains("Quiet's self-hosted sync server"), "the worker goes up");
                     let meta: Value = serde_json::from_str(body.split(&format!("--{boundary}")).nth(1).unwrap().split("\r\n\r\n").nth(1).unwrap().trim_end()).unwrap();
                     let tag = meta["migrations"]["new_tag"].as_str().map(String::from).or_else(|| self.scripts.lock().unwrap().iter().find(|s| s.0 == name).and_then(|s| s.1.clone()));
                     let mut s = self.scripts.lock().unwrap();
@@ -488,7 +493,7 @@ mod tests {
         let steps = Mutex::new(vec![]);
         let d = deploy(&cf, "tok", &Options::new("0.2.4"), &|s| steps.lock().unwrap().push(s)).unwrap();
         assert_eq!(*steps.lock().unwrap(), Step::ALL.to_vec());
-        assert_eq!(d.connection.base, "https://kiku-sync.han.workers.dev");
+        assert_eq!(d.connection.base, "https://quiet-sync.han.workers.dev");
         assert!(d.connection.secret.starts_with("qk_") && d.connection.secret.len() == 55);
         assert_eq!((d.storage.as_str(), d.region.as_str()), ("do", "apac"));
         let scripts = cf.scripts.lock().unwrap();
@@ -497,7 +502,7 @@ mod tests {
         assert!(meta["migrations"].get("old_tag").is_none());
         let b = meta["bindings"].as_array().unwrap();
         let by = |n: &str| b.iter().find(|x| x["name"] == n).unwrap().clone();
-        assert_eq!(by("DB")["id"], "db-kiku-sync");
+        assert_eq!(by("DB")["id"], "db-quiet-sync");
         assert_eq!(by("MODE")["text"], "selfhost");
         assert_eq!(by("QUOTA_BYTES")["text"], (4u64 << 30).to_string());
         assert_eq!(by("QUIET_KEY")["text"], d.connection.secret);
@@ -520,11 +525,11 @@ mod tests {
         // One database, made once; the second upload has no migration (the tag is there).
         assert_eq!(cf.dbs.lock().unwrap().len(), 1);
         assert!(cf.scripts.lock().unwrap()[0].2.get("migrations").is_none());
-        upgrade(&cf, "tok", None, "kiku-sync", "0.3.0").unwrap();
+        upgrade(&cf, "tok", None, "quiet-sync", "0.3.0").unwrap();
         let s = cf.scripts.lock().unwrap();
         let b = s[0].2["bindings"].as_array().unwrap();
         assert!(b.iter().any(|x| x["name"] == "SERVER_VERSION" && x["text"] == "0.3.0"));
-        assert!(b.iter().any(|x| x["name"] == "OBJECTS" && x["bucket_name"] == "kiku-sync-objects"));
+        assert!(b.iter().any(|x| x["name"] == "OBJECTS" && x["bucket_name"] == "quiet-sync-objects"));
         // The key stays as it was: not sent, kept.
         assert!(!b.iter().any(|x| x["type"] == "secret_text"));
         assert_eq!(s[0].2["keep_bindings"], json!(["secret_text"]));
@@ -536,20 +541,25 @@ mod tests {
         let mut o = Options::new("1");
         o.name = "Bad name!".into();
         assert!(deploy(&cf, "tok", &o, &|_| {}).is_err());
-        o.name = "kiku-sync".into();
+        o.name = "quiet-sync".into();
         o.region = Some("mars".into());
         assert!(deploy(&cf, "tok", &o, &|_| {}).is_err());
         assert_eq!(region_of("CN"), "apac");
         assert_eq!(region_of("DE"), "weur");
         assert_eq!(region_of("US"), "enam");
+        // D1 and R2 have no Africa, South America or Middle East (#812)
+        assert_eq!([storage_region("afr"), storage_region("sam"), storage_region("me"), storage_region("apac")], ["weur", "enam", "eeur", "apac"]);
+        let cf = FakeCf::default();
+        let mut o = Options::new("0.2.4");
+        o.region = Some("afr".into());
+        deploy(&cf, "tok", &o, &|_| {}).unwrap();
         assert!(older("0.2.3", "0.2.4") && !older("0.2.4", "0.2.4") && !older("0.3.0", "0.2.4") && older("button", "0.2.4"));
-        assert_eq!(worker_name("https://kiku-sync.han.workers.dev").as_deref(), Some("kiku-sync"));
+        assert_eq!(worker_name("https://quiet-sync.han.workers.dev").as_deref(), Some("quiet-sync"));
         assert_eq!(worker_name("https://sync.example.com"), None);
         assert!(token_page().starts_with("https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys="));
         // What the app picks up off the clipboard while Cloudflare's token page is open.
-        let sample_tok = format!("  {}_0-{}\n", "test".repeat(5), "example".repeat(3));
-        assert!(looks_like_token(&sample_tok));
-        assert!(!looks_like_token("https://dash.cloudflare.com/profile/api-tokens") && !looks_like_token("hello world") && !looks_like_token(&"a".repeat(45)) && !looks_like_token("short123"));
+        assert!(looks_like_token("  Yk3Qd9_aZ1x-Pq8wE2rT6uI0oP4sD7fG5hJ1kL9z\n"));
+        assert!(!looks_like_token("https://dash.cloudflare.com/profile/api-tokens") && !looks_like_token("hello world") && !looks_like_token(&"a".repeat(45)) && !looks_like_token("Yk3Qd9aZ1x"));
         let k = new_key();
         assert!(k.len() == 55 && k[3..].bytes().all(|c| c.is_ascii_lowercase() || (b'2'..=b'7').contains(&c)));
     }
@@ -558,10 +568,10 @@ mod tests {
     fn recovers_a_key_with_the_account_token() {
         let cf = FakeCf::default();
         // nothing deployed: no Worker to find
-        assert!(matches!(recover(&cf, "tok", "https://kiku-sync.han.workers.dev"), Err(Error::NotFound(_))));
+        assert!(matches!(recover(&cf, "tok", "https://quiet-sync.han.workers.dev"), Err(Error::NotFound(_))));
         let d = deploy(&cf, "tok", &Options::new("0.2.8"), &|_| {}).unwrap();
         cf.sql.lock().unwrap().clear();
-        for base in ["https://kiku-sync.han.workers.dev/", "https://SYNC.example.com"] {
+        for base in ["https://quiet-sync.han.workers.dev/", "https://SYNC.example.com"] {
             let c = recover(&cf, "tok", base).unwrap();
             assert_eq!(c.base, base.trim_end_matches('/'));
             assert!(c.secret.starts_with("qk_") && c.secret != d.connection.secret);

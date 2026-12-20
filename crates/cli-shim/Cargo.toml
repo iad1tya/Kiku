@@ -3,7 +3,7 @@
 # and exits with its code. The app's binary is a GUI program, which a console
 # can't wait on or show the output of; this keeps the package to one big binary.
 [package]
-name = "quiet_cli_shim"
+name = "kiku_cli_shim"
 edition = "2024"
 license = "MIT"
 publish = false

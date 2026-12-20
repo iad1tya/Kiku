@@ -8,7 +8,7 @@
 //! of its own (crates/web-parts), fetched the first time a page has a diagram,
 //! not with the client; there the browser measures (canvas `measureText`) and
 //! draws it (the SVG as an `<img>`) in the system's own fonts, CJK included, as
-//! with the rest of the page's CJK text (gpui_web's canvas fallback). A diagram
+//! with the rest of the page's CJK text (gpui_platform_web's canvas fallback). A diagram
 //! that runs across turns to run down when the text column is too narrow for
 //! it. Nothing goes over the network but that module; every platform draws.
 //! Results are kept in memory by source, look and width.
@@ -189,6 +189,24 @@ static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::
 pub fn generation() -> u64 { GENERATION.load(std::sync::atomic::Ordering::Relaxed) }
 
 impl State {
+    fn remember(&mut self, block: u64, diagram: &Diagram, cx: &mut App) {
+        if self.last.get(&block).is_some_and(|old| Arc::ptr_eq(&old.image, &diagram.image)) { return; }
+        let Some(old) = self.last.insert(block, diagram.clone()) else { return };
+        // Keep the SVG for undo. GPUI caches its decoded pixels independently and
+        // the atlas owns another copy. Release both after this frame, unless shared.
+        cx.defer(move |cx| {
+            if STATE.with_borrow(|s| s.last.values().any(|d| d.image.id() == old.image.id())) { return; }
+            #[cfg(target_family = "wasm")]
+            if let Some(im) = old.raster { cx.drop_image(im, None); return; }
+            if let Some(w) = cx.windows().first()
+                && let Ok(Some(im)) = w.update(cx, |_, window, cx| old.image.clone().get_render_image(window, cx))
+            {
+                cx.drop_image(im, None);
+            }
+            old.image.remove_asset(cx);
+        });
+    }
+
     fn insert(&mut self, key: u64, d: Done) {
         if self.done.insert(key, d).is_none() {
             self.order.push_back(key);
@@ -214,7 +232,7 @@ pub fn look(block: u64, source: &str, width: f32, cx: &mut App) -> Look {
         match s.done.get(&key) {
             Some(Done::Ready(d)) => {
                 let d = d.clone();
-                s.last.insert(block, d.clone());
+                s.remember(block, &d, cx);
                 return Err(Look::Ready(d));
             }
             Some(Done::Failed(m)) => return Err(Look::Failed(m.clone(), last)),
@@ -231,7 +249,7 @@ pub fn look(block: u64, source: &str, width: f32, cx: &mut App) -> Look {
         Err(look) => look,
         Ok(last) => {
             #[cfg(not(target_family = "wasm"))]
-            let task = { let (source, renderer) = (source.to_string(), cx.svg_renderer()); cx.background_executor().spawn(async move { draw(&source, &style, frame, &renderer) }) };
+            let task = { let (source, renderer) = (source.to_string(), cx.svg_renderer()); cx.background_executor().spawn(async move { fdl_core::perf::timed("mermaid.layout", || draw(&source, &style, frame, &renderer)) }) };
             // the web: the renderer's own module, fetched with the first diagram (crate::web_parts)
             #[cfg(target_family = "wasm")]
             let task = { let source = source.to_string(); async move { crate::web_parts::mermaid(&source, &style, frame.core(false)).await.map(drawn).map_err(message) } };
@@ -247,16 +265,16 @@ pub fn look(block: u64, source: &str, width: f32, cx: &mut App) -> Look {
                     Ok(d) => Done::Ready(d),
                     Err(m) => Done::Failed(m),
                 };
-                STATE.with(|s| {
-                    let mut s = s.borrow_mut();
-                    s.drawing.remove(&block);
-                    if let Done::Ready(d) = &done {
-                        s.last.insert(block, d.clone());
-                    }
-                    s.insert(key, done);
+                cx.update(|cx| {
+                    STATE.with_borrow_mut(|s| {
+                        s.drawing.remove(&block);
+                        if let Done::Ready(d) = &done { s.remember(block, d, cx); }
+                        s.insert(key, done);
+                    });
+                    GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    fdl_core::perf::mark("mermaid.landed");
+                    cx.refresh_windows();
                 });
-                GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                cx.update(|cx| cx.refresh_windows());
             })
             .detach();
             Look::Pending(last)
@@ -287,7 +305,7 @@ fn drawn(d: fdl_core::diagram::Drawn) -> Diagram {
 }
 
 /// The browser's drawing of the SVG, in the system's fonts: the page's own text gets CJK
-/// the same way (gpui_web's canvas fallback). Its text is measured alike (crates/web-parts).
+/// the same way (gpui_platform_web's canvas fallback). Its text is measured alike (crates/web-parts).
 #[cfg(target_family = "wasm")]
 mod browser {
     use gpui::RenderImage;
@@ -326,7 +344,7 @@ mod browser {
 /// Why a source draws nothing, as the block shows it: where (line:column), what, and the
 /// line with a caret under the spot.
 fn message(f: Failure) -> String {
-    use crate::settings::tr;
+    use crate::l10n::tr;
     let (syntax, line, column, raw, snippet) = match f {
         Failure::Empty => return tr("图表还是空的", "The diagram is empty").into(),
         Failure::TooMuchText => return tr("图表文字太多", "The diagram has too much text").into(),
@@ -360,7 +378,7 @@ fn plain_syntax(m: &str, snippet: &str, column: u32) -> String {
     };
     let at: String = snippet.lines().next().unwrap_or("").chars().skip(column.saturating_sub(1) as usize).skip_while(|c| c.is_whitespace()).enumerate().take_while(|&(i, c)| !c.is_whitespace() && (i == 0 || !matches!(c, ',' | ';' | ':' | '[' | ']' | '(' | ')' | '{' | '}' | '"'))).map(|(_, c)| c).take(16).collect();
     let ended = matches!(got, "EOF" | "$end" | "EOF_IN_STRUCT" | "NEWLINE" | "NL" | "SPACELINE") || (got.is_empty() && !wanted.is_empty()) || at.is_empty();
-    use crate::settings::tr;
+    use crate::l10n::tr;
     if ended && wanted.contains("'STRUCT_STOP'") { tr("缺少 }", "Missing }").into() }
     else if ended && wanted.contains("'end'") { tr("缺少 end", "Missing end").into() }
     else if ended { tr("这一行没写完", "This line is unfinished").into() }
@@ -470,7 +488,7 @@ mod tests {
         let narrow = super::draw(src, &style, Frame { width: 320., ..frame() }, &r).unwrap();
         assert!(wide.size.0 > wide.size.1, "{:?}", wide.size);
         assert!(narrow.size.1 > narrow.size.0, "{:?}", narrow.size);
-        // Quiet's usual column is over Pele's 640 pt breakpoint: a chain far
+        // Kiku's usual column is over Pele's 640 pt breakpoint: a chain far
         // too wide for it turns too, one a little too wide only shrinks.
         let long = "flowchart LR\n  a[rect] --> b(round) --> c([stadium]) --> d[[subroutine]] --> e[(database)] --> f((circle)) --> g>asymmetric] --> h{rhombus} --> i{{hexagon}} --> j[/parallelogram/]";
         let d = super::draw(long, &style, Frame { width: 680., ..frame() }, &r).unwrap();
@@ -559,6 +577,55 @@ mod tests {
                 out.save(dir.join(format!("{look}-{name}.png"))).unwrap();
                 std::fs::write(dir.join(format!("{look}-{name}.svg")), &d.image.bytes).unwrap();
             }
+        }
+    }
+
+    /// A flowchart of `n` nodes in chains of five, with labels, Chinese among them (tools/perf: the
+    /// Mermaid timings, docs/performance/gate.md).
+    pub(crate) fn flowchart(n: usize) -> String {
+        let mut s = String::from("flowchart TD\n");
+        for i in 0..n {
+            let label = if i % 3 == 0 { format!("步骤 {i} 检查数据") } else { format!("Step {i}: process") };
+            s += &format!("  n{i}[\"{label}\"]\n");
+            if i % 5 != 0 { s += &format!("  n{} --> n{i}\n", i - 1) } else if i > 0 { s += &format!("  n{} -.-> n{i}\n", i / 2) }
+        }
+        s
+    }
+
+    /// A sequence diagram of `n` messages between five participants.
+    pub(crate) fn sequence(n: usize) -> String {
+        let mut s = String::from("sequenceDiagram\n");
+        for i in 0..n { s += &format!("  P{}->>P{}: message {i} 消息\n", i % 5, (i * 3 + 1) % 5) }
+        s
+    }
+
+    /// `cargo test --release --bin quiet_md mermaid::tests::timings -- --ignored --nocapture`: where a
+    /// diagram's time goes when it is first shown or redrawn after an edit, by size: Pele's layout
+    /// (text measured by resvg), resvg parsing the SVG, rasterizing it at 2× (what `img()` does
+    /// before the texture goes to the GPU). Median of 5, ms.
+    #[test]
+    #[ignore]
+    fn timings() {
+        let r = renderer();
+        let style = super::style();
+        let med = |mut v: Vec<f64>| { v.sort_by(f64::total_cmp); v[v.len() / 2] };
+        println!("case\tsource_bytes\tlayout_ms\tparse_ms\traster_ms\tpixels");
+        for (name, src) in [("flow-10", flowchart(10)), ("flow-50", flowchart(50)), ("flow-200", flowchart(200)), ("seq-10", sequence(10)), ("seq-60", sequence(60))] {
+            let (mut lay, mut parse, mut ras, mut px) = (vec![], vec![], vec![], 0);
+            for _ in 0..5 {
+                let t = std::time::Instant::now();
+                let d = super::draw(&src, &style, frame(), &r).unwrap();
+                lay.push(t.elapsed().as_secs_f64() * 1e3);
+                let t = std::time::Instant::now();
+                let p = r.parse_svg(&d.image.bytes).unwrap();
+                parse.push(t.elapsed().as_secs_f64() * 1e3);
+                let (w, h) = ((2. * d.size.0).ceil() as i32, (2. * d.size.1).ceil() as i32);
+                let t = std::time::Instant::now();
+                let _ = r.render_parsed(&p, gpui::SvgSize::ExactSize(gpui::size(gpui::DevicePixels(w), gpui::DevicePixels(h)))).unwrap();
+                ras.push(t.elapsed().as_secs_f64() * 1e3);
+                px = w * h;
+            }
+            println!("{name}\t{}\t{:.2}\t{:.2}\t{:.2}\t{px}", src.len(), med(lay), med(parse), med(ras));
         }
     }
 
@@ -721,7 +788,7 @@ mod tests {
         ("er", "erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  CUSTOMER {\n    string name\n  }"),
         ("gantt", "gantt\n  title 计划\n  dateFormat YYYY-MM-DD\n  section 开发\n  解析 :a1, 2026-01-01, 7d\n  布局 :after a1, 10d"),
         ("pie", "pie title 时间\n  \"写作\" : 45\n  \"阅读\" : 30\n  \"整理\" : 25"),
-        ("mindmap", "mindmap\n  root((Quiet))\n    编辑\n      块\n    导出\n      PDF"),
+        ("mindmap", "mindmap\n  root((Kiku))\n    编辑\n      块\n    导出\n      PDF"),
         ("journey", "journey\n  title 写笔记\n  section 开始\n    打开应用: 5: 我\n    输入: 3: 我"),
         ("timeline", "timeline\n  title 历史\n  2024 : 原型\n  2025 : 公测 : 插件"),
         ("gitGraph", "gitGraph\n  commit\n  branch dev\n  commit\n  checkout main\n  merge dev"),

@@ -797,7 +797,7 @@ pub fn hover(me: &mut BoardView, p: [f64; 2], mods: Mods, cx: &mut Context<Board
     CursorStyle::Arrow
 }
 
-///›: what a box takes in (`appState.boxSelectionMode`).
+/// 偏好设置 › 框选模式: what a box takes in (`appState.boxSelectionMode`).
 fn box_mode(m: super::super::app_state::BoxSelectionMode) -> super::super::bounds::BBoxMode {
     match m { super::super::app_state::BoxSelectionMode::Contain => super::super::bounds::BBoxMode::Contain, super::super::app_state::BoxSelectionMode::Overlap => super::super::bounds::BBoxMode::Overlap }
 }

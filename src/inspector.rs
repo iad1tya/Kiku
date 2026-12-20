@@ -5,7 +5,7 @@
 
 use crate::app::Workspace;
 use crate::design::{Button, ButtonSize, color, geo};
-use crate::settings::tr;
+use crate::l10n::tr;
 use crate::theme::Theme;
 use crate::ui::icon;
 use fdl_core::store::Entry;

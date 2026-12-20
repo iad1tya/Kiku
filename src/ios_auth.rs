@@ -32,7 +32,7 @@ thread_local! {
     static SHEET: RefCell<Option<(Retained<AnyObject>, Retained<AnyObject>)>> = const { RefCell::new(None) };
 }
 
-/// The person closed the sheet, or swiped it away) before signing in.
+/// The person closed the sheet (取消, or swiped it away) before signing in.
 static CLOSED: AtomicBool = AtomicBool::new(false);
 
 /// Whether the sheet was closed without signing in since the last ask (the runtime
@@ -149,7 +149,7 @@ pub fn present(url: &str, scheme: &str) -> bool {
     true
 }
 
-/// Closes the sheet if it is upin the app while it waits).
+/// Closes the sheet if it is up (取消 in the app while it waits).
 pub fn close() {
     if let Some((session, _)) = SHEET.with_borrow_mut(|s| s.take()) {
         unsafe { let _: () = msg_send![&*session, cancel]; }

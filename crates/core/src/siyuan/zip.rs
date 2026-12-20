@@ -1,4 +1,4 @@
-//! Unpacking a `.sy.zip`'s› SiYuan .sy.zip) without a zip crate:
+//! Unpacking a `.sy.zip` (思源's 导出 › SiYuan .sy.zip) without a zip crate:
 //! the central directory at the end lists each entry, whose data is stored
 //! or raw deflate (`miniz_oxide`). No Zip64: an export that large is refused.
 
@@ -25,7 +25,7 @@ pub fn files(zip: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
         let raw = zip.get(at + 46..at + 46 + name_len).ok_or("zip 文件已损坏")?;
         at += 46 + name_len + extra + comment;
         if size == 0xffff_ffff || full == 0xffff_ffff { return Err("不支持 Zip64 格式的压缩包".into()) }
-        //writes UTF-8 names (flag bit 11); anything else is read the same, lossily.
+        // 思源 writes UTF-8 names (flag bit 11); anything else is read the same, lossily.
         let name = String::from_utf8_lossy(raw).replace('\\', "/");
         if name.ends_with('/') { continue }
         let rel = PathBuf::from(&name);

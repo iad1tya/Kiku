@@ -134,7 +134,7 @@ pub fn bg_canon(name: &str) -> &str {
 }
 
 /// Block background for a DocxXML color name (behavior-spec §7.4
-/// "" column, core.js `Li`): block backgrounds, table cells and
+/// "实际背景" column, core.js `Li`): block backgrounds, table cells and
 /// callout fills.
 pub fn block_bg(name: &str) -> Option<Rgba> {
     Some(match name {
@@ -157,8 +157,8 @@ pub fn block_bg(name: &str) -> Option<Rgba> {
     })
 }
 
-/// Block background palette, andin the handle
-/// menu's: two rows of eight, the first slot of row one restoring the
+/// Block background palette (单元格背景颜色, and 背景颜色 in the handle
+/// menu's 颜色): two rows of eight, the first slot of row one restoring the
 /// default.
 pub const CELL_BG_COLORS: [Option<&str>; 16] = [
     None,
@@ -225,7 +225,7 @@ pub fn callout_border(name: &str) -> Option<Rgba> {
     })
 }
 
-/// Border picker swatches (§9.1 "swatch").
+/// Border picker swatches (§9.1 "面板 swatch").
 pub fn callout_border_swatch(name: &str) -> Option<Rgba> {
     Some(match name {
         "gray" => hex(0xdee0e3),

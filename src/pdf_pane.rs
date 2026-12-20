@@ -1,8 +1,9 @@
 //! Built-in PDF Side-by-Side Pane with `#page=N` deep-link citations.
 
-use crate::app::{View, Workspace};
+use crate::app::Workspace;
+use crate::shell::View;
 use crate::design::{Button, ButtonSize, color};
-use crate::settings::tr;
+use crate::l10n::tr;
 use crate::theme::Theme;
 use crate::ui::icon;
 use gpui::*;
@@ -254,7 +255,7 @@ impl Workspace {
         let img = pdf.cached.as_ref().map(|(_, i)| i.clone());
 
         let toolbar = div()
-            .h(px(crate::app::HEADER_H))
+            .h(px(crate::design::HEADER_H))
             .px(px(14.))
             .border_b_1()
             .border_color(color::border())

@@ -1,6 +1,10 @@
 //! Clipboard import: HTML (other apps, web pages) and Markdown to DocxXML
 //! blocks. Reading the pasteboard itself is `clipboard.rs`.
 
+
+/// An empty paragraph in a Markdown file: a line a reader would skip shows
+/// as a blank line everywhere (Obsidian, Typora, GitHub) written this way.
+pub const BLANK: &str = "&nbsp;";
 use crate::model::*;
 use html5ever::tendril::TendrilSink;
 use markup5ever_rcdom::{Handle, NodeData, RcDom};
@@ -235,7 +239,7 @@ fn code_pre(pre: &Handle) -> bool {
 }
 
 /// A code block's box (DeepSeek, ChatGPT, Kimi…): one code `<pre>` and beside it only a few words,
-/// its language label and buttons, Copy code,. The label, when it names a language, is the
+/// its language label and buttons (复制, Copy code, 运行). The label, when it names a language, is the
 /// block's language; the words are not text.
 fn code_box(n: &Handle) -> Option<(Handle, Option<String>)> {
     let pre = find(n, "pre").filter(code_pre)?;
@@ -303,7 +307,7 @@ fn word_list_level(st: &[(String, String)]) -> Option<usize> {
     v.split_whitespace().find_map(|w| w.strip_prefix("level")?.parse().ok()).filter(|&l| l >= 1)
 }
 
-/// The text of Word's list marker (`1.`, `a)`, ``, `·`, `o`).
+/// The text of Word's list marker (`1.`, `a)`, `一、`, `·`, `o`).
 fn word_marker(n: &Handle) -> Option<String> {
     if style(n).iter().any(|(k, v)| k == "mso-list" && v == "ignore") {
         let mut s = String::new();
@@ -520,7 +524,7 @@ fn node(n: &Handle, ctx: &Ctx, out: &mut Vec<Block>, para: &mut RichText) {
             // A formula (KaTeX, MathJax, MathML): its TeX, not the glyphs drawn for it.
             if let Some((src, display)) = tex(n, &t) {
                 let mut eq = RichText::default();
-                eq.push(crate::editor::core::EQUATION, Marks { inline: Some(crate::docxml::to_inline(InlineKind::Equation(src))), ..ctx.marks.clone() });
+                eq.push(crate::model::EQUATION, Marks { inline: Some(crate::docxml::to_inline(InlineKind::Equation(src))), ..ctx.marks.clone() });
                 if display {
                     flush(para, ctx, out);
                     let mut b = Block::new(BlockKind::Text, eq);
@@ -544,7 +548,9 @@ fn node(n: &Handle, ctx: &Ctx, out: &mut Vec<Block>, para: &mut RichText) {
                     trim_end_spaces(para);
                     para.push("\n", ctx.marks.clone());
                 }
-                // Superscript / subscript text is wrapped in parentheses.
+                // Superscript / subscript text is wrapped in parentheses; an empty one is nothing (Gemini's
+                // citation marks: `<sup data-turn-source-index>` with no number in it, made "()" in every sentence).
+                "sup" | "sub" if { let mut t = String::new(); raw_text(n, &mut t); t.trim().is_empty() } => {}
                 "sup" | "sub" => {
                     let c = inline_ctx(n, &t, &st, ctx);
                     para.push("(", c.marks.clone());
@@ -651,7 +657,7 @@ fn node(n: &Handle, ctx: &Ctx, out: &mut Vec<Block>, para: &mut RichText) {
                     }
                     list.push(b);
                 }
-                //: `.callout-block` carries the colours, the container
+                // 高亮块: `.callout-block` carries the colours, the container
                 // above it the emoji id.
                 _ if has_own_class(n, "markdown-alert") && let Some(b) = html_alert(n, &bctx) => {
                     flush(para, ctx, out);
@@ -675,8 +681,11 @@ fn node(n: &Handle, ctx: &Ctx, out: &mut Vec<Block>, para: &mut RichText) {
                             }
                         }
                     }
-                    // An empty paragraph is a blank line.
-                    if out.len() == before && t == "p" {
+                    // An empty paragraph is a blank line, but not the `<p></p>` a stray `</p>` leaves after a box of
+                    // the page's own controls that ended its paragraph (Gemini's sources chip: a `<div>` holding a
+                    // button, inside the `<p>`).
+                    let stray = n.children.borrow().is_empty() && prev_element(n).is_some_and(|p| tag(&p).as_deref() == Some("div") && { let mut t = String::new(); raw_text(&p, &mut t); t.trim().is_empty() } && find(&p, "img").is_none());
+                    if out.len() == before && t == "p" && !stray {
                         let mut b = Block::text("");
                         b.align = bctx.align.unwrap_or_default();
                         out.push(b);
@@ -1006,6 +1015,20 @@ fn code(pre: &Handle, label: Option<String>) -> Block {
     Block::new(BlockKind::code(lang), RichText::plain(text))
 }
 
+/// The element before `n` among its parent's children (text of white space and comments aside).
+fn prev_element(n: &Handle) -> Option<Handle> {
+    let parent = n.parent.take();
+    let p = parent.as_ref().and_then(|w| w.upgrade());
+    n.parent.set(parent);
+    let kids = p?.children.borrow().clone();
+    let at = kids.iter().position(|c| std::rc::Rc::ptr_eq(c, n))?;
+    kids[..at].iter().rev().find(|c| match &c.data {
+        NodeData::Text { contents } => !contents.borrow().trim().is_empty(),
+        NodeData::Comment { .. } => false,
+        _ => true,
+    }).filter(|c| matches!(c.data, NodeData::Element { .. })).cloned()
+}
+
 /// Language from `language-x` / `lang-x` / `highlight-source-x` classes or a
 /// `lang` attribute on the `<pre>`, its `<code>` or a wrapping element.
 fn code_lang(pre: &Handle) -> Option<String> {
@@ -1041,7 +1064,7 @@ fn code_lang(pre: &Handle) -> Option<String> {
     None
 }
 
-/// Where a lazy-loading page,, most blogs) keeps a picture's address until it scrolls
+/// Where a lazy-loading page (公众号, 知乎, most blogs) keeps a picture's address until it scrolls
 /// into view, `src` being a placeholder meanwhile (#607: the pictures below the fold came in broken).
 const LAZY_SRC: [&str; 8] = ["data-src", "data-original", "data-actualsrc", "data-original-src", "data-lazy-src", "data-lazyload", "data-url", "data-echo"];
 
@@ -1727,7 +1750,7 @@ fn list_item(line: &str) -> Option<(Marker, usize, &str)> {
         }
         let tail = &rest[digits..];
         let d = tail.chars().next().filter(|c| matches!(c, '.' | ')' | '。' | '．'))?;
-        // `1。` needs no space, but `2024。` or `3．14` starts no list.
+        // `1。有序` needs no space, but `2024。` or `3．14` starts no list.
         let next = tail[d.len_utf8()..].chars().next();
         let tight = matches!(d, '。' | '．') && digits <= 2 && next.is_some_and(|c| !c.is_whitespace() && !c.is_ascii_digit());
         (Marker::Ordered(rest[..digits].parse().ok()?), digits + d.len_utf8(), tight)
@@ -1804,7 +1827,7 @@ fn display_math(lines: &[&str]) -> Option<(Block, usize)> {
         return None;
     }
     let mut text = RichText::default();
-    text.push(crate::editor::core::EQUATION, Marks { inline: Some(crate::docxml::to_inline(InlineKind::Equation(src.to_string()))), ..Marks::default() });
+    text.push(crate::model::EQUATION, Marks { inline: Some(crate::docxml::to_inline(InlineKind::Equation(src.to_string()))), ..Marks::default() });
     let mut b = Block::new(BlockKind::Text, text);
     b.align = Align::Center;
     Some((b, end))
@@ -1814,7 +1837,7 @@ fn display_math(lines: &[&str]) -> Option<(Block, usize)> {
 fn lazy_line(l: &str) -> bool {
     let b = l.trim();
     !b.is_empty() && list_item(l).is_none() && empty_item(l).is_none() && fence(l).is_none() && !divider(b)
-        && !b.starts_with(['#', '＃', '|', '｜', '$']) && quote_line(b).is_none() && b != crate::markdown::BLANK && todo_prefix(b).is_none()
+        && !b.starts_with(['#', '＃', '|', '｜', '$']) && quote_line(b).is_none() && b != BLANK && todo_prefix(b).is_none()
 }
 
 fn todo_prefix(s: &str) -> Option<(bool, &str)> {
@@ -1854,8 +1877,8 @@ fn md_blocks(lines: &[&str], off: Off, mut spans: Option<&mut Vec<(usize, usize)
         }
         let ind = indent_of(line);
         let body = line.trim();
-        // An empty paragraph, as Markdown files are written (`markdown::BLANK`).
-        if body == crate::markdown::BLANK {
+        // An empty paragraph, as Markdown files are written (`BLANK`).
+        if body == BLANK {
             out.push(Block::text(""));
             last_list = false;
             i += 1;
@@ -1923,8 +1946,8 @@ fn md_blocks(lines: &[&str], off: Off, mut spans: Option<&mut Vec<(usize, usize)
             // The item's own lines: anything indented past its marker.
             let mut j = i + 1;
             let mut sub: Vec<&str> = vec![];
-            // Pasted, a line of words right under the item (`1.` then its note, unindented, as
-            // Gemini'swrites it) is the item's (CommonMark's lazy line), not a paragraph
+            // Pasted, a line of words right under the item (`1. 第一步` then its note, unindented, as
+            // Gemini's 复制 writes it) is the item's (CommonMark's lazy line), not a paragraph
             // that ends the list and restarts its numbering.
             let mut lazy: Vec<&str> = vec![];
             if !off.file {
@@ -1971,9 +1994,23 @@ fn md_blocks(lines: &[&str], off: Off, mut spans: Option<&mut Vec<(usize, usize)
                     }
                 },
             };
-            let mut kids: Vec<Block> = lazy.iter().map(|l| Block::new(BlockKind::Text, md_inline(&tabs(l)))).collect();
-            kids.extend(md_blocks(&sub, off, None));
-            out.push(Block::new(kind, md_inline(text.trim())).with_children(kids));
+            // `- ![alt](src)` or `1. ![alt](src)`: an item that is only a picture (how Obsidian writes one) is a
+            // bullet holding the image, read as a picture line is (its alt, width, an `<img>`); a paste's stays words.
+            let sole = off.file.then(|| image_line(text.trim()).map(|(a, s)| { let (a, w) = alt_width(a); (md_inline(a).text, s.to_string(), w, None, None) }).or_else(|| html_image_line(text.trim()))).flatten();
+            let mut children = match sole.clone() {
+                Some((alt, src, width, share, side)) => {
+                    let caption = (off.alt && !alt.is_empty()).then_some(alt);
+                    let mut img = Block::new(BlockKind::Image { src_kind: "src".into(), src, width, height: None, caption, crop: None, share }, RichText::default());
+                    img.align = side.unwrap_or(crate::model::Align::Center);
+                    vec![img]
+                }
+                None => vec![],
+            };
+            children.extend(lazy.iter().map(|l| Block::new(BlockKind::Text, md_inline(&tabs(l)))));
+            children.extend(md_blocks(&sub, off, None));
+            // (the picture is the item's content, not words: the item keeps none of its own)
+            let words = if sole.is_some() { "" } else { text.trim() };
+            out.push(Block::new(kind, md_inline(words)).with_children(children));
             last_list = true;
             i = j;
             continue;
@@ -2395,7 +2432,7 @@ fn pipe_table(lines: &[&str]) -> Option<(Block, usize)> {
 /// What another app's copy pastes as, `html` its HTML read as blocks: those blocks, unless they are
 /// only the picture beside them (a picture copied from a web page pastes as the picture). A
 /// spreadsheet's copy (WPS, Excel, Numbers) also holds a picture of its cells; when its HTML gives
-/// nothing better, the tab-separated text is the table, not the picture's). `None`: the
+/// nothing better, the tab-separated text is the table, not the picture (飞书's). `None`: the
 /// picture, or the text, pastes instead.
 pub fn rich_paste(html: Option<Vec<Block>>, text: Option<&str>, has_image: bool) -> Option<Vec<Block>> {
     let pictures = |b: &[Block]| b.iter().all(|b| matches!(b.kind, BlockKind::Image { .. }));
@@ -2519,7 +2556,7 @@ pub(crate) fn math_at(prev: Option<char>, rest: &str) -> Option<(usize, usize)> 
     None
 }
 
-/// (Chinese and the like run on without spaces: `$x^2$` is an equation, as Pandoc and
+/// (Chinese and the like run on without spaces: `标题$x^2$` is an equation, as Pandoc and
 /// Obsidian read it, #752; only an ASCII letter or digit next to a `$` makes it words)
 pub(crate) fn math_boundary(c: Option<char>) -> bool {
     c.is_none_or(|c| c.is_whitespace() || c.is_ascii_punctuation() || !c.is_ascii())
@@ -2621,7 +2658,7 @@ pub fn md_inline(s: &str) -> RichText {
         // Equations: `$$x$$` and `$x$` with whitespace/line boundaries.
         if c == '$' && let Some((n, end)) = math_at(prev, rest) {
             flush(&mut plain, &mut out);
-            out.push(crate::editor::core::EQUATION, Marks { inline: Some(crate::docxml::to_inline(InlineKind::Equation(markdown_equation_source(&rest[n..n + end])))), ..Marks::default() });
+            out.push(crate::model::EQUATION, Marks { inline: Some(crate::docxml::to_inline(InlineKind::Equation(markdown_equation_source(&rest[n..n + end])))), ..Marks::default() });
             i += n * 2 + end;
             continue;
         }
@@ -2635,7 +2672,7 @@ pub fn md_inline(s: &str) -> RichText {
         // `[^id]`: a footnote reference; `[^id]:` opening the block is its definition, text.
         if c == '[' && prev != Some('!') && let Some((id, n)) = footnote_ref(rest) && !(i == 0 && rest[n..].starts_with(':')) && !rest[n..].starts_with('(') {
             flush(&mut plain, &mut out);
-            out.push(crate::editor::core::EQUATION, Marks { inline: Some(crate::docxml::to_inline(InlineKind::Footnote(id.to_string()))), ..Marks::default() });
+            out.push(crate::model::EQUATION, Marks { inline: Some(crate::docxml::to_inline(InlineKind::Footnote(id.to_string()))), ..Marks::default() });
             i += n;
             continue;
         }
@@ -2711,7 +2748,7 @@ pub fn md_inline(s: &str) -> RichText {
             i += 3 + end + 4;
             continue;
         }
-        // `＊` / `＊＊`: only a closed pair is emphasis; a lone `＊` stays itself.
+        // `＊强调＊` / `＊＊加粗＊＊`: only a closed pair is emphasis; a lone `＊` stays itself.
         if c == '＊' {
             let n = rest.chars().take_while(|&x| x == '＊').count();
             let run = &rest[..n * 3];
@@ -3037,7 +3074,7 @@ mod tests {
 
     #[test]
     fn wps_sheet_page_is_a_table() {
-        // WPS's HTML Format: the whole page, Office conditional comments and styles in the head,
+        // WPS 表格's HTML Format: the whole page, Office conditional comments and styles in the head,
         // the fragment markers inside the row.
         let page = "<html xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\" xmlns=\"http://www.w3.org/TR/REC-html40\">\r\n<head>\r\n<meta http-equiv=Content-Type content=\"text/html; charset=utf-8\">\r\n<meta name=ProgId content=Excel.Sheet>\r\n<meta name=Generator content=\"WPS Office ET\">\r\n<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Sheet1</x:Name></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->\r\n<style>\r\n<!--\r\n@page {margin:1in 0.75in;}\r\ntd {mso-number-format:General;}\r\n.et2 {font-weight:700;}\r\n-->\r\n</style>\r\n</head>\r\n<body link=\"blue\" vlink=\"purple\">\r\n<table width=\"144\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style='width:108pt;border-collapse:collapse;table-layout:fixed;'>\r\n<col width=\"72\" span=\"2\" style='width:54pt;'/>\r\n<tr height=\"19\" style='height:14.25pt;'>\r\n<!--StartFragment-->\r\n<td class=\"et2\" height=\"19\" width=\"72\" style='height:14.25pt;width:54pt;' x:str>能力</td>\r\n<td class=\"et2\" width=\"72\" style='width:54pt;' x:str>常用中间件</td>\r\n</tr>\r\n<tr height=\"19\" style='height:14.25pt;'>\r\n<td height=\"19\" style='height:14.25pt;' x:str>CI/CD</td>\r\n<td x:num>12</td>\r\n<!--EndFragment-->\r\n</tr>\r\n</table>\r\n</body>\r\n</html>";
         let b = html_to_blocks(page);
@@ -3047,7 +3084,7 @@ mod tests {
     }
 
     /// #607: copied from a lazy-loading page, the pictures not yet scrolled to carry a placeholder in
-    /// `src` and the picture in a data- attribute`data-src`,`data-actualsrc` /
+    /// `src` and the picture in a data- attribute (公众号 `data-src`, 知乎 `data-actualsrc` /
     /// `data-original`), or only a `srcset`.
     #[test]
     fn lazy_pictures_paste_their_real_address() {
@@ -3159,7 +3196,7 @@ mod tests {
 
     #[test]
     fn feishu_numbered_heading_is_one_heading() {
-        // Feishu's H3 withis a heading in a list item (#594): one numbered heading, not
+        // Feishu's H3 with 标题自动编号 is a heading in a list item (#594): one numbered heading, not
         // an empty item and the heading on a line of its own; the list's items around it stay items.
         let x = xml("<ol><li><h3>一H3标题加序号</h3></li><li><div>有序列表</div></li><li><h3>二H3标题加序号</h3></li></ol><ul><li><h2>要点</h2></li></ul>");
         assert!(x.contains("<h3 seq=\"auto\">一H3标题加序号</h3>\n<ol>\n  <li>有序列表</li>\n</ol>\n<h3 seq=\"auto\">二H3标题加序号</h3>"), "{x}");
@@ -3195,6 +3232,48 @@ mod tests {
         let x = docxml::serialize(&Document { blocks: super::markdown_to_blocks("> [!NOTE]+\n> x\n", off), ..Default::default() });
         assert!(x.contains("md-type=\"NOTE+\""), "{x}");
     }
+
+    /// `- ![alt](src)` becomes a bullet + Image child (file mode only).
+    #[test]
+    fn list_item_with_a_single_image() {
+        use crate::model::BlockKind;
+        let off = crate::paste::Off { file: true, ..Default::default() };
+        let blocks = super::markdown_to_blocks("- ![宝宝湖边](assets/[微信]小考拉/宝宝湖边_20261206_2.jpg)\n", off);
+        assert_eq!(blocks.len(), 1, "{blocks:?}");
+        match &blocks[0].kind {
+            BlockKind::Bullet => {
+                assert!(blocks[0].text.text.is_empty(), "bullet's text should be empty: {:?}", blocks[0].text);
+                assert_eq!(blocks[0].children.len(), 1, "one image child: {:?}", blocks[0].children);
+                match &blocks[0].children[0].kind {
+                    BlockKind::Image { src, .. } => assert_eq!(src, "assets/[微信]小考拉/宝宝湖边_20261206_2.jpg", "{:?}", blocks[0].children[0]),
+                    other => panic!("expected an image child: {other:?}"),
+                }
+            },
+            _ => panic!("expected a bullet block: {:?}", blocks[0]),
+        }
+        // With text before the image: stays words in the bullet.
+        let blocks = super::markdown_to_blocks("- 小考拉：![宝宝湖边](assets/x.jpg)\n", off);
+        assert_eq!(blocks.len(), 1, "{blocks:?}");
+        match &blocks[0].kind {
+            BlockKind::Bullet => {
+                assert!(!blocks[0].text.text.is_empty(), "bullet should have text: {:?}", blocks[0].text);
+                assert!(blocks[0].children.is_empty(), "no children when text precedes image: {:?}", blocks[0].children);
+            },
+            _ => panic!("expected a bullet block: {:?}", blocks[0]),
+        }
+        // Paste mode (file: false): no images at all.
+        let off = crate::paste::Off { file: false, ..Default::default() };
+        let blocks = super::markdown_to_blocks("- ![alt](src.jpg)\n", off);
+        assert_eq!(blocks.len(), 1, "{blocks:?}");
+        match &blocks[0].kind {
+            BlockKind::Bullet => {
+                assert!(!blocks[0].text.text.is_empty(), "paste keeps the syntax as words: {:?}", blocks[0].text);
+                assert!(blocks[0].children.is_empty(), "no children in paste mode: {:?}", blocks[0].children);
+            },
+            _ => panic!("expected a bullet block: {:?}", blocks[0]),
+        }
+    }
+
 
     #[test]
     fn markdown() {
@@ -3264,7 +3343,7 @@ mod tests {
         ] {
             let blocks = super::markdown_to_blocks(src, Default::default());
             assert_eq!(blocks.len(), 1, "{src}: {blocks:?}");
-            assert_eq!(blocks[0].text.text, crate::editor::core::EQUATION);
+            assert_eq!(blocks[0].text.text, crate::model::EQUATION);
             let inline = blocks[0].text.spans().next().unwrap().1.inline.clone().unwrap();
             assert_eq!(inline.equation().unwrap(), equation);
         }
@@ -3302,6 +3381,13 @@ mod tests {
     }
 
     #[test]
+    fn citation_marks_with_nothing_in_them_leave_nothing() {
+        // Gemini's answer: an empty `<sup>` for each citation, its sources chip a `<div>` (a button) inside the `<p>`
+        let x = xml("<p>主要事务如下：<source-footnote><sup class=\"superscript\" data-turn-source-index=\"1\"><!----></sup></source-footnote><sources-carousel-inline>   <source-inline-chip><div class=\"source-inline-chip-container\"><button><span class=\"source-title\">中国新闻网</span></button></div></source-inline-chip></sources-carousel-inline></p><p>x<sup>2</sup></p>");
+        assert_eq!(x, "<title></title>\n<p>主要事务如下：</p>\n<p>x(2)</p>\n");
+    }
+
+    #[test]
     fn inline_boxes_and_monospace_words_stay_in_their_line() {
         // Notion's page: inline code in a `<div style="display: inline">`, a span in a monospace
         // face; an empty line held open by a zero-width space.
@@ -3329,7 +3415,7 @@ mod tests {
 
     #[test]
     fn pasted_markdown_blank_lines_only_set_blocks_apart() {
-        // DeepSeek's and ChatGPT's: a blank line between every two blocks and items, two or three
+        // DeepSeek's and ChatGPT's 复制: a blank line between every two blocks and items, two or three
         // after a nested list — no empty paragraphs, one list numbered on.
         let md = "## 标题\n\n段落一\n\n\n段落二\n\n1. 一\n\n2. 二\n   - 子\n\n\n\n3. 三\n";
         let x = docxml::serialize(&Document { blocks: super::markdown_to_blocks(md, Default::default()), ..Default::default() });

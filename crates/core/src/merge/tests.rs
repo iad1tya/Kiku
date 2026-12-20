@@ -295,7 +295,7 @@ fn random_disjoint_edits_merge_to_both_applied() {
     }
 }
 
-///: one side comments on words, the other edits the same paragraph elsewhere and replies to
+/// 评论: one side comments on words, the other edits the same paragraph elsewhere and replies to
 /// an older thread: no conflict, the comment finds its words in the merged text, both replies stay.
 #[test]
 fn a_comment_on_one_side_and_an_edit_on_the_other_merge() {

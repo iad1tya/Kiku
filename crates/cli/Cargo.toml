@@ -10,7 +10,6 @@ description = "The Kiku library from the command line: read, search, edit and sc
 license = "MIT"
 readme = "../../README.md"
 authors = ["iad1tya <https://github.com/iad1tya>"]
-repository = "https://github.com/iad1tya/Kiku"
 
 [[bin]]
 name = "kiku-cli"

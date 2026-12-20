@@ -1,59 +1,73 @@
-//! Quiet's design system (settled 2026-11-22, docs/design/DESIGN_SYSTEM.md): shadcn/ui (MIT),
+//! Kiku's design system (settled 2026-11-22, docs/design/DESIGN_SYSTEM.md): shadcn/ui (MIT),
 //! **Nova's colours** — the Neutral theme, fields on a hairline, `accent` under the pointer, `muted`
-//! for what is selected — on **Vega's geometry**: 36pt controls at 8pt corners, 8pt menus over 6pt
-//! rows of 32, popovers padded 16, a 40pt table head over 8pt cell padding; all corners hang off one
-//! base radius, `R`. Popovers and cards take **affectUI's edge** (MIT, github.com/flohoeller/affectui;
+//! for what is selected — on **Vega's geometry**: 36pt controls at `rounded-md`, `rounded-md` menus
+//! over `rounded-sm` rows of 32, popovers padded 16, a 40pt table head over 8pt cell padding; all
+//! corners hang off one base radius, `R` (12: controls 10, rows 8, cards 16). Popovers and cards take **affectUI's edge** (MIT, github.com/flohoeller/affectui;
 //! `shadow::popover`, `shadow::frame`): one 0.5pt ring and a soft drop, not shadcn's 1px ring over a
 //! shadow.
 //!
 //! Tokens live here; the components built from them in the submodules (docs/design/COMPONENTS.md),
-//! all of them live in thepanel (`crate::gallery`, `quiet_md --components`). Every token reads `theme::dark()` when called.
+//! all of them live in the 组件库 panel (`crate::gallery`, `quiet_md --components`). Every token reads `theme::dark()` when called.
 //! shadcn's colours are OKLCH; the hex here is their sRGB.
 
 // A token set: the whole of it is kept, ahead of the components that will use each token.
 #![allow(dead_code)]
 
 mod base;
+pub mod tooltip;
+pub mod ui_text;
 pub mod badge;
 pub mod button;
 pub mod calendar;
 pub mod card;
 pub mod control;
+#[cfg(test)]
+mod contract;
 pub mod dialog;
 pub mod field;
 pub mod focus;
+pub mod input;
+pub mod kit;
+pub mod layer;
 pub mod menu;
+pub mod motion;
+pub mod rows;
 pub mod scroll;
+pub mod select;
 pub mod status;
 pub mod toast;
 pub mod toolbar;
 
 // The library's surface, whether or not every piece has a caller yet.
 #[allow(unused_imports)]
-pub use base::icon;
+pub use base::{editor_icon, icon, shell_icon};
 #[allow(unused_imports)]
 pub use badge::{Badge, Kbd, KbdGroup};
 #[allow(unused_imports)]
 pub use button::{Button, ButtonSize, ButtonVariant};
 pub use calendar::Calendar;
 #[allow(unused_imports)]
-pub use card::{Card, Item, Separator};
+pub use card::{Card, CardContent, CardFooter, CardHeader, Item, Separator};
 #[allow(unused_imports)]
 pub use toast::{Toast, ToastTone};
 #[allow(unused_imports)]
-pub use control::{Checkbox, Radio, Segment, Segmented, Slider, Swatch, Switch};
+pub use control::{Checkbox, Radio, RadioGroup, Segment, Segmented, Slider, Swatch, Switch};
 #[allow(unused_imports)]
 pub use dialog::{Dialog, DialogFocus, scrim, set_keyboard};
 #[allow(unused_imports)]
-pub use field::{Field, FieldSize, Label, Textarea};
+pub use field::{Field, FieldError, FieldGroup, FieldSize, Label, Textarea};
+pub use input::Input;
 #[allow(unused_imports)]
 pub use scroll::ScrollBar;
+pub use select::{Select, SelectEvent, SelectItem, SelectList};
 #[allow(unused_imports)]
 pub use status::{Avatar, Notice, Progress, Spinner, StatusDot};
-pub use menu::{Align, MenuItem, MenuLabel, MenuSeparator, Popover, beside, menu_has_focus, beside_in, hang, room, sub_hover, sub_move, submenu_area};
-pub use toolbar::{ButtonGroup, ButtonGroupSeparator, Toggle, ToggleGroup, ToggleSize, Toolbar};
+pub use menu::{Align, MenuItem, MenuLabel, MenuSeparator, Popover, beside, beside_row, record_row, painted_row, menu_has_focus, beside_in, hang, room, sub_hover, sub_move, submenu_area};
+pub use toolbar::{ButtonGroup, ButtonGroupSeparator, Toggle, ToggleGroup, Toolbar};
+#[cfg(not(target_family = "wasm"))]
+pub use toolbar::ToggleSize;
 
-/// The pointer over a control (docs/design/DESIGN_SYSTEM.md「: a button, a select's trigger, a
+/// The pointer over a control (docs/design/DESIGN_SYSTEM.md「指针」): a button, a select's trigger, a
 /// switch, a checkbox, a tab, a swatch, a card takes the pointing hand (maintainer 2026-12-05, after
 /// #538 had them all on the arrow). Rows in a menu or a list keep the arrow (Radix's items are
 /// `cursor-default`), as does anything disabled; text takes the I-beam, what drags `OpenHand`.
@@ -67,31 +81,7 @@ impl<T: gpui::Styled> Pointer for T {}
 use crate::theme::{dark, rgbaf};
 use gpui::{BoxShadow, Bounds, Corners, Hsla, Pixels, Window, point, px, rgb};
 
-/// The neutral ramp (Tailwind's neutral, which shadcn's Neutral theme is built from).
-pub mod neutral {
-    pub const N0: u32 = 0xffffff;
-    /// oklch(0.985 0 0)
-    pub const N50: u32 = 0xfafafa;
-    /// oklch(0.97 0 0)
-    pub const N100: u32 = 0xf5f5f5;
-    /// oklch(0.922 0 0)
-    pub const N200: u32 = 0xe5e5e5;
-    pub const N300: u32 = 0xd4d4d4;
-    /// oklch(0.708 0 0)
-    pub const N400: u32 = 0xa1a1a1;
-    /// oklch(0.556 0 0)
-    pub const N500: u32 = 0x737373;
-    /// oklch(0.439 0 0)
-    pub const N600: u32 = 0x525252;
-    /// oklch(0.371 0 0)
-    pub const N700: u32 = 0x404040;
-    /// oklch(0.269 0 0)
-    pub const N800: u32 = 0x262626;
-    /// oklch(0.205 0 0)
-    pub const N900: u32 = 0x171717;
-    /// oklch(0.145 0 0)
-    pub const N950: u32 = 0x0a0a0a;
-}
+pub use crate::theme::neutral;
 
 fn hex(v: u32) -> Hsla { rgb(v).into() }
 /// `light` in the light look, `dark` in the dark one.
@@ -101,7 +91,7 @@ pub fn alpha(mut h: Hsla, a: f32) -> Hsla { h.a *= a; h }
 
 /// Semantic colours: shadcn's theme variables (Neutral).
 ///
-/// One change for shadcn's dark look: its page is 0.145 and its popovers 0.205, but Quiet's dark
+/// One change for shadcn's dark look: its page is 0.145 and its popovers 0.205, but Kiku's dark
 /// page is lighter (#1c1c1c), so popovers and cards go one step up (0.269) and `accent`, drawn on
 /// them, with them (0.371, shadcn's own dark accent on its site).
 pub mod color {
@@ -123,6 +113,8 @@ pub mod color {
     pub fn muted() -> Hsla { pick(N100, N800) }
     /// Captions, icons, row numbers.
     pub fn muted_foreground() -> Hsla { pick(N500, N400) }
+    /// Selected text in a field: Kiku's blue at 24%, as in the document (`Theme::selection`).
+    pub fn selection() -> Hsla { crate::theme::Theme::selection() }
     /// Placeholders: shadcn's `muted-foreground`.
     pub fn placeholder() -> Hsla { muted_foreground() }
     /// Under the pointer; a ghost button that is on.
@@ -165,23 +157,53 @@ pub mod color {
     pub fn muted_half() -> Hsla { alpha(muted(), 0.5) }
     /// `primary/80`: the primary button under the pointer.
     pub fn primary_hover() -> Hsla { alpha(primary(), 0.8) }
-    /// The secondary button under the pointer: `secondary` mixed 5% toward `foreground`.
-    pub fn secondary_hover() -> Hsla { let mut h = secondary(); h.l = h.l * 0.95 + foreground().l * 0.05; h }
+    /// The secondary button under the pointer: `color-mix(in oklch, var(--secondary), var(--foreground)
+    /// 5%)` (style-vega.css), both grey, so OKLCH L 0.95 × 0.97 + 0.05 × 0.145 = 0.92875 / dark 0.95 ×
+    /// 0.269 + 0.05 × 0.985 = 0.30485, to sRGB by CSS Color 4 (OKLab, gamma-encoded).
+    pub fn secondary_hover() -> Hsla { pick(0xe7e7e7, 0x2f2f2f) }
     /// `ring/50`: the focus halo round a field with the keyboard in it.
     pub fn focus_ring() -> Hsla { alpha(ring(), 0.5) }
     /// An off switch's track: `input`, `input/80` in the dark.
     pub fn switch_off() -> Hsla { if dark() { alpha(input(), 0.8) } else { input() } }
-    /// A disabled control's text.
-    pub fn disabled() -> Hsla { alpha(muted_foreground(), 0.5) }
+    /// What a disabled control's text comes to: shadcn has no colour for it, the control goes
+    /// `opacity-50`, so `foreground` at 50%.
+    pub fn disabled() -> Hsla { alpha(foreground(), 0.5) }
     /// shadcn's overlay under a dialog: `black/10`.
     pub fn overlay() -> Hsla { crate::theme::rgbaf(0, 0, 0, 0.1) }
+
+    // shadcn's sidebar names (themes.ts `sidebar-*`), over what Kiku's sidebar does draw: it sits
+    // on the window's own ground (`theme.rs`, CLAUDE.md), so these are `Theme`'s, not shadcn's values.
+    /// `sidebar`: the window's ground the sidebar sits on.
+    pub fn sidebar() -> Hsla { crate::theme::Theme::window() }
+    /// `sidebar-foreground`: a row's label.
+    pub fn sidebar_foreground() -> Hsla { crate::theme::Theme::sidebar_text() }
+    /// `sidebar-primary`: the sidebar has none of its own, so the app's `primary`.
+    pub fn sidebar_primary() -> Hsla { primary() }
+    pub fn sidebar_primary_foreground() -> Hsla { primary_foreground() }
+    /// `sidebar-accent`: the selected row (`data-active`); a row under the pointer is fainter
+    /// (`Theme::sidebar_hover`), where shadcn takes `sidebar-accent` for both.
+    pub fn sidebar_accent() -> Hsla { crate::theme::Theme::sidebar_selected() }
+    /// `sidebar-accent-foreground`: the selected row's label.
+    pub fn sidebar_accent_foreground() -> Hsla { crate::theme::Theme::sidebar_text_on() }
+    /// `sidebar-border`: the sidebar draws none (no panel, border or shadow); the app's `border`.
+    pub fn sidebar_border() -> Hsla { border() }
+    /// `sidebar-ring`: the edge of a row being renamed, the sidebar's one focus mark.
+    pub fn sidebar_ring() -> Hsla { crate::theme::Theme::sidebar_field_edge() }
+
+    // shadcn's chart colours, Neutral (themes.ts `chart-1` … `chart-5`, the same in both looks):
+    // oklch(0.87 0 0), (0.556 0 0), (0.439 0 0), (0.371 0 0), (0.269 0 0), in sRGB by CSS Color 4.
+    pub fn chart_1() -> Hsla { hex(N300) }
+    pub fn chart_2() -> Hsla { hex(N500) }
+    pub fn chart_3() -> Hsla { hex(N600) }
+    pub fn chart_4() -> Hsla { hex(N700) }
+    pub fn chart_5() -> Hsla { hex(N800) }
 }
 
-/// The option colours of/(shadcn has none; ours), the twenty slots files store by number:
+/// The option colours of 单选 / 多选 (shadcn has none; ours), the twenty slots files store by number:
 /// - 0–9, the design system's chips: Tailwind's 200 fill under its 800 text; in the dark its 950 at
 ///   60% under the 400 / 500.
-/// - 10–19,'s deeper row (4cf23b9): its own fills and texts in the light; in the dark, as
-///   Notion anddo, a low, muted fill (Tailwind's 800 at 55%) under the 200 of the same hue. They
+/// - 10–19, 飞书多维表格's deeper row (4cf23b9): its own fills and texts in the light; in the dark, as
+///   Notion and 飞书 do, a low, muted fill (Tailwind's 800 at 55%) under the 200 of the same hue. They
 ///   went through the page's mirror (`theme::adapt`) before, which keeps a vivid colour's lightness:
 ///   a mid purple under a mid purple, unreadable (group report, 2026-12-11).
 ///
@@ -204,7 +226,7 @@ pub mod chip {
     pub const CYAN: Chip = Chip(0xa2f4fd, 0x005f78, 0x053345, 0.6, 0x00d3f2);
     pub const SKY: Chip = Chip(0xb8e6fe, 0x00598a, 0x052f4a, 0.6, 0x00bcff);
     pub const ALL: [&Chip; 9] = [&BLUE, &LIME, &YELLOW, &ORANGE, &ROSE, &PINK, &PURPLE, &CYAN, &SKY];
-    /// Slots 10–19:'s fills and texts (light); Tailwind 800 at 55% under its 200 (dark).
+    /// Slots 10–19: 飞书's fills and texts (light); Tailwind 800 at 55% under its 200 (dark).
     pub const DEEPER: [Chip; 10] = [
         Chip(0xbacefd, 0x0c296e, 0x193cb8, 0.55, 0xbedbff), // blue
         Chip(0xb7edb1, 0x124b0c, 0x016630, 0.55, 0xb9f8cf), // green
@@ -272,14 +294,14 @@ pub mod chip {
 /// system's corner cut it thin and crooked: group report, 2026-12-10). 0 where the window has
 /// none: full screen; on Windows also maximized.
 /// - macOS: what AppKit rounds this window by, read from the window itself (`-[NSWindow
-///   _cornerRadius]`, there from macOS 11 to 27): 16 on macOS 27.2 for Quiet's window, with or
+///   _cornerRadius]`, there from macOS 11 to 27): 16 on macOS 27.2 for Kiku's window, with or
 ///   without a toolbar (read and measured from a `winshot`, 2026-12-10). Where AppKit doesn't
 ///   answer: 16 from macOS 26 (the same reading on 27; 26's titled windows without a toolbar),
 ///   10 before (macOS 11–15's titled windows, the long-standing value; not read here).
 /// - Windows: 8 on Windows 11 (build 22000 on), DWM's `DWMWCP_ROUND`, the default for a window
 ///   with a frame (Microsoft Learn, "Apply rounded corners in desktop apps for Windows 11"; 4 is
-///   `DWMWCP_ROUNDSMALL`, which Quiet doesn't ask for); 0 on Windows 10, whose windows are square.
-/// - Linux: 0, Quiet draws its own frame square (`WindowDecorations::Client`).
+///   `DWMWCP_ROUNDSMALL`, which Kiku doesn't ask for); 0 on Windows 10, whose windows are square.
+/// - Linux: 0, Kiku draws its own frame square (`WindowDecorations::Client`).
 pub fn window_radius(window: &Window) -> f32 {
     if window.is_fullscreen() { return 0. }
     #[cfg(target_os = "macos")]
@@ -299,7 +321,7 @@ pub fn window_radius(window: &Window) -> f32 {
             }
         };
         // macOS 26 on: the system's glass is there (`NSGlassEffectView`, new in 26)
-        return read().unwrap_or_else(|| if crate::native_header::supported() { 16. } else { 10. });
+        return read().unwrap_or_else(|| if crate::platform::glass() { 16. } else { 10. });
     }
     #[cfg(target_os = "windows")]
     {
@@ -337,6 +359,8 @@ pub mod menu_w {
 pub mod radius {
     /// Badges and switches (`rounded-4xl` / `rounded-full`).
     pub const PILL: f32 = 999.;
+    /// A sidebar row, and what is dragged as one (a block picked up in a note).
+    pub const ROW: f32 = 9.;
 }
 
 /// Type sizes (Tailwind's text-sm / text-xs).
@@ -363,9 +387,10 @@ pub struct Geo {
     pub field_sm_h: f32,
     pub field_sm_r: f32,
     pub field_px: f32,
-    /// Multi-line boxes.
+    /// Multi-line boxes: corners, side and top / bottom padding (`.cn-textarea` px-2.5 py-2).
     pub area_r: f32,
-    pub area_pad: f32,
+    pub area_px: f32,
+    pub area_py: f32,
     /// Menus: corners, padding; rows: height, corners, side padding, icon gap; a rule's inset.
     pub menu_r: f32,
     pub menu_pad: f32,
@@ -377,12 +402,15 @@ pub struct Geo {
     /// Sidebar rows: the gap between them (the tree's, and the nav's above it), so a selected row
     /// and a hovered one beside it never touch.
     pub sidebar_gap: f32,
-    /// Popovers holding a form: padding, gap between fields, a label over its field.
+    /// Popovers holding a form: padding, gap between fields (a nested `FieldGroup`'s gap-4).
     pub popover_pad: f32,
     pub popover_gap: f32,
     /// Between the lines of a filter / sort panel.
     pub panel_gap: f32,
+    /// A label over its control (`Field`'s gap-3; `FieldLegend`'s mb-3).
     pub label_gap: f32,
+    /// Between the fields of a form on a page or in a dialog (`FieldGroup`'s gap-7).
+    pub field_group_gap: f32,
     /// Between a settings page's sections (a caption and its card): shadcn's settings forms, `gap-8`.
     pub section_gap: f32,
     /// Dialogs: corners, padding, the gap between header, body and footer.
@@ -411,9 +439,8 @@ pub struct Geo {
     pub row_medium: f32,
     pub cell_px: f32,
     pub frame_r: f32,
-    /// Cards in a page; a line in one (`Item`): least height, padding.
+    /// Cards in a page; a line in one (`Item`): padding.
     pub card_r: f32,
-    pub item_h: f32,
     pub item_px: f32,
     pub item_py: f32,
     /// Toasts: corners and padding; tooltips: corners and padding.
@@ -423,16 +450,19 @@ pub struct Geo {
     pub tip_r: f32,
     pub tip_px: f32,
     pub tip_py: f32,
-    /// The add-record line, thebar, aheader.
+    /// The add-record line, the 统计 bar, a 分组 header.
     pub add_row_h: f32,
     pub footer_h: f32,
     pub group_h: f32,
 }
 
-/// The base radius (`--radius`, 0.625rem). Vega's corners all hang off it — `rounded-sm` R−4,
-/// `rounded-md` R−2, `rounded-lg` R, `rounded-xl` R+4. To round the look (wanted in time), move a
-/// component up a step, as Maia does (`R - 2.` → `R + 2.`), keeping inner = outer − padding; raising
-/// `R` only scales every corner alike.
+/// The base radius (`--radius`, 0.625rem). Our corners all hang off it by steps of 2 — `rounded-sm`
+/// R−4, `rounded-md` R−2, `rounded-lg` R, `rounded-xl` R+4, `rounded-2xl` R+8 — where shadcn's
+/// globals.css now multiplies (×0.6 / 0.8 / 1 / 1.4 / 1.8: the same at its R of 10, not at 12; kept
+/// for the maintainer: docs/design/DESIGN_SYSTEM.md, 圆角). To round the look (wanted in time), move a
+/// component up a step, as Maia does (`R - 2.` → `R + 2.`), and what nests in it with it (a menu
+/// `rounded-md` round `rounded-sm` rows, 4 apart: shadcn steps them, it doesn't take off the
+/// padding); raising `R` only scales every corner alike.
 // Experiment 2026-11-23 (maintainer): R 12 with continuous corners (GPUI patch 0047); 14 tried first.
 pub const R: f32 = 12.;
 
@@ -443,15 +473,15 @@ pub const G: Geo = Geo {
     text: text::SM, text_xs: text::XS,
     button_h: 36., button_r: R - 2., button_px: 10., button_sm_h: 32.,
     field_h: 36., field_r: R - 2., field_sm_h: 32., field_sm_r: R - 2., field_px: 10.,
-    area_r: R - 2., area_pad: 10.,
+    area_r: R - 2., area_px: 10., area_py: 8.,
     menu_r: R - 2., menu_pad: 4., menu_row_h: 32., menu_row_r: R - 4., menu_row_px: 8., menu_gap: 8., rule_inset: 12., sidebar_gap: 1.,
-    popover_pad: 16., popover_gap: 16., panel_gap: 8., label_gap: 8., section_gap: 32.,
+    popover_pad: 16., popover_gap: 16., panel_gap: 8., label_gap: 12., field_group_gap: 28., section_gap: 32.,
     dialog_r: R + 4., dialog_pad: 24., dialog_gap: 24.,
     badge_h: 20., badge_r: radius::PILL, badge_px: 8.,
     checkbox: 16., checkbox_r: 4., switch_w: 32., switch_h: 18.4, thumb: 16.,
     tool_h: 28., tool_r: R - 2.,
     seg_h: 36., seg_pad: 3., seg_r: R,
-    table_head: 40., row_short: 36., row_medium: 44., cell_px: 8., frame_r: R + 4., card_r: R + 4., item_h: 48., item_px: 16., item_py: 14.,
+    table_head: 40., row_short: 36., row_medium: 44., cell_px: 8., frame_r: R + 4., card_r: R + 4., item_px: 16., item_py: 14.,
     toast_r: R + 8., toast_px: 16., toast_py: 16., tip_r: R - 2., tip_px: 12., tip_py: 6.,
     add_row_h: 36., footer_h: 40., group_h: 36.,
 };
@@ -468,15 +498,15 @@ pub const T: Geo = Geo {
 
 /// How far a page's own surface sits in from the pane under the header, on the sides and at the
 /// foot: the header's margin round its buttons, so the surface lines up with them. At the top it
-/// starts at the header's foot (that margin is already above it). The's sheet and the board's
+/// starts at the header's foot (that margin is already above it). The 数据库's sheet and the board's
 /// floating controls (menu, tool bar, styles panel, zoom, help) both keep to it.
-pub const PAGE_INSET: f32 = (crate::app::HEADER_H - crate::app::HEADER_ACTIONS_H) / 2.;
+pub const PAGE_INSET: f32 = (crate::design::HEADER_H - crate::design::HEADER_ACTIONS_H) / 2.;
 
 /// The geometry (a function, so a later density or step-up can choose): `T` on touch.
 pub fn geo() -> &'static Geo { if touch() { &T } else { &G } }
 
 /// Shadows (Tailwind's, and affectUI's for floating things), each heavier in the dark look so it
-/// still reads. One ladder of elevation (docs/design/DESIGN_SYSTEM.md,: 0 flat (`plane`'s
+/// still reads. One ladder of elevation (docs/design/DESIGN_SYSTEM.md, 阴影层级): 0 flat (`plane`'s
 /// edge only), 1 resting (`xs`, `sm`, `rest`, `frame`, `sheet`), 2 lifted for a moment (`toast`),
 /// 3 floating (`popover`), 4 modal (`dialog`); `sticky` apart.
 pub mod shadow {
@@ -508,6 +538,8 @@ pub mod shadow {
     }
     /// shadow-sm: the picked segment of a segmented control.
     pub fn sm() -> Vec<BoxShadow> { if dark() { vec![] } else { vec![drop(0.1, 1., 3., 0.), drop(0.1, 1., 2., -1.)] } }
+    /// shadow-sm on an opaque face, so kept in the dark look (×3): a slider's white thumb.
+    pub fn sm_rest() -> Vec<BoxShadow> { vec![drop(0.1, 1., 3., 0.), drop(0.1, 1., 2., -1.)] }
     /// A card's edge (a table in a page): a 10% hairline 0.5pt wide (Vega's card ring,
     /// `ring-foreground/10`, drawn like affectUI's) and a 1–2pt drop. GPUI paints the shadow under the
     /// card, so the card needs its own opaque ground.
@@ -515,7 +547,7 @@ pub mod shadow {
         if dark() { return vec![ring(rgbaf(255, 255, 255, 0.12), 0.5), s(rgbaf(0, 0, 0, 0.4), 1., 2., 0.)]; }
         vec![ring(rgbaf(0, 0, 0, 0.10), 0.5), s(rgbaf(0, 0, 0, 0.1), 1., 1., -1.), s(rgbaf(0, 0, 0, 0.05), 1., 2., 0.)]
     }
-    /// Level 1, a card picked among cards edged at rest (thecolumn's): the card's 0.5pt ring
+    /// Level 1, a card picked among cards edged at rest (the 评论 column's): the card's 0.5pt ring
     /// over a tight drop, 2pt down and 6 soft (maintainer 2026-12-10: refined, not a menu's spread),
     /// so it stands a step above its neighbours without casting past them.
     pub fn picked() -> Vec<BoxShadow> {
@@ -534,7 +566,7 @@ pub mod shadow {
         if dark() { return vec![ring(rgbaf(255, 255, 255, 0.14), 0.5), s(rgbaf(0, 0, 0, 0.6), 12., 32., -8.)]; }
         vec![ring(rgbaf(0, 0, 0, 0.08), 0.5), s(rgbaf(0, 0, 0, 0.14), 8., 24., -6.), s(rgbaf(0, 0, 0, 0.06), 2., 6., -2.)]
     }
-    /// A frozen column's edge over the columns scrolled under it's): shadow-sm turned to the
+    /// A frozen column's edge over the columns scrolled under it (飞书's): shadow-sm turned to the
     /// right (`0 1px 3px / 0 1px 2px -1px`, black 10%), on an element at that edge.
     pub fn sticky() -> Vec<BoxShadow> {
         let side = |a: f32, x: f32, blur: f32, spread: f32| { let mut d = drop(a, 0., blur, spread); d.offset.x = px(x); d };
@@ -546,3 +578,18 @@ pub mod shadow {
         vec![ring(rgbaf(0, 0, 0, 0.08), 0.5), s(rgbaf(0, 0, 0, 0.18), 24., 48., -12.), s(rgbaf(0, 0, 0, 0.06), 4., 12., -4.)]
     }
 }
+
+// ---- the window header (app.rs draws it; the features line up with it)
+
+/// Header and action group share an 8px top/right inset.
+pub const HEADER_H: f32 = 48.;
+/// The narrowest the main pane (document, folder page, settings) gets and the
+/// window's minimum width: a narrower window hides the sidebar.
+pub const DOC_MIN_W: f32 = 480.;
+/// 44pt on touch (the HIG's smallest target).
+pub(crate) const HEADER_ACTIONS_H: f32 = if touch() { 44. } else { 32. };
+/// The header's left inset beside the sidebar: where the breadcrumbs start, and the board's chrome under them (#526).
+pub(crate) const HEADER_INSET_L: f32 = 18.;
+/// Between the icon buttons of a header row: a folder page's (搜索 … "+") and the sidebar's
+/// (添加文件夹, the toggle). 2, the folder header's spacing since #421.
+pub(crate) const HEADER_ACTIONS_GAP: f32 = 2.;

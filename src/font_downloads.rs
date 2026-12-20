@@ -1,11 +1,11 @@
 //! Fonts fetched on demand (docs/FONTS.md). `packaging/fonts.json` lists
 //! them: the board's CJK handwriting face Xiaolai (14 MB compressed, which
 //! shipped builds no longer carry: build.rs, `embed-xiaolai`) and the faces
-//!›offers to download. Nothing is fetched until it is needed:
+//! 设置 › 文档字体 offers to download. Nothing is fetched until it is needed:
 //! Xiaolai when a board has CJK text Excalifont lacks (or copies a picture of
 //! it), a document font when the reader picks it.
 //!
-//! Each file is fetched with `curl`, as updates are (`update::curl_command`:
+//! Each file is fetched with `curl`, as updates are (`curl::curl_command`:
 //! HTTPS only, the system's proxy settings; on iOS, which can't run curl, the
 //! system's NSURLSession on the same terms: `url_session`), from
 //! `https://download.quiet.md/fonts/<name>`, a name that carries the file's
@@ -48,7 +48,7 @@ pub struct Entry {
     pub en: String,
     #[serde(default)]
     pub group: Group,
-    /// Where's font list files it: hei, song, kai, yuan, mono, latin-serif, latin-sans.
+    /// Where 设置's font list files it: hei, song, kai, yuan, mono, latin-serif, latin-sans.
     #[serde(default)]
     pub class: String,
     #[serde(default)]
@@ -76,7 +76,7 @@ impl Entry {
         match self.class.as_str() { "hei" => Class::Hei, "song" => Class::Song, "kai" => Class::Kai, "yuan" => Class::Yuan, "mono" => Class::Mono, "latin-serif" => Class::LatinSerif, "latin-sans" => Class::LatinSans, _ => Class::Other }
     }
     pub fn size(&self) -> u64 { self.files.iter().map(|f| f.size).sum() }
-    pub fn name(&self) -> &str { if matches!(crate::settings::lang(), crate::settings::Lang::Zh | crate::settings::Lang::ZhTw) { &self.zh } else { &self.en } }
+    pub fn name(&self) -> &str { if matches!(crate::l10n::lang(), crate::l10n::Lang::Zh | crate::l10n::Lang::ZhTw) { &self.zh } else { &self.en } }
 }
 
 pub fn parse(json: &str) -> Result<Vec<Entry>, serde_json::Error> {
@@ -99,14 +99,14 @@ pub fn by_family(family: &str) -> Option<&'static Entry> {
 }
 
 /// Whether the trial fonts are listed: `TRIAL_FONTS`, `QUIET_MD_TRIAL_FONTS=1`,
-/// or a preview build (scripts/preview.sh's `Quiet.md Preview….app`).
+/// or a preview build (scripts/preview.sh's `Kiku.md Preview….app`).
 pub fn trials_shown() -> bool {
     static T: OnceLock<bool> = OnceLock::new();
     *T.get_or_init(|| TRIAL_FONTS || std::env::var("QUIET_MD_TRIAL_FONTS").is_ok_and(|v| v == "1")
-        || std::env::current_exe().is_ok_and(|p| p.to_string_lossy().contains("Quiet.md Preview")))
+        || std::env::current_exe().is_ok_and(|p| p.to_string_lossy().contains("Kiku.md Preview")))
 }
 
-/// The document fontsoffers, in catalog order.
+/// The document fonts 设置 offers, in catalog order.
 pub fn listed() -> impl Iterator<Item = &'static Entry> { catalog().iter().filter(|e| !e.trial || trials_shown()) }
 
 /// The file's bytes are this file: size and SHA-256 match.
@@ -138,7 +138,10 @@ thread_local! {
 }
 
 /// Lets `want` report back to the app (main thread, at launch).
-pub fn init(cx: &gpui::App) { APP.with(|a| *a.borrow_mut() = Some(cx.to_async())); }
+pub fn init(cx: &gpui::App) {
+    APP.with(|a| *a.borrow_mut() = Some(cx.to_async()));
+    crate::fonts::set_loading(|family| by_family(family).is_some_and(|e| !registered(&e.id)));
+}
 
 fn override_url() -> Option<&'static str> {
     static U: OnceLock<Option<String>> = OnceLock::new();
@@ -362,7 +365,7 @@ fn download(f: &File, url: &str, path: &Path, testing: bool) -> Result<Vec<u8>, 
 fn fetch(url: &str, part: &Path, testing: bool) -> Result<(), String> {
     // curl gets no path: see update::fetch_package.
     let out = std::fs::File::create(part).map_err(|e| e.to_string())?;
-    let o = crate::update::curl_command(testing).args(["--max-time", "1800", url]).stdin(std::process::Stdio::null())
+    let o = crate::curl::curl_command(testing).args(["--max-time", "1800", url]).stdin(std::process::Stdio::null())
         .stdout(out).stderr(std::process::Stdio::piped()).output().map_err(|e| format!("curl: {e}"))?;
     if !o.status.success() { return Err(String::from_utf8_lossy(&o.stderr).trim().to_string()); }
     Ok(())

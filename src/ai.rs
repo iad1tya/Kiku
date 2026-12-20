@@ -3,7 +3,8 @@
 use crate::app::Workspace;
 use crate::design::{Badge, Button, ButtonSize, Field, FieldSize, Spinner, color, geo};
 use crate::input::TextField;
-use crate::settings::{group, row, tr};
+use crate::design::rows::{group, row};
+use crate::l10n::tr;
 use crate::theme::Theme;
 use crate::ui::{ToastKind, icon};
 use fdl_core::ai::{
@@ -280,7 +281,7 @@ fn save_api_key(provider: &str, key: &str) {
 }
 
 fn active_chat_badge_label(w: &Workspace) -> String {
-    let p = crate::settings::prefs();
+    let p = crate::prefs::prefs();
     if !p.ai_provider.is_empty() && p.ai_provider != "ollama" {
         if !p.ai_api_model.trim().is_empty() {
             return p.ai_api_model;
@@ -300,7 +301,7 @@ pub struct VoiceRecState {
 }
 
 fn active_chat_model(_w: &Workspace) -> String {
-    let pref = crate::settings::prefs().ai_chat_model;
+    let pref = crate::prefs::prefs().ai_chat_model;
     if !pref.trim().is_empty() {
         return pref;
     }
@@ -314,7 +315,7 @@ fn active_chat_model(_w: &Workspace) -> String {
 }
 
 fn active_voice_model(_w: &Workspace) -> String {
-    let pref = crate::settings::prefs().ai_voice_model;
+    let pref = crate::prefs::prefs().ai_voice_model;
     if !pref.trim().is_empty() {
         return pref;
     }
@@ -373,7 +374,7 @@ impl Workspace {
         if self.ai_fields.is_some() {
             return;
         }
-        let p = crate::settings::prefs();
+        let p = crate::prefs::prefs();
         let keys = load_api_keys();
         let cur_key = keys.get(&p.ai_provider).cloned().unwrap_or_default();
         let api_key = cx.new(|cx| {
@@ -413,7 +414,7 @@ impl Workspace {
             },
             cx,
         );
-        let p = crate::settings::prefs();
+        let p = crate::prefs::prefs();
         if let Some(fields) = &self.ai_fields {
             fields.api_key.update(cx, |tf, cx| tf.set_text(&key_val, cx));
             fields.api_model.update(cx, |tf, cx| tf.set_text(&p.ai_api_model, cx));
@@ -423,7 +424,7 @@ impl Workspace {
     }
 
     fn save_ai_cloud_settings(&mut self, cx: &mut Context<Self>) {
-        let provider = crate::settings::prefs().ai_provider;
+        let provider = crate::prefs::prefs().ai_provider;
         if let Some(fields) = &self.ai_fields {
             let key = fields.api_key.read(cx).text.trim().to_string();
             let model = fields.api_model.read(cx).text.trim().to_string();
@@ -668,7 +669,7 @@ impl Workspace {
                 row(
                     tr("处理器与内存", "Hardware"),
                     Some(format!("{} · {} cores · {} GB RAM · {} GB free", sp.chip, sp.cores, sp.ram_gb, sp.free_disk_gb).into()),
-                    Badge::new(sp.tier.label()).into_any_element(),
+                    Badge::secondary(sp.tier.label()).into_any_element(),
                 )
                 .into_any_element(),
             ],
@@ -705,7 +706,7 @@ impl Workspace {
                 .flex()
                 .items_center()
                 .gap(px(8.))
-                .child(Badge::new(if ollama_running {
+                .child(Badge::secondary(if ollama_running {
                     tr("运行中", "Running")
                 } else if ollama_installed {
                     tr("未启动", "Stopped")
@@ -725,7 +726,7 @@ impl Workspace {
                         Button::primary("ai-get-ollama")
                             .sized(ButtonSize::Sm)
                             .label(tr("下载 Ollama", "Get Ollama"))
-                            .on_click(cx.listener(|_, _, _, cx| { crate::editor::open_link(cx, "https://ollama.com/download"); })),
+                            .on_click(cx.listener(|_, _, _, cx| { crate::urls::open(cx, "https://ollama.com/download"); })),
                     )
                 })
                 .child(
@@ -769,7 +770,7 @@ impl Workspace {
                                     .items_center()
                                     .gap(px(8.))
                                     .child(div().text_size(px(g.text)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).child(*name))
-                                    .when(is_rec, |d| d.child(Badge::new(tr("推荐", "Recommended")))),
+                                    .when(is_rec, |d| d.child(Badge::secondary(tr("推荐", "Recommended")))),
                             )
                             .child(div().text_size(px(g.text_xs)).text_color(color::muted_foreground()).child(*desc)),
                     )
@@ -862,7 +863,7 @@ impl Workspace {
                                         .items_center()
                                         .gap(px(8.))
                                         .child(div().text_size(px(g.text)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).child(custom_id.clone()))
-                                        .child(Badge::new(tr("本地自定义", "Local Custom"))),
+                                        .child(Badge::secondary(tr("本地自定义", "Local Custom"))),
                                 )
                                 .child(div().text_size(px(g.text_xs)).text_color(color::muted_foreground()).child(tr("在本地 Ollama 中检测到的模型", "Custom model detected in local Ollama"))),
                         )
@@ -891,7 +892,7 @@ impl Workspace {
         let chat_card = group("ai-chat-group", Some(tr("笔记问答模型（本地对话）", "Chat with Notes (Local LLM)")), chat_rows);
 
         // Cloud API Providers (Optional)
-        let prefs_now = crate::settings::prefs();
+        let prefs_now = crate::prefs::prefs();
         let active_provider = prefs_now.ai_provider.clone();
         let saved_keys = load_api_keys();
         let has_saved_key = !active_provider.is_empty() && saved_keys.get(&active_provider).is_some_and(|k| !k.trim().is_empty());
@@ -1020,7 +1021,7 @@ impl Workspace {
                 .flex()
                 .items_center()
                 .gap(px(8.))
-                .child(Badge::new(if whisper_installed { tr("已安装", "Installed") } else { tr("未安装", "Not Installed") }))
+                .child(Badge::secondary(if whisper_installed { tr("已安装", "Installed") } else { tr("未安装", "Not Installed") }))
                 .when(!whisper_installed && brew_available, |d| {
                     let is_inst = installing_whisper.is_some();
                     let status_txt = installing_whisper.clone().unwrap_or_default();
@@ -1077,7 +1078,7 @@ impl Workspace {
                                     .items_center()
                                     .gap(px(8.))
                                     .child(div().text_size(px(g.text)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).child(*name))
-                                    .when(is_rec, |d| d.child(Badge::new(tr("推荐", "Recommended")))),
+                                    .when(is_rec, |d| d.child(Badge::secondary(tr("推荐", "Recommended")))),
                             )
                             .child(div().text_size(px(g.text_xs)).text_color(color::muted_foreground()).child(*desc)),
                     )
@@ -1299,7 +1300,7 @@ impl Workspace {
         cx.notify();
 
         let model = active_chat_model(self);
-        let p = crate::settings::prefs();
+        let p = crate::prefs::prefs();
         let provider = p.ai_provider.clone();
         let api_model = p.ai_api_model.clone();
         let custom_url = p.ai_custom_base_url.clone();
@@ -1458,7 +1459,7 @@ impl Workspace {
                 }))
                 .child(
                     div()
-                        .h(px(crate::app::HEADER_H))
+                        .h(px(crate::design::HEADER_H))
                         .flex_none()
                         .px(px(12.))
                         .border_b_1()
@@ -1475,7 +1476,7 @@ impl Workspace {
                                 .min_w_0()
                                 .child(icon("chat", 15., color::primary()))
                                 .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).truncate().child(tr("向笔记提问", "Ask Notes")))
-                                .child(Badge::new(model)),
+                                .child(Badge::secondary(model)),
                         )
                         .child(
                             div()
@@ -1779,7 +1780,7 @@ impl Workspace {
             let child = rec.child.lock().unwrap().take();
             let voice_model = active_voice_model(self);
             let chat_model = active_chat_model(self);
-            let p = crate::settings::prefs();
+            let p = crate::prefs::prefs();
             let provider = p.ai_provider.clone();
             let api_model = p.ai_api_model.clone();
             let custom_url = p.ai_custom_base_url.clone();
@@ -1807,7 +1808,7 @@ impl Workspace {
                         w.voice_rec = None;
                         match res {
                             Ok(formatted) => {
-                                if w.view == crate::app::View::Doc
+                                if w.view == crate::shell::View::Doc
                                     && let Some(ed) = w.editor.clone()
                                 {
                                     ed.update(cx, |e, cx| e.insert_markdown_at_cursor(&formatted, window, cx));
@@ -1821,8 +1822,8 @@ impl Workspace {
                                     match w.store.create_markdown_in(&doc, "", parent.as_deref()) {
                                         Ok(id) => {
                                             w.entries.set(w.store.list());
-                                            w.sort();
-                                            w.reveal_in_tree(&id);
+                                            w.sort(cx);
+                                            w.reveal_in_tree(&id, cx);
                                             w.open(&id, window, cx);
                                             if let Some(ed) = w.editor.clone() {
                                                 ed.update(cx, |e, cx| e.insert_markdown_at_cursor(&formatted, window, cx));

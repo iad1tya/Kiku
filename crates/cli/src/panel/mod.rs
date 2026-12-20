@@ -1,4 +1,4 @@
-//! `quiet mcp --app`: Quiet itself in an agent's side panel (Codex's MCP App), integrations/codex/PANEL.md.
+//! `quiet mcp --app`: Kiku itself in an agent's side panel (Codex's MCP App), integrations/codex/PANEL.md.
 //! The MCP side adds the app's tools and `ui://` resource; an HTTP server on 127.0.0.1 (a random
 //! port: one process per thread) serves the web build and is the panel's file system (`mirror`).
 
@@ -11,8 +11,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use fdl_core::store::Store;
-use fdl_core::top_folders::TopFolders;
+use fdl_core::api::library::store::Store;
+use fdl_core::api::library::top_folders::TopFolders;
 use serde_json::{Value, json};
 
 use crate::{Input, execute};
@@ -21,8 +21,8 @@ const URI: &str = "ui://quiet/panel";
 const MIME: &str = "text/html;profile=mcp-app";
 const DOC: &str = "quiet://doc/";
 /// What the web build and this server agree on: the HTTP routes and their bodies (http.rs, mirror.rs, the
-///wire), `/boot`, and the globals panel.html gives the page (`QUIET_MD_PANEL`, `quietHost`,
-/// `quietPart`). The web build is published apart (web.rs) and fetched by this number and `store::FORMAT`,
+/// 数据表 wire), `/boot`, and the globals panel.html gives the page (`QUIET_MD_PANEL`, `quietHost`,
+/// `quietPart`). The web build is published apart (web.rs) and fetched by this number and `library_paths::FORMAT`,
 /// so a build must work with every `quiet` of its number: change any of these so that an older `quiet` or an
 /// older build would misread the other, and raise it (then publish a build: scripts/publish-web-panel.sh).
 pub const API: u32 = 1;
@@ -57,7 +57,7 @@ pub fn start(args: &[String], library: &[String]) -> std::io::Result<Arc<Panel>>
     };
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let origin = format!("http://127.0.0.1:{}", listener.local_addr()?.port());
-    let mirror = Arc::new(mirror::Mirror::new(&tops, fdl_core::store::local_data_dir(), Store::settings_dir()));
+    let mirror = Arc::new(mirror::Mirror::new(&tops, fdl_core::api::util::app_dirs::local_data_dir(), Store::settings_dir()));
     let panel = Arc::new(Panel { origin, token: token(), web, mirror: mirror.clone(), tops, open: Mutex::new(None), library: library.to_vec() });
     let p = panel.clone();
     std::thread::spawn(move || http::serve(listener, p));
@@ -104,15 +104,15 @@ impl Panel {
     pub fn tools(&self) -> Vec<Value> {
         let s = |d: &str| json!({ "type": "string", "description": d });
         vec![
-            json!({ "name": "open_quiet", "title": "Open Quiet", "description": "Open Quiet beside the conversation: the user's notes library, to read and edit. Give `path` (a document path or title, as `quiet` takes it) to show that document.",
+            json!({ "name": "open_quiet", "title": "Open Kiku", "description": "Open Kiku beside the conversation: the user's notes library, to read and edit. Give `path` (a document path or title, as `quiet` takes it) to show that document.",
                 "inputSchema": { "type": "object", "properties": { "path": s("A document to show (optional)") } },
                 "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false },
                 "_meta": { "ui": { "resourceUri": URI }, "ui/resourceUri": URI, "openai/ui": { "entrypoints": [{ "type": "thread" }, { "type": "global" }] } } }),
-            json!({ "name": "open_in_quiet", "title": "Open in Quiet", "description": "Show a document (optionally at a block, DOC#REF) or a folder in the Quiet desktop app. It only navigates.",
-                "inputSchema": { "type": "object", "properties": { "path": s("Document path, DOC#REF, or a folder"), "folder": { "type": "boolean" } }, "required": ["path"] },
+            json!({ "name": "open_in_quiet", "title": "Open in Kiku", "description": "Show a document (optionally at a block, DOC#REF) or a folder in the Kiku desktop app. It only navigates, and Kiku stays behind without taking the keyboard; set focus only when the user asks to switch to Kiku.",
+                "inputSchema": { "type": "object", "properties": { "path": s("Document path, DOC#REF, or a folder"), "folder": { "type": "boolean" }, "focus": { "type": "boolean", "description": "Bring Kiku to the front (only when the user asks)" } }, "required": ["path"] },
                 "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false },
                 "_meta": { "ui": { "resourceUri": URI, "visibility": ["model", "app"] }, "ui/resourceUri": URI } }),
-            json!({ "name": "search_notes", "title": "Search notes", "description": "Documents in the Quiet library holding these words, best first, as links (quiet://doc/PATH, readable as Markdown).",
+            json!({ "name": "search_notes", "title": "Search notes", "description": "Documents in the Kiku library holding these words, best first, as links (quiet://doc/PATH, readable as Markdown).",
                 "inputSchema": { "type": "object", "properties": { "query": s("Words to find (empty: recent documents)") }, "required": ["query"] },
                 "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false },
                 "_meta": { "ui": { "resourceUri": URI, "visibility": ["model", "app"] }, "ui/resourceUri": URI } }),
@@ -125,12 +125,16 @@ impl Panel {
         Some(match name {
             "open_quiet" => {
                 *self.open.lock().unwrap_or_else(|e| e.into_inner()) = path.map(str::to_string);
-                text(path.map_or("Quiet opened.".into(), |p| format!("Quiet opened at {p}.")), json!({ "path": path }), false)
+                text(path.map_or("Kiku opened.".into(), |p| format!("Kiku opened at {p}.")), json!({ "path": path }), false)
             }
             "open_in_quiet" => {
                 let Some(p) = path else { return Some(text("path: a document or folder", json!({}), true)) };
-                let r = if args.get("folder").and_then(Value::as_bool) == Some(true) { self.quiet(&["open", "--folder", p]) } else { self.quiet(&["open", p]) };
-                match r { Ok(v) => text(format!("Opened {p} in Quiet."), v, false), Err(e) => text(e, json!({}), true) }
+                let mut cmd = vec!["open"];
+                if args.get("focus").and_then(Value::as_bool) == Some(true) { cmd.push("--focus"); }
+                if args.get("folder").and_then(Value::as_bool) == Some(true) { cmd.push("--folder"); }
+                cmd.push(p);
+                let r = self.quiet(&cmd);
+                match r { Ok(v) => text(format!("Opened {p} in Kiku."), v, false), Err(e) => text(e, json!({}), true) }
             }
             "search_notes" => match self.search(args.get("query").and_then(Value::as_str).unwrap_or("")) {
                 Ok(items) => {
@@ -165,20 +169,22 @@ impl Panel {
         }).collect())
     }
 
-    pub fn resources(&self) -> Value { json!([{ "uri": URI, "name": "Quiet", "title": "Quiet", "mimeType": MIME }]) }
+    pub fn resources(&self) -> Value { json!([{ "uri": URI, "name": "Kiku", "title": "Kiku", "mimeType": MIME }]) }
 
-    pub fn templates(&self) -> Value { json!([{ "uriTemplate": format!("{DOC}{{path}}"), "name": "Quiet document", "description": "A document of the Quiet library as Markdown", "mimeType": "text/markdown" }]) }
+    pub fn templates(&self) -> Value { json!([{ "uriTemplate": format!("{DOC}{{path}}"), "name": "Kiku document", "description": "A document of the Kiku library as Markdown", "mimeType": "text/markdown" }]) }
 
     /// `resources/read`: the page, or a document as Markdown.
     pub fn read(&self, uri: &str) -> Result<Value, String> {
         if uri == URI {
             let html = PAGE.replace("{{ORIGIN}}", &self.origin).replace("{{TOKEN}}", &self.token);
             let o = [self.origin.as_str()];
+            // ttlMs 0: the page names this process's port and token, so a host must not keep it (Claude's client
+            // caches a resources/read by its URI, up to a day, and served a later session the port of one gone: Failed to fetch)
             return Ok(json!({ "contents": [{ "uri": URI, "mimeType": MIME, "text": html, "_meta": {
                 "ui": { "prefersBorder": false, "csp": { "connectDomains": o, "resourceDomains": o } },
-                "openai/ui": { "preferredDisplayMode": "fullscreen", "availableDisplayModes": ["inline", "fullscreen"] } } }] }));
+                "openai/ui": { "preferredDisplayMode": "fullscreen", "availableDisplayModes": ["inline", "fullscreen"] } } }], "ttlMs": 0 }));
         }
-        let path = uri.strip_prefix(DOC).map(fdl_core::markdown::percent_decode).ok_or_else(|| format!("no resource {uri}"))?;
+        let path = uri.strip_prefix(DOC).map(fdl_core::api::util::paths::percent_decode).ok_or_else(|| format!("no resource {uri}"))?;
         let v = self.quiet(&["read", &path, "--as", "md", "--max-chars", "200000"])?;
         Ok(json!({ "contents": [{ "uri": uri, "mimeType": "text/markdown", "text": v["text"].as_str().unwrap_or("") }] }))
     }

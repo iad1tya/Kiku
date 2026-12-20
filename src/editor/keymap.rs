@@ -40,6 +40,10 @@ actions!(
         Tab,
         ShiftTab,
         Escape,
+        NextOccurrence,
+        SplitSelection,
+        CaretAbove,
+        CaretBelow,
         SelectAll,
         Copy,
         CopyMarkdown,
@@ -60,6 +64,8 @@ actions!(
         InlineCode,
         Link,
         ApplyLastColor,
+        CopyFormat,
+        PasteFormat,
         ApplyColorPreset1,
         ApplyColorPreset2,
         ApplyColorPreset3,
@@ -101,7 +107,7 @@ actions!(
 );
 
 pub fn bind_keys(cx: &mut App) {
-    // Moving, selecting and copying also work in("EditorRO"),
+    // Moving, selecting and copying also work in 阅读模式 ("EditorRO"),
     // which binds nothing that edits.
     // So do they outside Vim's Insert ("EditorVim"), where letters are commands.
     for c in [Some("Editor"), Some("EditorRO"), Some("EditorVim")] {
@@ -143,13 +149,17 @@ pub fn bind_keys(cx: &mut App) {
             KeyBinding::new("escape", Escape, c),
             KeyBinding::new("cmd-a", SelectAll, c),
             KeyBinding::new("cmd-c", Copy, c),
-            //'s ⌘⌥M): reading mode too
+            // 评论 (飞书's ⌘⌥M): reading mode too
             KeyBinding::new("cmd-alt-m", AddComment, c),
             KeyBinding::new("cmd-s", Save, c),
         ]);
     }
     let c = Some("Editor");
     cx.bind_keys([
+        KeyBinding::new("cmd-d", NextOccurrence, c),
+        KeyBinding::new("alt-shift-i", SplitSelection, c),
+        KeyBinding::new("cmd-alt-up", CaretAbove, c),
+        KeyBinding::new("cmd-alt-down", CaretBelow, c),
         KeyBinding::new("backspace", Backspace, c),
         KeyBinding::new("shift-backspace", Backspace, c),
         KeyBinding::new("ctrl-backspace", Backspace, c),
@@ -182,7 +192,9 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("cmd-ctrl-c", InlineCode, c),
         KeyBinding::new("cmd-k", Link, c),
         KeyBinding::new("cmd-alt-h", ApplyLastColor, c),
-        //: ⌃⌥ with its number (⌥⌘ with one is a heading); Alt+Shift on Windows and Linux.
+        KeyBinding::new("cmd-ctrl-shift-c", CopyFormat, c),
+        KeyBinding::new("cmd-ctrl-shift-v", PasteFormat, c),
+        // 我的配色: ⌃⌥ with its number (⌥⌘ with one is a heading); Alt+Shift on Windows and Linux.
         KeyBinding::new("ctrl-alt-1", ApplyColorPreset1, c),
         KeyBinding::new("ctrl-alt-2", ApplyColorPreset2, c),
         KeyBinding::new("ctrl-alt-3", ApplyColorPreset3, c),
@@ -218,7 +230,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-shift-up", MoveBlockUp, c),
         KeyBinding::new("ctrl-shift-down", MoveBlockDown, c),
     ]);
-    // Vim's Ctrl keys, bound so that the window's own (Ctrl+Ooff the Mac, Ctrl+ don't
+    // Vim's Ctrl keys, bound so that the window's own (Ctrl+O 打开 off the Mac, Ctrl+[ 后退) don't
     // take them first; `shortcuts::pc_binding` leaves them as written.
     let v = Some("EditorVim");
     cx.bind_keys([

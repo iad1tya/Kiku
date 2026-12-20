@@ -1,7 +1,7 @@
-//!: when Quiet crashes, a small record of where (docs/design/TELEMETRY.md,10.
+//! 崩溃报告: when Kiku crashes, a small record of where (docs/design/TELEMETRY.md, 第 10 节).
 //! Written always, into `<log dir>/crashes/` (logging::dir), so a user can attach it to an issue;
 //! sent on the next launch, in the background, to telemetry.quiet.md/v1/crash unless
-//!››is off (or `DO_NOT_TRACK`, `QUIET_NO_TELEMETRY`,
+//! 设置 › 网络与隐私 › 发送崩溃报告 is off (or `DO_NOT_TRACK`, `QUIET_NO_TELEMETRY`,
 //! `QUIET_NO_CRASH_REPORTS`). A record holds the version, the system and architecture, the thread,
 //! the panic's message with anything that could be the user's taken out, the stack as
 //! "module + offset" (the shipped build has no symbols: services/stats/symbolicate.mjs resolves
@@ -41,7 +41,6 @@ fn version() -> String {
 
 /// Whether records may be sent: the switch on, and a real copy in real use.
 pub(crate) fn on() -> bool {
-    if !testing() { return false }
     if cfg!(any(target_family = "wasm", target_os = "ios")) { return false }
     let set = |k: &str| std::env::var(k).is_ok_and(|v| !v.is_empty() && v != "0" && !v.eq_ignore_ascii_case("false"));
     if set("DO_NOT_TRACK") || set("QUIET_NO_TELEMETRY") || set("QUIET_NO_CRASH_REPORTS") || set("CI") { return false }
@@ -49,10 +48,10 @@ pub(crate) fn on() -> bool {
         if std::env::var_os("FDL_SCRIPT").is_some() || std::env::var_os("QUIET_MD_HOME").is_some() || cfg!(debug_assertions) || cfg!(feature = "devtools") { return false }
         if std::env::current_exe().is_ok_and(|e| e.to_string_lossy().contains("dist-preview")) { return false }
     }
-    crate::settings::prefs().crash_reports
+    crate::prefs::prefs().crash_reports
 }
 
-// --------
+// ---- 面包屑 ----
 
 /// The last things done, newest last: interned (`what`, `which`) pairs of fixed names, read by
 /// the crash handlers without a lock (one pointer per slot, so no torn reads).
@@ -82,7 +81,7 @@ fn crumbs() -> Vec<String> {
     }).collect()
 }
 
-// --------
+// ---- 记录 ----
 
 /// `YYYY-MM-DD` (UTC) of `secs`.
 fn day(secs: u64) -> String {
@@ -411,7 +410,7 @@ mod win {
 // ---- macOS: the system's crash reports ----
 
 /// The system's reports of this app's crashes not read yet, as records (none for a pid a panic
-/// record already covers). Only Quiet's own bundle, on macOS (not the iOS simulator's).
+/// record already covers). Only Kiku's own bundle, on macOS (not the iOS simulator's).
 #[cfg(target_os = "macos")]
 fn import_ips() {
     let from = std::env::var_os("QUIET_CRASH_IPS_DIR").map(PathBuf::from).or_else(|| dirs::home_dir().map(|h| h.join("Library/Logs/DiagnosticReports")));
@@ -435,13 +434,13 @@ fn import_ips() {
 }
 
 #[cfg(target_os = "macos")]
-/// One `.ips` (a JSON header line, then the report) as a record; None when it is not Quiet's.
+/// One `.ips` (a JSON header line, then the report) as a record; None when it is not Kiku's.
 pub(crate) fn from_ips(text: &str) -> Option<serde_json::Map<String, Value>> {
     let (h, body) = text.split_once('\n')?;
     let h: Value = serde_json::from_str(h).ok()?;
     let d: Value = serde_json::from_str(body).ok()?;
     let bundle = h["bundleID"].as_str().unwrap_or("");
-    if !(bundle == "com.s1dashu.quietmd" && h["platform"].as_u64() == Some(1)) && !(testing() && d["procName"].as_str() == Some("quiet_md")) { return None }
+    if !(bundle == "com.kiku.iad1tya" && h["platform"].as_u64() == Some(1)) && !(testing() && d["procName"].as_str() == Some("quiet_md")) { return None }
     let images = d["usedImages"].as_array()?;
     let t = d["threads"].get(d["faultingThread"].as_u64()? as usize)?;
     let frames: Vec<Value> = t["frames"].as_array()?.iter().take(64).map(|f| {
@@ -472,7 +471,7 @@ pub(crate) fn from_ips(text: &str) -> Option<serde_json::Map<String, Value>> {
 #[cfg(target_os = "macos")]
 fn clean_code(c: &str) -> String { c.chars().filter(|c| c.is_ascii_alphanumeric() || "_/: ".contains(*c)).take(40).collect() }
 
-// --------
+// ---- 上报 ----
 
 /// This computer's random id for crash reports (not the usage statistics' one).
 fn install_id() -> String {
@@ -507,7 +506,7 @@ fn send_all() {
         if f.to_string_lossy().ends_with(".sent.json") { continue }
         let Some(rec) = std::fs::read(f).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { continue };
         let body = payload(&rec, &id);
-        let mut c = crate::update::curl_command(testing());
+        let mut c = crate::curl::curl_command(testing());
         c.args(["--max-time", "20", "-X", "POST", "-H", "content-type: application/json", "--data-binary", "@-", &url()])
             .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
         let Ok(mut child) = c.spawn() else { return };
@@ -576,10 +575,10 @@ mod tests {
     #[test]
     #[cfg(target_os = "macos")]
     fn a_system_report_becomes_a_record_without_paths() {
-        let ips = r#"{"app_name":"quiet_md","app_version":"0.2.9","bundleID":"com.s1dashu.quietmd","platform":1,"incident_id":"ABCD-1"}
+        let ips = r#"{"app_name":"quiet_md","app_version":"0.2.9","bundleID":"com.kiku.iad1tya","platform":1,"incident_id":"ABCD-1"}
 {"procName":"quiet_md","pid":42,"cpuType":"ARM-64","captureTime":"2026-12-12 10:00:00.0000 +0800","osVersion":{"train":"macOS 26.1"},"exception":{"type":"EXC_BAD_ACCESS","signal":"SIGSEGV"},"termination":{"indicator":"Segmentation fault: 11"},"faultingThread":0,
  "threads":[{"name":"main","frames":[{"imageOffset":100,"imageIndex":0},{"imageOffset":200,"imageIndex":1}]}],
- "usedImages":[{"name":"quiet_md","path":"/Users/me/Applications/Quiet.app/Contents/MacOS/quiet_md"},{"name":"AppKit"}]}"#;
+ "usedImages":[{"name":"quiet_md","path":"/Users/me/Applications/Kiku.app/Contents/MacOS/quiet_md"},{"name":"AppKit"}]}"#;
         let r = Value::Object(from_ips(ips).unwrap());
         assert_eq!(r["code"], "EXC_BAD_ACCESS/SIGSEGV");
         assert_eq!(r["frames"], json!([["quiet_md", 100], ["AppKit", 200]]));

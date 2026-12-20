@@ -1,12 +1,12 @@
-//! A's shape from the CLI: fields (add, change, delete), views (list,
+//! A 数据表's shape from the CLI: fields (add, change, delete), views (list,
 //! add, set, rename, delete), the tables of a file (new, rename, remove), and
 //! rows imported by their column names. Each goes through the engine's own
 //! edit (`ops::Doc`), so it does what the app does: a type change converts
-//! the cells, a's mirror follows, a removed table's links turn to text.
+//! the cells, a 双向关联's mirror follows, a removed table's links turn to text.
 //! What the engine would quietly adjust (a taken name, the primary field's
 //! type, the last view) is refused here instead, with the reason.
 
-use fdl_core::table::{BaseOp, DateFmt, Field, FieldId, FieldOpts, FieldType, Filter, NumberStyle, RecId, Rollup, SelectOption, Table, TableId, Value as Cell, ViewKind, csv, field, formula, query};
+use fdl_core::api::table::{BaseOp, DateFmt, Field, FieldId, FieldOpts, FieldType, Filter, NumberStyle, RecId, Rollup, SelectOption, Table, TableId, Value as Cell, ViewKind, csv, field, formula, query};
 use serde_json::{Value, json};
 
 use crate::fail::{R, fail};
@@ -27,14 +27,14 @@ fn titles(ty: FieldType) -> bool { ty.textual() || matches!(ty, FieldType::Numbe
 fn free(what: &str, name: &str, taken: bool) -> R<String> {
     let n = name.trim();
     if n.is_empty() { return Err(fail("bad_args", format!("a {what} needs a name"))); }
-    if what != "view" && !fdl_core::table::sqlite_name_ok(n) { return Err(fail("bad_args", format!("{n:?} cannot name a {what}: not empty, not starting with _ or sqlite_, not id"))); }
+    if what != "view" && !fdl_core::api::table::sqlite_name_ok(n) { return Err(fail("bad_args", format!("{n:?} cannot name a {what}: not empty, not starting with _ or sqlite_, not id"))); }
     if taken { return Err(fail("exists", format!("there is a {what} called {n:?} already"))); }
     Ok(n.to_string())
 }
 
 /// `--format`: settings joined with commas, each one of: `plain`, `thousands`,
 /// `percent`; a digit (decimal places); `currency=$` (or the symbol alone on
-/// afield); `stars=N`; `prefix=X`; a date format (`dash`, `cn`… or its
+/// a 货币 field); `stars=N`; `prefix=X`; a date format (`dash`, `cn`… or its
 /// sample, `2026-01-30`); `time` / `notime`.
 fn set_format(f: &mut Field, s: &str) -> R<()> {
     let o = &mut f.opts;
@@ -210,7 +210,7 @@ impl Session {
         Ok(out)
     }
 
-    ///: right after it, named `…`, its cells copied where its type allows.
+    /// 复制字段: right after it, named `… 副本`, its cells copied where its type allows.
     pub(crate) fn table_field_duplicate(&mut self, a: &Value) -> R<Value> {
         let (k, tid) = self.open_table(a)?;
         let fid = field_of(self.tab(k, tid), need(a, "field")?)?.id;
@@ -232,7 +232,7 @@ impl Session {
             if t.fields[0].id == f.id { return Err(fail("bad_args", format!("{} is the primary field (the first column): every table keeps one", f.name)).hint("rename it or change its type instead (`quiet table field change`)")); }
             ids.push(f.id);
         }
-        // what reads them: formulas and lookups that will show #
+        // what reads them: formulas and lookups that will show #引用失效
         let mut uses = vec![];
         for f in t.fields.iter().filter(|f| !ids.contains(&f.id)) {
             let reads = match f.ty {
@@ -308,15 +308,15 @@ impl Session {
         let v = view_of(t, need(a, "view")?)?;
         if t.views.len() <= 1 { return Err(fail("bad_args", format!("{} is the only view of {}: a table keeps one", v.name, t.name)).hint("add another view first, or change this one with `quiet table view set`")); }
         let (vid, name) = (v.id, v.name.clone());
-        self.tables[k].doc.run_in(tid, vec![fdl_core::table::Op::RemoveView(vid)]);
+        self.tables[k].doc.run_in(tid, vec![fdl_core::api::table::Op::RemoveView(vid)]);
         self.tables[k].log.push(format!("- view {name}"));
         Ok(json!({ "src": self.tables[k].src, "deleted": name }))
     }
 
     /// A view's settings: `clear` first (filter, sort, group, stats, hidden),
-    /// then `where` (+ `any`) replaces its, `sort` and `group` theirs,
-    /// `hide` / `show` / `order` the fields, `wrap` / `nowrap` their, `stack` / `date` / `end` the
-    /// fields a//uses, `stats` {field: stat}.
+    /// then `where` (+ `any`) replaces its 筛选, `sort` and `group` theirs,
+    /// `hide` / `show` / `order` the fields, `wrap` / `nowrap` their 自动换行, `stack` / `date` / `end` the
+    /// fields a 看板 / 日历 / 甘特 uses, `stats` {field: stat}.
     pub(crate) fn table_view_set(&mut self, a: &Value) -> R<Value> {
         let (k, tid) = self.open_table(a)?;
         let t = self.tab(k, tid);
@@ -346,7 +346,7 @@ impl Session {
             v.opts.hidden.insert(id);
         }
         for id in ids("show")? { v.opts.hidden.remove(&id); }
-        //per field: off keeps its text to one line, cut with an ellipsis
+        // 自动换行 per field: off keeps its text to one line, cut with an ellipsis
         for id in ids("nowrap")? { v.opts.nowrap.insert(id); }
         for id in ids("wrap")? { v.opts.nowrap.remove(&id); }
         let order = ids("order")?;

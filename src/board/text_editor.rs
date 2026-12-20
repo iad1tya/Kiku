@@ -19,7 +19,7 @@ use super::render::GpuiMeasure;
 use super::text_edit::{EditView, EditorLayout, TextEditSession, caret_index_at, editor_lines, get_max_text_width, indent, outdent};
 use super::types::TextAlign;
 use super::Hooks;
-use crate::editor::text::Breaks;
+use crate::rich_text::text::Breaks;
 use crate::input::{TextField, TextFieldEvent};
 use gpui::*;
 use std::rc::Rc;
@@ -257,13 +257,45 @@ pub fn element(me: &BoardView, window: &Window, cx: &mut Context<BoardView>) -> 
         // bound without a context, which outranks `BoardText`'s: taken here, on their way down, but
         // only as upstream's CtrlOrCmd keys (back / forward are also alt-← / alt-→ off the Mac, and
         // the keys can be changed in the settings): anything else goes on to the window
-        .capture_action(cx.listener(|me, _: &crate::nav_history::GoForward, w, cx| if ctrl_or_cmd(w) { cx.stop_propagation(); indent_lines(me, false, cx) }))
-        .capture_action(cx.listener(|me, _: &crate::nav_history::GoBack, w, cx| if ctrl_or_cmd(w) { cx.stop_propagation(); indent_lines(me, true, cx) }))
-        .capture_action(cx.listener(|me, _: &crate::zoom::ZoomInText, w, cx| if ctrl_or_cmd(w) { cx.stop_propagation(); super::keys::text_zoom(me, super::viewport::zoom_in, w, cx) }))
-        .capture_action(cx.listener(|me, _: &crate::zoom::ZoomOutText, w, cx| if ctrl_or_cmd(w) { cx.stop_propagation(); super::keys::text_zoom(me, super::viewport::zoom_out, w, cx) }))
-        .capture_action(cx.listener(|me, _: &crate::zoom::ResetTextZoom, w, cx| if ctrl_or_cmd(w) { cx.stop_propagation(); super::keys::text_zoom(me, super::viewport::reset_zoom, w, cx) }))
+        .capture_action(cx.listener(|me, _: &crate::shell::GoForward, w, cx| if ctrl_or_cmd(w) { cx.stop_propagation(); indent_lines(me, false, cx) }))
+        .capture_action(cx.listener(|me, _: &crate::shell::GoBack, w, cx| if ctrl_or_cmd(w) { cx.stop_propagation(); indent_lines(me, true, cx) }))
+        .capture_action(cx.listener(|me, _: &crate::shell::ZoomInText, w, cx| if ctrl_or_cmd(w) { cx.stop_propagation(); super::keys::text_zoom(me, super::viewport::zoom_in, w, cx) }))
+        .capture_action(cx.listener(|me, _: &crate::shell::ZoomOutText, w, cx| if ctrl_or_cmd(w) { cx.stop_propagation(); super::keys::text_zoom(me, super::viewport::zoom_out, w, cx) }))
+        .capture_action(cx.listener(|me, _: &crate::shell::ResetTextZoom, w, cx| if ctrl_or_cmd(w) { cx.stop_propagation(); super::keys::text_zoom(me, super::viewport::reset_zoom, w, cx) }))
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
         .child(div().flex().w_full().child(t.field.clone()))
         .into_any_element())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::BoardView;
+    use super::super::tools::text::{Edit, Start, start_editing_with};
+    use gpui::{EntityInputHandler, Focusable, TestAppContext};
+    use std::sync::Arc;
+
+    /// #813: an input method's composition in a text just made, still empty (the text tool's click
+    /// on a new board), marks its letters in the field and the element, and what it commits is the
+    /// text's, the composition gone; the field keeps the keys meanwhile.
+    #[gpui::test]
+    fn a_composition_lands_in_a_new_empty_text(cx: &mut TestAppContext) {
+        let (board, vcx) = cx.add_window_view(|window, cx| BoardView::new(Arc::new(crate::whiteboard::Board::default()), None, window, cx));
+        vcx.update(|window, cx| board.update(cx, |me, cx| start_editing_with(me, Start { edit: Edit::Create, ..Start::at([100., 100.]) }, window, cx)));
+        vcx.run_until_parked();
+        let (field, id) = vcx.update(|_, cx| { let t = board.read(cx).text.as_ref().expect("editing"); (t.field.clone(), t.session.element_id.clone()) });
+        let text = |vcx: &mut gpui::VisualTestContext| vcx.update(|_, cx| board.read(cx).scene.get_element(&id).and_then(|e| e.text()).map(|t| t.original_text.clone()));
+        assert_eq!(text(vcx).as_deref(), Some(""), "a new, empty text");
+        assert!(vcx.update(|window, cx| field.read(cx).focus_handle(cx).is_focused(window)), "the field has the keys");
+        for (i, s) in ["n", "ni", "ni'h", "ni'hao"].into_iter().enumerate() {
+            vcx.update(|window, cx| field.update(cx, |f, cx| f.replace_and_mark_text_in_range(None, s, Some(s.len()..s.len()), window, cx)));
+            assert_eq!(text(vcx).as_deref(), Some(s), "composing, step {i}");
+        }
+        assert_eq!(vcx.update(|window, cx| field.update(cx, |f, cx| f.marked_text_range(window, cx))), Some(0..6));
+        vcx.update(|window, cx| field.update(cx, |f, cx| f.replace_text_in_range(None, "你好", window, cx)));
+        vcx.run_until_parked();
+        assert_eq!(text(vcx).as_deref(), Some("你好"), "the commit replaces the composition");
+        assert_eq!(vcx.update(|window, cx| field.update(cx, |f, cx| f.marked_text_range(window, cx))), None);
+        assert!(vcx.update(|_, cx| board.read(cx).text.is_some()), "still editing");
+    }
 }

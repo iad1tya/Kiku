@@ -1,9 +1,10 @@
 //! Interactive Knowledge Graph View (Global & Local 1-2 hop force-directed graph).
 
-use crate::app::{View, Workspace};
+use crate::app::Workspace;
+use crate::shell::View;
 use crate::design::{Button, ButtonSize, color};
 use crate::input::TextField;
-use crate::settings::tr;
+use crate::l10n::tr;
 use crate::theme::Theme;
 use crate::ui::icon;
 use fdl_core::store::Entry;
@@ -231,7 +232,7 @@ impl GraphState {
             let vs = window.viewport_size();
             (
                 w_sidebar + (f32::from(vs.width) - w_sidebar) * 0.5,
-                crate::app::HEADER_H + (f32::from(vs.height) - crate::app::HEADER_H) * 0.5,
+                crate::design::HEADER_H + (f32::from(vs.height) - crate::design::HEADER_H) * 0.5,
             )
         }
     }
@@ -349,7 +350,7 @@ impl Workspace {
         };
 
         let toolbar = div()
-            .h(px(crate::app::HEADER_H))
+            .h(px(crate::design::HEADER_H))
             .px(px(16.))
             .border_b_1()
             .border_color(color::border())

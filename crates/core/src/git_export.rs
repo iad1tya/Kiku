@@ -25,7 +25,7 @@ pub struct Commit {
     pub id: String,
     /// Milliseconds since 1970.
     pub time_ms: u64,
-    /// Who wrote it, Claude Code …), or empty: the device then.
+    /// Who wrote it (你, Claude Code …), or empty: the device then.
     pub author: String,
     pub device: String,
     pub device_name: String,
@@ -220,7 +220,7 @@ fn check_out(repo: &gix::Repository, dest: &Path, old: &BTreeMap<String, ObjectI
         let (a, b) = (old.get(p), new.get(p));
         if a == b { continue }
         let file = dest.join(p);
-        let disk = std::fs::read(&file).ok().and_then(|bytes| ObjectId::from_hex(crate::sync_base::blob_sha(&bytes).as_bytes()).ok());
+        let disk = std::fs::read(&file).ok().and_then(|bytes| ObjectId::from_hex(crate::hash::blob_sha(&bytes).as_bytes()).ok());
         if disk.as_ref() != a && disk.as_ref() != b { kept.push(p.clone()); continue }
         match b {
             Some(id) => {

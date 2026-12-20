@@ -57,7 +57,7 @@ fn step(d: &mut Doc, r: &mut Rng) -> bool {
             d.add_field(tid, Some(r.below(fids.len() + 1)), r.pick(&["", "名称", "数量", "id", "_x", "文本"]).unwrap(), ty, o);
         }
         10 => if r.below(2) == 0 { if let Some(f) = r.pick(&fids) { d.remove_field(tid, *f); } } else {
-            // several at once: one undo step
+            // several at once (表头多选后删除): one undo step
             let ids: Vec<FieldId> = (0..r.below(3) + 1).filter_map(|_| r.pick(&fids).copied()).collect();
             d.remove_fields(tid, &ids);
         },
@@ -93,9 +93,9 @@ fn step(d: &mut Doc, r: &mut Rng) -> bool {
         20 => { d.rename_table(tid, r.pick(&["项目", "A b", "数据表"]).unwrap()); }
         21 => { if let Some(f) = r.pick(&fids) { d.set_unique(tid, *f, r.below(3) != 0); } }
         22 => {
-            //: a run of rows carried on over others, down or up, as a series or copied
+            // 填充柄: a run of rows carried on over others, down or up, as a series or copied
             let (src, dst) = (some_recs(r), some_recs(r));
-            let mode = if r.below(2) == 0 { crate::table::fill::Fill::Series } else { crate::table::fill::Fill::Copy };
+            let mode = if r.below(2) == 0 { crate::table_model::fill::Fill::Series } else { crate::table_model::fill::Fill::Copy };
             d.fill_series(tid, &src, &dst, &fids[r.below(fids.len())..], r.below(2) == 0, mode);
         }
         _ => { if r.below(2) == 0 { d.undo(); } else { d.redo(); } return true; }

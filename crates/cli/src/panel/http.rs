@@ -177,11 +177,11 @@ fn route(panel: &Panel, req: &Req) -> Reply {
     r.unwrap_or_else(failed)
 }
 
-/// `/table/*` (PANEL.md, ""): the web build has no SQLite, so ais read and written here,
+/// `/table/*` (PANEL.md, "数据表"): the web build has no SQLite, so a 数据表 is read and written here,
 /// on the real file, with the desktop's own code. A change is a client's like any other (`Mirror::change`):
 /// it answers the file's record (the client keeps its token) with `x-result` (a count) and `x-stamp`.
 fn table(m: &super::mirror::Mirror, c: &str, route: &str, req: &Req, p: &str) -> Result<Reply, Fail> {
-    use fdl_core::table::{sqlite, wire};
+    use fdl_core::api::table::{sqlite, wire};
     let failed = |e: anyhow::Error| Fail::Io(format!("{e:#}"));
     let stamp = |real: &std::path::Path| sqlite::stamp(real).map_or_else(|| "-".to_string(), |s| s.to_string());
     let read = |real: &std::path::Path| if real.is_file() { Ok(()) } else { Err(Fail::NotFound) };
@@ -191,7 +191,7 @@ fn table(m: &super::mirror::Mirror, c: &str, route: &str, req: &Req, p: &str) ->
         "/table/stamp" => { let real = m.real(p)?; read(&real)?; return Ok(reply(200, stamp(&real))) }
         "/table/is" => { let real = m.real(p)?; return Ok(reply(200, if sqlite::is_table_file(&real) { "1" } else { "0" })) }
         "/table/text" => { let real = m.real(p)?; read(&real)?; return Ok(reply(200, sqlite::all_text(&real).map_err(failed)?)) }
-        // thecells' paths, for the client to map (`rewrite_notes`'s closure): nothing is written
+        // the 笔记 cells' paths, for the client to map (`rewrite_notes`'s closure): nothing is written
         "/table/notes" => {
             let real = m.real(p)?;
             read(&real)?;

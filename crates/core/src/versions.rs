@@ -1,5 +1,5 @@
 //! Per-document version history. A snapshot is the previous on-disk text of
-//! a document (or a's whole `.sqlite` file), kept verbatim under `.quiet/history/<id>/`. The directory is its own
+//! a document (or a 数据表's whole `.sqlite` file), kept verbatim under `.quiet/history/<id>/`. The directory is its own
 //! index: no global manifest to merge, back up or corrupt. Older builds do
 //! not read this directory, so the layout needs no FORMAT bump.
 
@@ -25,7 +25,7 @@ pub struct Version {
     pub name: String,
     pub ms: u64,
     pub size: u64,
-    ///: a name the user gave this snapshot (A3). Stored beside the
+    /// 命名版本: a name the user gave this snapshot (A3). Stored beside the
     /// snapshot in `<name>.name` so the JSON-free directory stays the index.
     pub label: Option<String>,
 }
@@ -33,7 +33,7 @@ pub struct Version {
 /// Longest label kept; longer input is cut rather than refused.
 pub const MAX_LABEL: usize = 40;
 
-// `quiet_dir` is the library's `.quiet/`; the's snapshots sit beside, not
+// `quiet_dir` is the library's `.quiet/`; the 回收站's snapshots sit beside, not
 // inside, `trash/`, whose entries are trashed documents.
 fn history_dir(quiet_dir: &Path) -> PathBuf { quiet_dir.join("history") }
 fn trash_dir(quiet_dir: &Path) -> PathBuf { quiet_dir.join("history-trash") }
@@ -63,7 +63,7 @@ pub fn set_label(quiet_dir: &Path, id: &str, name: &str, label: Option<&str>, tr
         }
     } else {
         crate::vfs::create_dir_all(&dir)?;
-        crate::store::write_atomic(&path, text.as_bytes())
+        crate::disk::write_atomic(&path, text.as_bytes())
     }
 }
 
@@ -76,7 +76,7 @@ fn safe_name(name: &str) -> bool {
         && (name.ends_with(".xml") || name.ends_with(".md") || name.ends_with(".sqlite"))
 }
 
-/// Where a snapshot is (a's is opened in place, read-only, to preview it).
+/// Where a snapshot is (a 数据表's is opened in place, read-only, to preview it).
 pub fn path(quiet_dir: &Path, id: &str, name: &str, trashed: bool) -> Result<PathBuf> {
     anyhow::ensure!(safe_name(name), "无效的历史版本文件名");
     Ok(base(quiet_dir, trashed).join(id).join(name))
@@ -131,7 +131,7 @@ pub fn snapshot(quiet_dir: &Path, id: &str, ext: &str, previous: &str, ms: u64, 
     snapshot_bytes(quiet_dir, id, ext, previous.as_bytes(), ms, limit, force)
 }
 
-/// `snapshot` for any kept kind (`xml`, `md`, a's `sqlite`), as bytes.
+/// `snapshot` for any kept kind (`xml`, `md`, a 数据表's `sqlite`), as bytes.
 pub fn snapshot_bytes(quiet_dir: &Path, id: &str, ext: &str, previous: &[u8], ms: u64, limit: u32, force: bool) -> Result<()> {
     snapshot_unbudgeted(quiet_dir, id, ext, previous, ms, limit, force)?;
     trim_library(quiet_dir);
@@ -144,7 +144,7 @@ pub fn snapshot_unbudgeted(quiet_dir: &Path, id: &str, ext: &str, previous: &[u8
     if previous.is_empty() || !matches!(ext, "xml" | "md" | "sqlite") { return Ok(()) }
     let mut versions = list(quiet_dir, id, false);
     if let Some(last) = versions.first() {
-        // The same text never adds a snapshot, forced or not:
+        // The same text never adds a snapshot, forced or not: 保存当前版本
         // twice in a row leaves one row.
         if read_bytes(quiet_dir, id, &last.name, false).is_ok_and(|s| s == previous) { return Ok(()) }
         // Autosave fires on a 500ms debounce; the interval keeps a long
@@ -157,10 +157,21 @@ pub fn snapshot_unbudgeted(quiet_dir: &Path, id: &str, ext: &str, previous: &[u8
     let dir = history_dir(quiet_dir).join(id);
     crate::vfs::create_dir_all(&dir)?;
     let name = format!("{ms:013}-{}.{ext}", &uuid::Uuid::new_v4().to_string()[..8]);
-    crate::store::write_atomic(&dir.join(&name), previous)?;
+    crate::disk::write_atomic(&dir.join(&name), previous)?;
     versions.insert(0, Version { name, ms, size: previous.len() as u64, label: None });
     trim(quiet_dir, id, &mut versions, limit);
     Ok(())
+}
+
+/// Every page's snapshots down to `limit` (a smaller 保留份数), the newest kept, as the next
+/// snapshot of each would; named ones count like the rest, as there.
+pub fn trim_all(quiet_dir: &Path, limit: u32) {
+    let Ok(rd) = crate::vfs::read_dir(history_dir(quiet_dir)) else { return };
+    for e in rd.flatten() {
+        let Some(id) = e.file_name().to_str().map(str::to_string) else { continue };
+        let mut versions = list(quiet_dir, &id, false);
+        trim(quiet_dir, &id, &mut versions, limit);
+    }
 }
 
 /// The library's history back under `LIBRARY_BUDGET`, after `snapshot_unbudgeted`.
@@ -205,7 +216,7 @@ fn trim_library(quiet_dir: &Path) {
     }
 }
 
-/// Follow the document into the, then back, then away for good.
+/// Follow the document into the 回收站, then back, then away for good.
 /// Files are moved one by one so a pre-existing directory is never replaced.
 /// What the library's history holds: its snapshots' files and their bytes (a trashed page's too).
 pub fn usage(quiet_dir: &Path) -> (usize, u64) {
@@ -224,7 +235,7 @@ pub fn usage(quiet_dir: &Path) -> (usize, u64) {
     (n, bytes)
 }
 
-///(#611): every snapshot of the library, a trashed page's too, named ones as well.
+/// 清除本机历史版本 (#611): every snapshot of the library, a trashed page's too, named ones as well.
 pub fn clear(quiet_dir: &Path) -> Result<()> {
     for root in [history_dir(quiet_dir), trash_dir(quiet_dir)] {
         match crate::vfs::remove_dir_all(&root) {

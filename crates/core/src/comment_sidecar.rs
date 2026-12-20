@@ -1,4 +1,4 @@
-//! A Markdown file'son disk (docs/design/comments.md): the threads its
+//! A Markdown file's 评论 on disk (docs/design/comments.md): the threads its
 //! text cannot hold, kept beside it with a stamp on every field, and read
 //! back as `model::Thread`s with their anchors as text quotes.
 
@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::comments::{Reply, Solved, Thread};
+use crate::model::{Reply, Solved, Thread};
 use crate::comments::{extract, Quote};
 use crate::model::Document;
 
@@ -58,7 +58,7 @@ pub struct SideReply {
     pub edited: Option<u64>,
     #[serde(default)]
     pub deleted: Option<Stamped<bool>>,
-    ///as (emoji, who).
+    /// 回应 as (emoji, who).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reactions: Option<Stamped<Vec<(String, String)>>>,
 }
@@ -219,7 +219,7 @@ mod tests {
         let id = doc.comments[0].id.clone();
         mark(&mut doc, 0, 4..7, &id);
         let plain = Sidecar::after(&Sidecar::default(), &doc, 10);
-        // none given: nothing written for them, as a sidecar from beforereads
+        // none given: nothing written for them, as a sidecar from before 回应 reads
         assert!(!serde_json::to_string(&plain).unwrap().contains("reactions"));
         doc.comments[0].replies[0].toggle_reaction("Claude", "👍");
         let a = Sidecar::after(&plain, &doc, 20);
@@ -231,7 +231,7 @@ mod tests {
         other.comments[0].replies[0].toggle_reaction("Claude", "👍");
         let b = Sidecar::after(&a, &other, 30);
         assert!(Sidecar::merged(&[a.clone(), b]).threads().0[0].replies[0].reactions.is_empty());
-        // a sidecar written before(no field) still reads
+        // a sidecar written before 回应 (no field) still reads
         let old = json.replace(r#","reactions":[[["👍","Claude"]],20]"#, "");
         assert!(!old.contains("reactions"));
         assert_eq!(serde_json::from_str::<Sidecar>(&old).unwrap().threads().0[0].replies.len(), 1);

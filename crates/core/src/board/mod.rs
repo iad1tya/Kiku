@@ -1,8 +1,10 @@
-//!: a whiteboard ported from Excalidraw (MIT,
+//! 画板: a whiteboard ported from Excalidraw (MIT,
 //! github.com/excalidraw/excalidraw @ 3a317b55f508815d10a4c12acca99df30f026521).
 //! Model, geometry, editing algorithms and history live here, free of GPUI;
 //! tools, rendering and chrome live in the app's `board` module. Each file
 //! names the upstream file it ports. See docs/design/whiteboard-excalidraw.md.
+
+pub use crate::board_model::{consts, math, types};
 
 pub mod actions;
 pub mod align;
@@ -16,7 +18,6 @@ pub mod clipboard;
 pub mod collision;
 pub mod color;
 pub mod convert_to_shape;
-pub mod consts;
 pub mod crop;
 pub mod deconstruct;
 pub mod display;
@@ -47,7 +48,6 @@ pub mod lasso;
 pub mod laser;
 pub mod library;
 pub mod list_marker;
-pub mod math;
 pub mod mermaid;
 pub mod mutate;
 pub mod new_element;
@@ -70,7 +70,6 @@ pub mod text_measure;
 pub mod text_tool;
 pub mod text_wrapping;
 pub mod transform;
-pub mod types;
 pub mod utils;
 pub mod viewport;
 pub mod zindex;

@@ -1,5 +1,5 @@
-//! The phone's Home Screen long press on Quiet's icon (iOS Quick Actions, Android App
-//! Shortcuts):, which opens a new document wherewould put it, its title
+//! The phone's Home Screen long press on Kiku's icon (iOS Quick Actions, Android App
+//! Shortcuts): 新建文档, which opens a new document where 新建 would put it, its title
 //! taking the keyboard. The items are set from here at launch and whenever the language
 //! changes, so their words follow the app's own language (`tr`), not the system's.
 //!
@@ -10,13 +10,14 @@
 
 /// What the types start with.
 pub const PREFIX: &str = "quiet-shortcut:";
-///.
+/// 新建文档.
 pub const NEW: &str = "new";
 
+#[cfg(not(target_family = "wasm"))]
 pub fn is_shortcut(s: &str) -> bool { s.starts_with(PREFIX) }
 
 /// (type, title) of each item, in the menu's order.
-fn items() -> Vec<(String, &'static str)> { vec![(format!("{PREFIX}{NEW}"), crate::settings::tr("新建文档", "New document"))] }
+fn items() -> Vec<(String, &'static str)> { vec![(format!("{PREFIX}{NEW}"), crate::l10n::tr("新建文档", "New document"))] }
 
 /// Sets the items, in the current language (once per language; again on the next call
 /// when the app was not up yet to take them, as when the settings are first read).
@@ -24,7 +25,7 @@ pub fn install() {
     if !cfg!(any(target_os = "ios", target_os = "android")) { return }
     use std::sync::atomic::{AtomicU8, Ordering};
     static DONE: AtomicU8 = AtomicU8::new(u8::MAX);
-    let lang = crate::settings::lang() as u8;
+    let lang = crate::l10n::lang() as u8;
     if DONE.load(Ordering::Relaxed) == lang { return }
     if set(&items()) { DONE.store(lang, Ordering::Relaxed); }
 }

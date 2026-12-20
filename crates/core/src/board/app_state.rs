@@ -192,7 +192,7 @@ pub struct AppState {
     // preferences
     /// `showHints`: the hint line under the tool bar and the hints by the
     /// cursor. Off by default (upstream: on; the user's call, see
-    /// docs/design/board-parity.md §.
+    /// docs/design/board-parity.md §六).
     pub show_hints: bool,
     pub box_selection_mode: BoxSelectionMode,
     pub input_device: InputDevice,

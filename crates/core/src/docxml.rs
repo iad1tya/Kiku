@@ -169,13 +169,14 @@ pub fn parse_with_ids(xml: &str) -> Result<(Document, BlockIds)> {
 }
 
 /// `<comments>`: one `<comment>` a thread, its `<reply>`s inside (comments.md 3).
-fn comments_of(e: &Element) -> Vec<crate::comments::Thread> {
-    use crate::comments::{Reply, Solved, Thread, parse_iso, valid_id};
+fn comments_of(e: &Element) -> Vec<crate::model::Thread> {
+    use crate::model::{Reply, Solved, Thread};
+    use crate::comments::{parse_iso, valid_id};
     let mut out: Vec<Thread> = vec![];
     for c in e.children.iter().filter_map(|n| if let Node::El(c) = n && c.name == "comment" { Some(c) } else { None }) {
         let Some(id) = c.attr("id").filter(|id| valid_id(id) && !out.iter().any(|t| t.id == *id)) else { continue };
         let replies: Vec<Reply> = c.children.iter().filter_map(|n| if let Node::El(r) = n && r.name == "reply" { Some(r) } else { None }).map(|r| Reply {
-            id: r.attr("id").filter(|i| valid_id(i)).map_or_else(|| crate::comments::new_id('r'), str::to_string),
+            id: r.attr("id").filter(|i| valid_id(i)).map_or_else(|| crate::model::new_id('r'), str::to_string),
             author: r.attr("author").unwrap_or_default().to_string(),
             at: r.attr("at").and_then(parse_iso).unwrap_or(0),
             edited: r.attr("edited").and_then(parse_iso),
@@ -183,7 +184,7 @@ fn comments_of(e: &Element) -> Vec<crate::comments::Thread> {
             reactions: vec![],
         }).collect();
         let mut replies = replies;
-        //: `<reaction reply= emoji= by=/>` after the replies
+        // 回应: `<reaction reply= emoji= by=/>` after the replies
         for x in c.children.iter().filter_map(|n| if let Node::El(x) = n && x.name == "reaction" { Some(x) } else { None }) {
             let (Some(rid), Some(e), Some(by)) = (x.attr("reply"), x.attr("emoji").filter(|e| crate::comments::valid_reaction(e)), x.attr("by")) else { continue };
             if let Some(r) = replies.iter_mut().find(|r| r.id == rid) && !r.reactions.iter().any(|(a, b)| a == e && b == by) { r.reactions.push((e.to_string(), by.to_string())); }
@@ -200,7 +201,7 @@ fn comments_of(e: &Element) -> Vec<crate::comments::Thread> {
     out
 }
 
-fn write_comments(threads: &[crate::comments::Thread], s: &mut String) {
+fn write_comments(threads: &[crate::model::Thread], s: &mut String) {
     use crate::comments::iso;
     if threads.is_empty() { return }
     s.push_str("<comments>\n");
@@ -308,7 +309,7 @@ pub(crate) fn is_block_tag(name: &str) -> bool {
         "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "h7" | "h8" | "h9" | "ul" | "ol" | "li"
             | "checkbox" | "blockquote" | "hr" | "pre" | "img" | "table" | "grid" | "column"
             | "callout" | "whiteboard" | "source" | "figure" | "sheet" | "task" | "chat_card"
-            | "bookmark" | "html5-block" | "okr" | "sub-page-list" | "countdown" | "datatable"
+            | "bookmark" | "html" | "html5-block" | "okr" | "sub-page-list" | "countdown" | "datatable"
     )
 }
 
@@ -404,24 +405,24 @@ fn parse_block(e: &Element, out: &mut Vec<Block>) {
 
 fn parse_block_inner(e: &Element, out: &mut Vec<Block>) {
     let name = e.name.as_str();
-    // Ours: an Excalidraw scene. Other boards's `type="blank"`, cloud
+    // Ours: an Excalidraw scene. Other boards (飞书's `type="blank"`, cloud
     // ones), or a scene that doesn't read, stay as they came.
     if name == "whiteboard" && e.attr("type") == Some("excalidraw") {
         let json: String = e.children.iter().filter_map(|n| if let Node::Text(t) = n { Some(t.as_str()) } else { None }).collect();
-        let height = e.attr("height").and_then(|v| v.parse::<f32>().ok()).filter(|h| h.is_finite() && *h > 0.).unwrap_or(crate::whiteboard::DEFAULT_HEIGHT);
-        if let Some(bd) = crate::whiteboard::Board::from_scene(&json, height) {
+        let height = e.attr("height").and_then(|v| v.parse::<f32>().ok()).filter(|h| h.is_finite() && *h > 0.).unwrap_or(crate::board_model::DEFAULT_HEIGHT);
+        if let Some(bd) = crate::board_model::Board::from_scene(&json, height) {
             let mut b = Block::new(BlockKind::Board(std::sync::Arc::new(bd)), RichText::default());
             b.comments = ids_attr(e);
             out.push(b);
             return;
         }
     }
-    // Ours: a, by the file it shows. Without one it stays as it came.
+    // Ours: a 数据表, by the file it shows. Without one it stays as it came.
     if name == "datatable" && let Some(src) = e.attr("src").filter(|s| !s.is_empty()) {
-        let height = e.attr("height").and_then(|v| v.parse::<f32>().ok()).filter(|h| h.is_finite() && *h > 0.).unwrap_or(crate::table::DEFAULT_HEIGHT);
+        let height = e.attr("height").and_then(|v| v.parse::<f32>().ok()).filter(|h| h.is_finite() && *h > 0.).unwrap_or(crate::table_model::DEFAULT_HEIGHT);
         let named = |k: &str| e.attr(k).filter(|v| !v.is_empty()).map(str::to_string);
         let width = e.attr("width").and_then(|v| v.parse::<f32>().ok()).filter(|w| w.is_finite() && *w > 0.);
-        let mut b = Block::new(BlockKind::DataTable(crate::table::TableRef { doc_id: named("doc-id"), src: src.to_string(), table: named("table"), view: named("view"), height, width }), RichText::default());
+        let mut b = Block::new(BlockKind::DataTable(crate::table_model::TableRef { doc_id: named("doc-id"), src: src.to_string(), table: named("table"), view: named("view"), height, width }), RichText::default());
         b.comments = ids_attr(e);
         out.push(b);
         return;
@@ -477,6 +478,13 @@ fn parse_block_inner(e: &Element, out: &mut Vec<Block>) {
             };
             Block::new(BlockKind::Countdown(cd), RichText::default())
         }
+        // An unresolved external reference must round-trip as Raw.
+        "html" | "html5-block" if e.name == "html" || (e.attr("data-ref").is_none() && e.attr("path").is_none()
+            && e.children.iter().any(|n| matches!(n, Node::Text(s) if !s.trim().is_empty()))) => Block::new(BlockKind::Html(HtmlBlock {
+            source: code_text(&e.children).into(), name: e.attr("name").unwrap_or_default().to_owned(),
+            view: match e.attr("view") { Some("link" | "text") => HtmlView::Link, Some("card") => HtmlView::Card,
+                Some("interactive") => HtmlView::Interactive, None if e.name == "html5-block" => HtmlView::Interactive, _ => HtmlView::Preview },
+        }), RichText::default()),
         "pre" => {
             let code_el = e.children.iter().find_map(|n| match n {
                 Node::El(c) if c.name == "code" => Some(c),
@@ -548,6 +556,12 @@ fn parse_block_inner(e: &Element, out: &mut Vec<Block>) {
         }
         "table" => Block::new(BlockKind::Table(parse_table(e)), RichText::default()),
         "source" => Block::new(BlockKind::File(file_of(e, FileView::Card)), RichText::default()),
+        // 嵌入 (#831): an @文档 mention shown as a card or a preview
+        "figure" if figure_cite(e).is_some() => {
+            let view = if e.attr("view-type").is_some_and(|v| v.eq_ignore_ascii_case("preview")) { FileView::Preview } else { FileView::Card };
+            let height = e.attr("height").and_then(|h| h.parse::<f32>().ok()).filter(|h| h.is_finite() && *h > 0.);
+            Block::new(BlockKind::Embed { view, height }, inline_text(std::slice::from_ref(&Node::El(figure_cite(e).unwrap_or(e).clone()))))
+        }
         "figure" if figure_source(e).is_some() => {
             let view = if e.attr("view-type").is_some_and(|v| v.eq_ignore_ascii_case("preview")) { FileView::Preview } else { FileView::Card };
             Block::new(BlockKind::File(file_of(figure_source(e).unwrap_or(e), view)), RichText::default())
@@ -557,7 +571,7 @@ fn parse_block_inner(e: &Element, out: &mut Vec<Block>) {
         _ => Block::new(BlockKind::Raw { tag: e.name.clone(), xml: serialize_el(e) }, RichText::default()),
     };
     block.align = parse_align(e);
-    // Images are centred by default's are left: it leaves `align` out for left).
+    // Images are centred by default (飞书's are left: it leaves `align` out for left).
     if e.name == "img" && e.attr("align").is_none() && !feishu() {
         block.align = Align::Center;
     }
@@ -641,7 +655,7 @@ fn bg_attr(b: &Block) -> String {
 }
 
 fn split_inline_and_blocks(children: &[Node]) -> (Vec<Node>, Vec<Block>) {
-    // A `<source>` inside a paragraph is an inline attachment.
+    // A `<source>` inside a paragraph is an inline attachment (文本视图).
     let is_block = |n: Option<&Node>| matches!(n, Some(Node::El(e)) if is_block_tag(&e.name) && e.name != "source");
     let mut inline = vec![];
     let mut blocks = vec![];
@@ -757,13 +771,13 @@ fn parse_table(e: &Element) -> Table {
     }
     header_rows = kinds.iter().take_while(|k| k.0).count();
     // A first row all <th> without <thead> is a header row, as other apps write one; but one
-    // cell in the first column, with every row starting with <th>, is thealone (a header
+    // cell in the first column, with every row starting with <th>, is the 标题列 alone (a header
     // row is written in <thead>).
     if header_rows == 0 && kinds.first().is_some_and(|k| k.1 && !(k.3 && kinds.iter().all(|k| k.2 != Some(false)))) {
         header_rows = 1;
     }
     let body = &kinds[header_rows.min(kinds.len())..];
-    // (a header row's cell merged down into the body tells nothing of a
+    // (a header row's cell merged down into the body tells nothing of a 标题列)
     let header_col = body.iter().any(|k| k.2 == Some(true)) && body.iter().all(|k| k.2 != Some(false));
     let ncols = rows.iter().map(|r| r.len()).max().unwrap_or(0);
     while col_widths.len() < ncols {
@@ -780,6 +794,21 @@ fn parse_table(e: &Element) -> Table {
     let mut t = Table { col_widths, header_rows, header_col, caption: e.attr("caption").filter(|c| !c.is_empty()).map(str::to_string), rows, nowrap };
     t.repair();
     t
+}
+
+/// A 嵌入 (#831) of the page `link` mentions.
+pub fn embed_block(link: InlineDocLink, view: FileView) -> Block {
+    let mut t = RichText::default();
+    t.push(crate::model::EQUATION, Marks { inline: Some(to_inline(InlineKind::DocLink(link))), ..Default::default() });
+    Block::new(BlockKind::Embed { view, height: None }, t)
+}
+
+/// The `<cite type="doc">` of a `<figure>` (嵌入).
+fn figure_cite(e: &Element) -> Option<&Element> {
+    e.children.iter().find_map(|n| match n {
+        Node::El(c) if c.name == "cite" && c.attr("type") == Some("doc") => Some(c),
+        _ => None,
+    })
 }
 
 /// The `<source>` of a `<figure>`.
@@ -878,7 +907,9 @@ fn inline_of(e: &Element) -> Inline {
         // FORMAT 4 writes the target as a path relative to the file (`href`);
         // the store turns it into the document's id while it is open.
         "cite" if e.attr("type") == Some("doc") => {
-            e.attr("doc-id").or_else(|| e.attr("href")).map(|id| InlineKind::DocLink(InlineDocLink { id: id.to_string(), title: code_text(&e.children) }))
+            // Feishu writes the title as an attribute, the element empty.
+            let title = Some(code_text(&e.children)).filter(|t| !t.is_empty()).or_else(|| e.attr("title").map(str::to_string)).unwrap_or_default();
+            e.attr("doc-id").or_else(|| e.attr("href")).map(|id| InlineKind::DocLink(InlineDocLink { id: id.to_string(), title }))
         }
         "footnote-ref" => e.attr("id").filter(|id| !id.is_empty()).map(|id| InlineKind::Footnote(id.to_string())),
         _ => None,
@@ -896,7 +927,7 @@ fn reminder_of(e: &Element) -> Option<InlineReminder> {
             (h, mi) == (23, 59)
         }
     };
-    Some(InlineReminder { expire, notify, should_notify: e.attr("should-notify") != Some("false"), whole_day })
+    Some(InlineReminder { expire, notify, should_notify: e.attr("should-notify") != Some("false"), whole_day, countdown: false })
 }
 
 /// What an export can show for an element we keep verbatim: its text
@@ -955,7 +986,7 @@ fn walk_inline(nodes: &[Node], marks: &Marks, out: &mut RichText) {
                     "u" => m.underline = true,
                     "del" | "s" => m.strike = true,
                     "code" => m.code = true,
-                    //'s(`<a type="url-preview">`) has no style here: kept whole, as an object.
+                    // 飞书's 链接预览 (`<a type="url-preview">`) has no style here: kept whole, as an object.
                     "a" if e.attr("type") != Some("url-preview") => {
                         m.link = e.attr("href").map(str::to_string);
                     }
@@ -1206,6 +1237,11 @@ fn write_block(b: &Block, s: &mut String, depth: usize) {
         }
         BlockKind::Divider => s.push_str(&format!("<hr{}/>\n", cm_attr(b))),
         BlockKind::SubPageList => s.push_str(&format!("<sub-page-list{}/>\n", cm_attr(b))),
+        BlockKind::Html(html) => {
+            let name = if html.name.is_empty() { String::new() } else { format!(" name=\"{}\"", esc_attr(&html.name)) };
+            let view = match html.view { HtmlView::Link => " view=\"link\"", HtmlView::Card => " view=\"card\"", HtmlView::Preview => "", HtmlView::Interactive => " view=\"interactive\"" };
+            s.push_str(&format!("<html{name}{view}{}>{}</html>\n", cm_attr(b), esc(&html.source)));
+        }
         BlockKind::Countdown(c) => {
             s.push_str(&format!(
                 "<countdown duration=\"{}\" start-time=\"{}\" notify=\"{}\" color=\"{}\" timing=\"{}\"",
@@ -1224,6 +1260,13 @@ fn write_block(b: &Block, s: &mut String, depth: usize) {
             }
             s.push_str(&cm_attr(b));
             s.push_str("/>\n");
+        }
+        // a 嵌入 whose mention went (nothing points it anywhere): the paragraph it reads back as
+        BlockKind::Embed { .. } if b.embed_target().is_none() => s.push_str(&format!("<p{al}>{}</p>\n", inline_xml(&b.text))),
+        BlockKind::Embed { view, height } => {
+            let view = if *view == FileView::Preview { "Preview" } else { "Card" };
+            let h = height.map(|h| format!(" height=\"{}\"", fmt_num(h))).unwrap_or_default();
+            s.push_str(&format!("<figure view-type=\"{view}\"{h}{al}>{}</figure>\n", inline_xml(&b.text)));
         }
         BlockKind::File(f) => {
             let view = if f.view == FileView::Preview { "Preview" } else { "Card" };
@@ -1326,7 +1369,7 @@ fn write_table(t: &Table, s: &mut String, depth: usize, extra: &str) {
     indent(s, depth + 1);
     s.push_str("<colgroup>");
     for (c, w) in t.col_widths.iter().enumerate() {
-        //off: written only then, so tables that wrap read as before
+        // 自动换行 off: written only then, so tables that wrap read as before
         s.push_str(&format!("<col width=\"{}\"{}/>", fmt_num(*w), if t.nowrap(c) { " wrap=\"false\"" } else { "" }));
     }
     s.push_str("</colgroup>\n");
@@ -1475,7 +1518,7 @@ fn serialize_el(e: &Element) -> String {
 mod tests {
     use super::*;
 
-    ///whose words need care in XML come back as they were.
+    /// 属性 whose words need care in XML come back as they were.
     #[test]
     fn properties_keep_awkward_words() {
         use crate::props::{self, Value};
@@ -1726,7 +1769,7 @@ mod tests {
         assert_eq!((t2.header_rows, t2.header_col, t2.rows.len()), (1, true, 3));
     }
 
-    /// Found by the fuzzer: awith noin a one-column table (or under a first row
+    /// Found by the fuzzer: a 标题列 with no 标题行 in a one-column table (or under a first row
     /// merged across) writes a first row of one <th>, which read back as a header row too.
     #[test]
     fn a_header_column_alone_is_not_read_as_a_header_row() {
@@ -1758,9 +1801,10 @@ mod tests {
         let again = parse(&out).unwrap();
         let BlockKind::Table(t2) = &again.blocks[0].kind else { panic!() };
         assert_eq!(t2.caption.as_deref(), Some("轴承材料 & 性能"));
+        // 没有表注的表格不写这个属性，旧文件行为不变。
         let plain = parse("<title>T</title><table><tbody><tr><td><p>a</p></td></tr></tbody></table>").unwrap();
         assert!(!serialize(&plain).contains("caption="));
-        //None。
+        // 空字符串与缺失同义：不写属性，读回是 None。
         let blank = parse("<title>T</title><table caption=\"\"><tbody><tr><td><p>a</p></td></tr></tbody></table>").unwrap();
         let BlockKind::Table(t3) = &blank.blocks[0].kind else { panic!() };
         assert_eq!(t3.caption, None);
@@ -1797,7 +1841,7 @@ mod tests {
     }
 
     /// Found by the format fuzzer: a header row's cell merged down over the first column of the
-    /// row below read back as atoo.
+    /// row below read back as a 标题列 too.
     #[test]
     fn a_header_cell_merged_into_the_body_is_not_a_header_column() {
         let x = "<title></title><table><thead><tr><th rowspan=\"2\"><p>a</p></th><th><p>b</p></th></tr></thead><tbody><tr><td><p>c</p></td></tr><tr><td><p>d</p></td><td><p>e</p></td></tr></tbody></table>";
@@ -1808,7 +1852,7 @@ mod tests {
         assert_eq!((t.header_rows, t.header_col), (1, true));
     }
 
-    /// A cell'sis one of the four kept; anything else is not read.
+    /// A cell's 垂直对齐 is one of the four kept; anything else is not read.
     #[test]
     fn unknown_vertical_align_is_not_read() {
         let cell = |v: &str| {
@@ -1829,6 +1873,21 @@ mod tests {
         let unknown = parse("<title>T</title><p align=\"middle\">两端对齐</p>").unwrap();
         assert_eq!(unknown.blocks[0].align, Align::Left);
         assert!(!serialize(&unknown).contains("middle"));
+    }
+
+    #[test]
+    fn html_views_preserve_source_and_leave_code_and_external_references_alone() {
+        let source = "<p>one &amp; two</p>\n<script>if (a < b) f()</script>";
+        for view in [HtmlView::Preview, HtmlView::Link, HtmlView::Card, HtmlView::Interactive] {
+            let html = HtmlBlock { name: "a&b.html".into(), source: source.into(), view };
+            let doc = Document { blocks: vec![Block::new(BlockKind::Html(html.clone()), RichText::default())], ..Default::default() };
+            let reopened = parse(&serialize(&doc)).unwrap();
+            assert_eq!(reopened.blocks[0].kind, BlockKind::Html(html));
+        }
+        let doc = parse(r#"<pre lang="html"><code>&lt;p&gt;</code></pre><html5-block data-ref="ref"/><html5-block><![CDATA[<b>ok</b>]]></html5-block>"#).unwrap();
+        assert!(matches!(doc.blocks[0].kind, BlockKind::Code { .. }));
+        assert!(matches!(doc.blocks[1].kind, BlockKind::Raw { .. }));
+        assert!(matches!(&doc.blocks[2].kind, BlockKind::Html(a) if a.view == HtmlView::Interactive && &*a.source == "<b>ok</b>"));
     }
 
     /// Every block kind, in the canonical saved form: loading and saving it changes nothing.

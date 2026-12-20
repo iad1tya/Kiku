@@ -8,7 +8,6 @@ use std::cell::RefCell;
 /// How far the glass runs under the note, past the sidebar's right edge.
 const UNDERLAP: f64 = 12.;
 
-pub fn supported() -> bool { Class::get("NSGlassEffectView").is_some() }
 
 /// The sidebar material sits below the transparent GPUI surface, so text and
 /// scrolling keep their existing renderer and event handling.
@@ -20,7 +19,7 @@ impl NativeSidebar {
     /// ahead of it: GPUI presents on its own, so the glass would go (or come)
     /// while the old frame still had the sidebar drawn, a two-step jump.
     pub fn sync(&self, width: f32, window: &Window) {
-        if !supported() { return; }
+        if !crate::platform::glass() { return; }
         let Ok(handle) = HasWindowHandle::window_handle(window) else { return; };
         let RawWindowHandle::AppKit(handle) = handle.as_raw() else { return; };
         unsafe {
@@ -46,7 +45,7 @@ impl NativeSidebar {
                     sidebar.frame = frame;
                     window.present_next_frame_in_transaction();
                 }
-                // The glass takes the app's light or dark, not the system's: withthe
+                // The glass takes the app's light or dark, not the system's: with 跟随系统 the
                 // app is left unpinned (so it still hears the system change), and the glass
                 // would otherwise show the system's look until the theme caught up, or
                 // whenever the two part (a theme drawn dark on a light system).

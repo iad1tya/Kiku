@@ -1,12 +1,12 @@
-//! A comment at a glance's, asked for by: the pointer resting on commented words for
+//! A comment at a glance (思源's, asked for by 晚茶与夏): the pointer resting on commented words for
 //! 300ms brings up a small card under them (`design::hang`) — who wrote it and when, its first lines,
-//! how many replies,and; a click on it opens the thread in the pane. The card stays while
+//! how many replies, 回复 and 解决; a click on it opens the thread in the pane. The card stays while
 //! the pointer is on it. With the pane showing, the words light their card there instead. On a phone
 //! a long press on the words brings it up, a tap elsewhere puts it away.
 
 use super::view::Editor;
 use crate::design::{color, Avatar, Button, ButtonSize, Popover};
-use crate::settings::tr;
+use crate::l10n::tr;
 use gpui::prelude::FluentBuilder;
 use gpui::*;
 use std::time::Duration;
@@ -106,7 +106,7 @@ impl Editor {
     pub(super) fn hold_comment(&mut self, p: Point<Pixels>, cx: &mut Context<Self>) -> bool {
         if !crate::design::touch() && !self.touch.on { return false }
         let Some(id) = self.comment_under(p) else { return false };
-        crate::phone::haptic(crate::phone::Haptic::Medium);
+        crate::platform::haptic(crate::platform::Haptic::Medium);
         self.touch.menu = false;
         self.cm.peek.pending = None;
         self.set_peek(Some(id), cx);

@@ -1,9 +1,9 @@
-//! A view's rows:,,,,. Conditions are read once
+//! A view's rows: 筛选, 排序, 分组, 统计, 填色. Conditions are read once
 //! (`Sieve`), sort and group keys computed once per record, so a pass over
 //! a large table allocates per row only what its text columns need.
 
-use super::field;
-use super::model::*;
+use crate::table_model::field;
+use crate::table_model::*;
 use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
@@ -25,10 +25,10 @@ pub enum Row {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Group {
-    /// 0 for the outermostfield.
+    /// 0 for the outermost 分组 field.
     pub level: usize,
     pub field: FieldId,
-    /// The group's value as shown (`display`), "" for.
+    /// The group's value as shown (`display`), "" for 空.
     pub label: String,
     /// The value itself (a select's option for its colour).
     pub value: Value,
@@ -97,7 +97,7 @@ fn emit(levels: &[Level], depth: usize, recs: &[usize], path: Option<&str>, fold
 
 // ---- text ----
 
-/// A field's cells as text, the way `field::display_in` shows them; a
+/// A field's cells as text, the way `field::display_in` shows them; a 关联
 /// field's titles are looked up once, not per cell.
 struct Texts<'a> {
     base: &'a Base,
@@ -155,9 +155,9 @@ fn natural(s: &str) -> String {
     out
 }
 
-// --------
+// ---- 筛选 ----
 
-/// Theoperators a field type offers, in's order.
+/// The 筛选 operators a field type offers, in 飞书's order.
 pub fn ops_for(ty: FieldType) -> &'static [FilterOp] {
     use FilterOp::*;
     match ty {
@@ -173,11 +173,11 @@ pub fn ops_for(ty: FieldType) -> &'static [FilterOp] {
 
 /// A condition's value, read once.
 enum Test {
-    ///(true) /.
+    /// 为空 (true) / 不为空.
     Blank(bool),
     Check(bool),
     Num { op: FilterOp, n: f64 },
-    /// Option ids; `known` is false when a name is no optioncan't hold then).
+    /// Option ids; `known` is false when a name is no option (等于 can't hold then).
     Select { op: FilterOp, ids: Vec<OptId>, known: bool },
     /// `[start, end)`.
     Date { op: FilterOp, start: i64, end: i64 },
@@ -190,13 +190,13 @@ struct Check<'a> {
     test: Test,
 }
 
-/// A number typed into a condition;reads a bare number as a percentage, as its cells do.
+/// A number typed into a condition; 进度 reads a bare number as a percentage, as its cells do.
 fn number(f: &Field, s: &str) -> Option<f64> {
     let n = field::parse_number(s)?;
     Some(if f.ty == FieldType::Progress && !s.ends_with('%') { n / 100. } else { n })
 }
 
-/// The days acondition means, `[start, end)`. Weeks run Monday to Sunday.
+/// The days a 日期 condition means, `[start, end)`. Weeks run Monday to Sunday.
 fn date_range(c: &Cond, today: i64) -> Option<(i64, i64)> {
     let (d, value) = (c.date, c.value.trim());
     let days = match c.days() { Some(n) => n.parse::<u16>().ok().map(i64::from), None => Some(7) };
@@ -319,7 +319,7 @@ impl Check<'_> {
     }
 }
 
-/// A, read once for a pass over the records.
+/// A 筛选, read once for a pass over the records.
 struct Sieve<'a> {
     all: bool,
     checks: Vec<Check<'a>>,
@@ -341,19 +341,19 @@ pub fn matches(base: &Base, t: &Table, r: &Record, c: &Cond, today: i64) -> bool
     compile(base, t, c, today).is_none_or(|c| c.pass(r))
 }
 
-/// Whether a record passes a: every condition (`all`) or any of them.
+/// Whether a record passes a 筛选: every condition (`all`) or any of them.
 /// Conditions that say nothing yet (see `matches`) are left out; none left → true.
 pub fn passes(base: &Base, t: &Table, r: &Record, f: &Filter, today: i64) -> bool {
     Sieve::new(base, t, f, today).pass(r)
 }
 
-///: the colour of the first rule the record meets. A rule with no
+/// 填色: the colour of the first rule the record meets. A rule with no
 /// condition that says anything colours nothing.
 pub fn row_color(base: &Base, t: &Table, r: &Record, view: &View, today: i64) -> Option<u8> {
     view.opts.colors.iter().find(|rule| { let s = Sieve::new(base, t, &rule.filter, today); !s.checks.is_empty() && s.pass(r) }).map(|rule| rule.color)
 }
 
-// ----/----
+// ---- 排序 / 分组 ----
 
 /// A cell as the sort sees it. `field::compare`'s order: selects by option,
 /// numbers and dates by value, the rest by `text_cmp` (`natural`).
@@ -398,7 +398,7 @@ fn sort_key(texts: &Texts, v: &Value) -> Key {
     }
 }
 
-/// Onefield: its groups in order, and which each record is in.
+/// One 分组 field: its groups in order, and which each record is in.
 struct Level<'a> {
     f: &'a Field,
     labels: Vec<String>,
@@ -416,7 +416,7 @@ impl<'a> Level<'a> {
         let mut of = vec![0u32; t.records.len()];
         for &i in recs {
             let v = t.records[i].get(f.id);
-            //: two groups;: one a day; the rest: one per text shown (a's whole set)
+            // 复选框: two groups; 日期: one a day; the rest: one per text shown (a 多选's whole set)
             let label = match v {
                 _ if f.ty == FieldType::Checkbox => if matches!(v, Value::Bool(true)) { CHECKED } else { UNCHECKED }.to_string(),
                 _ if v.is_empty() => String::new(),
@@ -440,7 +440,7 @@ impl<'a> Level<'a> {
                 }
             };
         }
-        // groups whose values order the samesets with one first option) go by their text
+        // groups whose values order the same (多选 sets with one first option) go by their text
         let mut order: Vec<usize> = (0..labels.len()).collect();
         order.sort_by(|&a, &b| keys[a].cmp(&keys[b], by.desc).then_with(|| { let o = field::text_cmp(&labels[a], &labels[b]); if by.desc { o.reverse() } else { o } }));
         let mut rank = vec![0u32; order.len()];
@@ -452,9 +452,9 @@ impl<'a> Level<'a> {
     }
 }
 
-///: the records (filtered and sorted) under each option of the view's
-/// `stack` field, by a cell's first option;(None) leads, then the
-/// options in their order. No such field: everything is.
+/// 看板: the records (filtered and sorted) under each option of the view's
+/// `stack` field, by a cell's first option; 未分类 (None) leads, then the
+/// options in their order. No such field: everything is 未分类.
 pub fn kanban(base: &Base, t: &Table, view: &View) -> Vec<(Option<OptId>, Vec<usize>)> {
     let (records, _) = ordered(base, t, view, false);
     let Some(f) = view.opts.stack.and_then(|id| t.field(id)) else { return vec![(None, records)] };
@@ -468,7 +468,7 @@ pub fn kanban(base: &Base, t: &Table, view: &View) -> Vec<(Option<OptId>, Vec<us
 }
 
 /// What a record made in this view starts with, so it shows where it was
-/// made: the values the filter'sconditions ask for (when all must
+/// made: the values the filter's 等于 conditions ask for (when all must
 /// hold), and the values of the group it was added under (and that group's parents).
 pub fn defaults_for(t: &Table, view: &View, group: Option<&Group>) -> Vec<(FieldId, Value)> {
     fn put(out: &mut Vec<(FieldId, Value)>, f: &Field, v: Value) {
@@ -488,7 +488,7 @@ pub fn defaults_for(t: &Table, view: &View, group: Option<&Group>) -> Vec<(Field
                     _ => continue,
                 },
                 FilterOp::Is => field::parse(f, &c.value),
-                //any of these: the first will do for a
+                // 包含 any of these: the first will do for a 单选
                 FilterOp::Contains if f.ty.select() => {
                     let names = field::split_list(c.value.trim());
                     let ids = names.iter().filter_map(|n| f.option_named(n)).map(|o| o.id);
@@ -511,7 +511,7 @@ pub fn defaults_for(t: &Table, view: &View, group: Option<&Group>) -> Vec<(Field
     out
 }
 
-///: the cells of `records` × `fields` whose text holds `needle`
+/// 查找: the cells of `records` × `fields` whose text holds `needle`
 /// (case-insensitive), row by row, each row in `fields` order.
 pub fn find(base: &Base, t: &Table, records: &[usize], fields: &[FieldId], needle: &str) -> Vec<(usize, FieldId)> {
     let needle = needle.to_lowercase();
@@ -528,9 +528,9 @@ pub fn find(base: &Base, t: &Table, records: &[usize], fields: &[FieldId], needl
     out
 }
 
-// --------
+// ---- 统计 ----
 
-/// Thea field type offers, in's order.
+/// The 统计 a field type offers, in 飞书's order.
 pub fn stats_for(ty: FieldType) -> &'static [Stat] {
     use Stat::*;
     match ty {
@@ -549,13 +549,13 @@ fn percent(n: usize, of: usize) -> String {
     format!("{}%", s.trim_end_matches('0').trim_end_matches('.'))
 }
 
-/// A column'sover `records` (indexes into `Table::records`), as the
-/// footer shows it. Nothing to work on gives ""gives the field's zero).
+/// A column's 统计 over `records` (indexes into `Table::records`), as the
+/// footer shows it. Nothing to work on gives "" (求和 gives the field's zero).
 pub fn stat(base: &Base, t: &Table, f: &Field, records: &[usize], s: Stat) -> String {
     let cells = || records.iter().filter_map(|i| t.records.get(*i)).map(|r| r.get(f.id));
     let total = cells().count();
     let filled = || cells().filter(|v| !v.is_empty()).count();
-    // a's list counts each number in it
+    // a 查找引用's list counts each number in it
     fn numbers(v: &Value, out: &mut Vec<f64>) {
         match v { Value::Number(n) => out.push(*n), Value::List(vs) => vs.iter().for_each(|v| numbers(v, out)), _ => {} }
     }
@@ -639,7 +639,7 @@ mod tests {
         Field { id, name: name.into(), ty, opts, desc: String::new() }
     }
 
-    /// A table with a field of every type and these records (ids 1…), plus the table itspoints at.
+    /// A table with a field of every type and these records (ids 1…), plus the table its 关联 points at.
     fn base(rows: Vec<Vec<(FieldId, Value)>>) -> Base {
         use FieldType::*;
         let mut t = Table { id: 1, name: "任务".into(), ..Default::default() };
@@ -735,7 +735,7 @@ mod tests {
             assert!(hit(f, Value::Empty, NotContains, "x"));
         }
         assert!(hit(TEXT, s("中文 Ünï"), Contains, "ÜNÏ"));
-        // text stays text: no numeric reading outside/
+        // text stays text: no numeric reading outside 公式 / 查找引用
         assert!(!hit(TEXT, s("1,000"), Is, "1000"));
     }
 
@@ -768,14 +768,14 @@ mod tests {
             assert!(hit(f, n(3.), Le, "3") && !hit(f, n(3.), Le, "2"));
             assert!(hit(f, Value::Empty, Empty, "") && !hit(f, n(0.), Empty, ""));
             assert!(hit(f, n(0.), NotEmpty, "") && !hit(f, Value::Empty, NotEmpty, ""));
-            // a blank is no number: onlyholds
+            // a blank is no number: only 不等于 holds
             assert!(hit(f, Value::Empty, IsNot, "3"));
             for op in [Is, Gt, Ge, Lt, Le] { assert!(!hit(f, Value::Empty, op, "3"), "{f} {op:?}"); }
         }
         assert!(hit(PRICE, n(1234.5), Is, "¥1,234.50"));
         assert!(hit(QTY, n(0.1 + 0.2), Is, "0.3") && !hit(QTY, n(0.1 + 0.2), Gt, "0.3") && hit(QTY, n(0.1 + 0.2), Le, "0.3"));
         assert!(hit(QTY, n(-2.), Lt, "-1"));
-        //: a bare number is a percentage, as in its cells
+        // 进度: a bare number is a percentage, as in its cells
         assert!(hit(PROGRESS, n(0.5), Is, "50") && hit(PROGRESS, n(0.5), Is, "50%") && !hit(PROGRESS, n(0.5), Is, "0.5"));
         assert!(hit(PROGRESS, n(0.5), IsNot, "40") && hit(PROGRESS, n(0.5), Gt, "40") && hit(PROGRESS, n(0.5), Ge, "50"));
         assert!(hit(PROGRESS, n(0.5), Lt, "60%") && hit(PROGRESS, n(0.5), Le, "50") && !hit(PROGRESS, n(0.5), Lt, "50"));
@@ -797,7 +797,7 @@ mod tests {
         assert!(!hit(STATUS, sel(&[TODO]), Contains, "没有") && hit(STATUS, sel(&[TODO]), Contains, "没有, 待办"));
         for (f, a, b, c, an, bn, cn) in [(TAGS, RED, BLUE, GREEN, "红", "蓝", "绿"), (OWNER, ZHANG, LI, 99, "张三", "李四", "王五")] {
             let both = format!("{bn}，{an}");
-            //: the same set, in any order
+            // 等于: the same set, in any order
             assert!(hit(f, sel(&[a, b]), Is, &both) && !hit(f, sel(&[a, b]), Is, an) && !hit(f, sel(&[a]), Is, &both), "{f}");
             assert!(hit(f, sel(&[a, b]), IsNot, an) && !hit(f, sel(&[a, b]), IsNot, &both));
             assert!(hit(f, sel(&[a]), Contains, &both) && !hit(f, sel(&[c]), Contains, &both));
@@ -811,7 +811,7 @@ mod tests {
     #[test]
     fn date_conditions() {
         for f in [DUE, CREATED, EDITED] {
-            //: any time that day
+            // 等于: any time that day
             assert!(hit(f, Value::Date(field::date_ms(2026, 11, 17, 9, 30)), Is, "2026-11-17"), "{f}");
             assert!(hit(f, day(2026, 11, 17), Is, "2026/11/17 08:00") && !hit(f, day(2026, 11, 18), Is, "2026-11-17"));
             assert!(hit(f, day(2026, 11, 16), Before, "2026-11-17") && !hit(f, day(2026, 11, 17), Before, "2026-11-17"));
@@ -848,7 +848,7 @@ mod tests {
             assert!(on(date, Before, first - 60_000) && !on(date, Before, first) && !on(date, Before, late), "{date:?}");
             assert!(on(date, After, last + DAY) && !on(date, After, late) && !on(date, After, first), "{date:?}");
         }
-        // any number of days; what isn't one says nothing yet; a day left fromleaves the 7
+        // any number of days; what isn't one says nothing yet; a day left from 具体日期 leaves the 7
         let n = |date: DateRef, value: &str, d: i64| {
             let (mut r, c) = (Record::default(), Cond { field: DUE, op: Is, value: value.into(), date });
             r.set(DUE, Value::Date(d));
@@ -927,7 +927,7 @@ mod tests {
         assert_eq!(pass(false, vec![]), [0, 1, 2, 3]);
         assert_eq!(pass(true, vec![cond(TEXT, Contains, "a"), cond(QTY, Gt, "2")]), [0]);
         assert_eq!(pass(false, vec![cond(TEXT, Contains, "a"), cond(QTY, Gt, "2")]), [0, 1, 2]);
-        // an unfinished condition is left out,or
+        // an unfinished condition is left out, 且 or 或
         assert_eq!(pass(true, vec![cond(TEXT, Contains, ""), cond(QTY, Gt, "2")]), [0, 2]);
         assert_eq!(pass(false, vec![cond(TEXT, Contains, ""), cond(QTY, Gt, "2"), cond(999, Is, "x")]), [0, 2]);
         assert_eq!(pass(false, vec![cond(TEXT, Contains, "")]), [0, 1, 2, 3]);
@@ -971,10 +971,10 @@ mod tests {
         assert_eq!(order(vec![asc(QTY), asc(TEXT)]), [2, 4, 3, 0, 1]);
         assert_eq!(order(vec![desc(QTY), desc(TEXT)]), [0, 3, 4, 2, 1]);
         assert_eq!(order(vec![asc(TEXT), desc(QTY)]), [3, 1, 0, 2, 4]);
-        //by option order, not by name
+        // 单选 by option order, not by name
         assert_eq!(order(vec![asc(STATUS)]), [1, 4, 3, 0, 2]);
         assert_eq!(order(vec![desc(STATUS), asc(TEXT)]), [0, 3, 1, 4, 2]);
-        //: unchecked is a value, first when ascending
+        // 复选框: unchecked is a value, first when ascending
         assert_eq!(order(vec![asc(DONE)]), [0, 1, 3, 2, 4]);
         assert_eq!(order(vec![desc(DONE)]), [2, 4, 0, 1, 3]);
         // a sort on a field that is gone is skipped
@@ -982,7 +982,7 @@ mod tests {
         // filtered first
         let v = view(|o| { o.filter.conds = vec![cond(QTY, NotEmpty, "")]; o.sorts = vec![asc(QTY)]; });
         assert_eq!(run(&b, t, &v).records, [2, 4, 0, 3]);
-        // natural text order, dates,by title
+        // natural text order, dates, 关联 by title
         let b = base(vec![
             vec![(TEXT, s("a10")), (DUE, day(2026, 3, 1)), (LINK, Value::Links(vec![2]))],
             vec![(TEXT, s("A2")), (DUE, day(2025, 12, 31)), (LINK, Value::Links(vec![1]))],
@@ -1023,7 +1023,7 @@ mod tests {
         assert_eq!(*g, Group { level: 0, field: STATUS, label: "待办".into(), value: sel(&[TODO]), key: "待办".into(), count: 2, folded: false });
         let Row::Group(g) = &r.rows[8] else { panic!() };
         assert_eq!((g.label.as_str(), &g.value, g.key.as_str()), ("", &Value::Empty, "∅"));
-        //: the blank group still last
+        // 降序: the blank group still last
         let r = run(&b, t, &view(|o| o.groups = vec![desc(STATUS)]));
         assert_eq!(brief(&r), "[完成:1] 4 [进行中:2] 0 3 [待办:2] 1 5 [:1] 2");
         // sorted inside the groups
@@ -1046,28 +1046,28 @@ mod tests {
         let b = grouped();
         let t = &b.tables[0];
         let by = |g: SortBy| run(&b, t, &view(|o| o.groups = vec![g]));
-        //: two groups, unchecked first
+        // 复选框: two groups, unchecked first
         let r = by(asc(DONE));
         assert_eq!(brief(&r), "[未勾选:4] 1 2 4 5 [已勾选:2] 0 3");
         let Row::Group(g) = &r.rows[0] else { panic!() };
         assert_eq!(g.value, Value::Bool(false));
         assert_eq!(brief(&by(desc(DONE))), "[已勾选:2] 0 3 [未勾选:4] 1 2 4 5");
-        //: by the day, in the field's format
+        // 日期: by the day, in the field's format
         let r = by(asc(DUE));
         assert_eq!(brief(&r), "[2026/11/17:2] 0 1 [2026/11/18:1] 3 [:3] 2 4 5");
         let Row::Group(g) = &r.rows[0] else { panic!() };
         assert_eq!(g.value, day(2026, 11, 17));
         assert_eq!(brief(&by(desc(DUE))), "[2026/11/18:1] 3 [2026/11/17:2] 0 1 [:3] 2 4 5");
-        //: by the whole set
+        // 多选: by the whole set
         assert_eq!(brief(&by(asc(TAGS))), "[红, 蓝:1] 5 [:5] 0 1 2 3 4");
-        //: by what shows, ordered as numbers
+        // 数字: by what shows, ordered as numbers
         let b = base(vec![vec![(QTY, n(10.))], vec![(QTY, n(2.))], vec![(QTY, n(10.))], vec![], vec![(TEXT, s("b"))], vec![(TEXT, s("B"))], vec![(TEXT, s("a"))]]);
         let t = &b.tables[0];
         assert_eq!(brief(&run(&b, t, &view(|o| o.groups = vec![asc(QTY)]))), "[2:1] 1 [10:2] 0 2 [:4] 3 4 5 6");
         assert_eq!(brief(&run(&b, t, &view(|o| o.groups = vec![desc(QTY)]))), "[10:2] 0 2 [2:1] 1 [:4] 3 4 5 6");
-        //: by the text itself
+        // 文本: by the text itself
         assert_eq!(brief(&run(&b, t, &view(|o| o.groups = vec![asc(TEXT)]))), "[a:1] 6 [B:1] 5 [b:1] 4 [:4] 0 1 2 3");
-        //andsets with the same first option
+        // 人员 and 多选 sets with the same first option
         let b = base(vec![vec![(OWNER, sel(&[LI]))], vec![(OWNER, sel(&[ZHANG, LI]))], vec![(OWNER, sel(&[ZHANG]))], vec![(OWNER, sel(&[LI]))]]);
         let t = &b.tables[0];
         assert_eq!(brief(&run(&b, t, &view(|o| o.groups = vec![asc(OWNER)]))), "[张三:1] 2 [张三, 李四:1] 1 [李四:2] 0 3");
@@ -1149,10 +1149,12 @@ mod tests {
         for s in [Stat::Average, Stat::Min, Stat::Max, Stat::PercentFilled, Stat::PercentEmpty, Stat::Earliest, Stat::Latest] { assert_eq!(of(PRICE, &[], s), "", "{s:?}"); }
         assert_eq!(of(PRICE, &[2, 3], Stat::Average), "");
         assert_eq!(of(QTY, &[], Stat::Count), "0");
+        // 日期
         assert_eq!(of(DUE, &all, Stat::Earliest), "2026/11/17");
         assert_eq!(of(DUE, &all, Stat::Latest), "2026/11/18");
         assert_eq!(of(DUE, &all, Stat::Unique), "2");
         assert_eq!(of(DUE, &[2, 4], Stat::Earliest), "");
+        // 复选框
         assert_eq!(of(DONE, &all, Stat::Checked), "2");
         assert_eq!(of(DONE, &all, Stat::Unchecked), "4");
         assert_eq!(of(DONE, &all, Stat::Count), "6");
@@ -1189,18 +1191,18 @@ mod tests {
             cond(STATUS, Is, "进行中"), cond(TEXT, Is, "标题"), cond(QTY, Is, "7"), cond(DONE, Is, "true"), cond(DUE, Is, "2026-12-01"), cond(TAGS, Is, "红,绿"),
             // not ones a value follows from
             cond(PRICE, Gt, "5"), cond(URL, Contains, "x"), cond(PHONE, IsNot, "1"), cond(EMAIL, Is, ""), cond(CALC, Is, "1"), cond(AUTO, Is, "3"), cond(999, Is, "x"),
-            //on a select is
+            // 包含 on a select is
             cond(OWNER, Contains, "李四, 张三"),
         ]);
         assert_eq!(defaults_for(t, &v, None), [(STATUS, sel(&[DOING])), (TEXT, s("标题")), (QTY, n(7.)), (DONE, Value::Bool(true)), (DUE, day(2026, 12, 1)),
             (TAGS, sel(&[RED, GREEN])), (OWNER, sel(&[LI, ZHANG]))]);
-        //several: the first; a relative day; unchecked needs nothing
+        // 单选 包含 several: the first; a relative day; unchecked needs nothing
         let v = view(|o| o.filter.conds = vec![cond(STATUS, Contains, "完成,待办"), Cond { field: DUE, op: Is, value: String::new(), date: DateRef::Tomorrow },
             Cond { field: CREATED, op: Is, value: String::new(), date: DateRef::Today }, cond(DONE, Is, "false")]);
         assert_eq!(defaults_for(t, &v, None), [(STATUS, sel(&[FINISHED])), (DUE, Value::Date(field::today() + DAY))]);
         let v = view(|o| o.filter.conds = vec![Cond { field: DUE, op: Is, value: String::new(), date: DateRef::ThisWeek }]);
         assert_eq!(defaults_for(t, &v, None), []);
-        //: nothing follows, unless there is one condition
+        // 或: nothing follows, unless there is one condition
         let v = view(|o| o.filter = Filter { all: false, conds: vec![cond(STATUS, Is, "进行中"), cond(QTY, Is, "7")] });
         assert_eq!(defaults_for(t, &v, None), []);
         let v = view(|o| o.filter = Filter { all: false, conds: vec![cond(QTY, Is, "7")] });
@@ -1247,7 +1249,7 @@ mod tests {
         // filtered and sorted; the view's groups don't matter; empty columns stay
         let v = view(|o| { o.stack = Some(STATUS); o.sorts = vec![desc(QTY)]; o.groups = vec![asc(DONE)]; o.filter.conds = vec![cond(QTY, Lt, "6")]; });
         assert_eq!(kanban(&b, t, &v), [(None, vec![2]), (Some(TODO), vec![1]), (Some(DOING), vec![3, 0]), (Some(FINISHED), vec![4])]);
-        ///: by the first option
+        // 多选 / 人员: by the first option
         assert_eq!(kanban(&b, t, &view(|o| o.stack = Some(TAGS))), [(None, vec![0, 1, 2, 3, 4]), (Some(RED), vec![5]), (Some(BLUE), vec![]), (Some(GREEN), vec![])]);
         let b = base(vec![vec![(OWNER, sel(&[LI, ZHANG]))], vec![(OWNER, sel(&[ZHANG]))], vec![(OWNER, sel(&[99]))]]);
         let t = &b.tables[0];
@@ -1261,7 +1263,7 @@ mod tests {
     fn blank_table_runs() {
         let b = Base::blank(0);
         let t = &b.tables[0];
-        // a new table is five plaincolumns
+        // a new table is five plain 文本 columns
         assert_eq!(t.fields.iter().map(|f| (f.name.as_str(), f.ty)).collect::<Vec<_>>(), (1..=5).map(|i| (["文本 1", "文本 2", "文本 3", "文本 4", "文本 5"][i - 1], FieldType::Text)).collect::<Vec<_>>());
         let r = run(&b, t, &t.views[0]);
         assert_eq!(r.records, [0, 1, 2, 3, 4]);

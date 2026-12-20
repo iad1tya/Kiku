@@ -1,4 +1,4 @@
-//!view: the full-window board over the document (or a standalone
+//! 画板 view: the full-window board over the document (or a standalone
 //! `.excalidraw` file), after Excalidraw's `components/App.tsx`. The model,
 //! geometry, editing algorithms and history are `fdl_core::board`
 //! (re-exported here, so `crate::board::scene` etc. name the core modules);
@@ -57,7 +57,7 @@ use viewport::{Canvas, Viewport};
 pub use keys::{bind_keys, bind_late_keys};
 
 pub enum BoardEvent {
-    //// Esc with nothing left to cancel: back to the document (or out
+    /// 退出 / Esc with nothing left to cancel: back to the document (or out
     /// of the file).
     Close,
     /// The elements or the canvas state a file keeps changed (a committed step): save.
@@ -68,8 +68,6 @@ pub enum BoardEvent {
     /// A link of the board that leads out of it (`links::open`): a `quietmd://` link
     /// (another board, document or folder) or a relative one, for the window to follow.
     OpenLink(String),
-    ///Codex (an agent's panel): the selected elements, for the page to quote with where they are.
-    Ask(Vec<crate::agent_panel::BoardItem>),
 }
 
 /// Room the chrome takes from the canvas edges when fitting (screen px):
@@ -163,7 +161,7 @@ pub struct BoardView {
     /// (change nonce, length) they are for (`canvas::content_bounds`).
     pub(crate) content: RefCell<Option<((i64, usize), Option<[f64; 4]>)>>,
     /// `scrolledOutside`: there are elements but none shows (the painter
-    /// tells after each paint); thebutton shows.
+    /// tells after each paint); the 滚动回到内容 button shows.
     pub(crate) scrolled_outside: bool,
     /// The chrome's view (made on the first render).
     chrome: Option<Entity<chrome::ChromeView>>,
@@ -211,6 +209,8 @@ pub struct BoardView {
     pub(crate) loading_focus: Option<crate::design::DialogFocus>,
     /// What exports are named after: the document's title (`set_title`).
     pub(crate) title: SharedString,
+    /// Its page is locked (锁定, lock_ui.rs): view mode on, and it stays on (`run::set_locked`).
+    pub locked: bool,
 }
 
 /// `BoardView::scope_stamp`: the content nonce, and each element of the
@@ -258,7 +258,7 @@ impl BoardView {
         // an interface in Chinese, Japanese or Korean will likely write it: Xiaolai, the handwriting
         // font's CJK half, starts coming now, quietly, so it is there before the first such text
         // (until then that text is drawn with the system's font, #618)
-        if matches!(crate::settings::lang(), crate::settings::Lang::Zh | crate::settings::Lang::ZhTw | crate::settings::Lang::Ja | crate::settings::Lang::Ko) {
+        if matches!(crate::l10n::lang(), crate::l10n::Lang::Zh | crate::l10n::Lang::ZhTw | crate::l10n::Lang::Ja | crate::l10n::Lang::Ko) {
             crate::font_downloads::want(crate::font_downloads::XIAOLAI, crate::font_downloads::Mode::Fetch);
         }
         let kept = kept.filter(|k| *k.board == *board);
@@ -274,7 +274,7 @@ impl BoardView {
             menu: None, help: false, copied_styles: vec![], flowchart: FlowChartCreator::default(), navigator: FlowChartNavigator::default(),
             faded: FxHashMap::default(), saved: 0, slider: false, aabbs: RefCell::default(), hits: RefCell::default(), content: RefCell::default(), scrolled_outside: false, chrome: None, font_hint: None, chrome_quiet: Cell::new(false), cursor_hint: None, cursor_hint_at: None,
             wrap: Default::default(), convert: None, links: Default::default(), laser: Default::default(), laser_paths: vec![], eye_dropper: None, pressure: None, search: None, search_query: String::new(), search_pending: None, palette: None, palette_focus: None, library: None, charts: None, charts_focus: None, mermaid: None, mermaid_focus: None,
-            export: None, export_focus: None, loading: None, loading_focus: None, title: crate::settings::tr("画板", "Board").into(),
+            export: None, export_focus: None, loading: None, loading_focus: None, title: crate::l10n::tr("画板", "Board").into(), locked: false,
         };
         // the loaded scene is the baseline, not an undoable step
         v.store.schedule_action(CaptureUpdateAction::Never);

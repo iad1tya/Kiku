@@ -1,67 +1,44 @@
-//!: the engine. `model` is the data, `field` what each
+//! 数据表 (多维表格): the engine. `model` is the data, `field` what each
 //! field type does with a value, `ops` every change (with undo), `calc` the
-//! computed columns, `formula` thelanguage, `query` a view's rows
-//!///, `actions` the edits the UI asks for, `sqlite`
-//! the file, `folder` a folder's pages as a table, `csv` import /
+//! computed columns, `formula` the 公式 language, `query` a view's rows
+//! (筛选 / 排序 / 分组 / 统计), `actions` the edits the UI asks for, `sqlite`
+//! the file, `folder` a folder's pages as a table (文件夹表), `csv` import /
 //! export and the clipboard. No GPUI.
 
 pub mod actions;
 pub mod calc;
 pub mod csv;
-pub mod field;
-pub mod fill;
 pub mod folder;
 pub mod formula;
+pub mod merge;
 #[cfg(test)]
 mod fuzz_tests;
-pub mod model;
 pub mod obsidian_base;
 pub mod ops;
-pub mod order;
 pub mod query;
 pub mod sample;
+/// Where SQLite runs: a 数据表 file's calls from the panel or the web client's page (`serve.rs`).
+#[cfg(any(not(target_family = "wasm"), feature = "web-sqlite"))]
+pub mod serve;
 #[cfg(not(target_family = "wasm"))]
 pub mod sqlite;
-/// The web build's: the agent panel's server does the SQLite work (`sqlite_remote.rs`).
+/// The web build's: the agent panel's server does the SQLite work (`sqlite_remote.rs`), or with
+/// `web-sqlite` SQLite in wasm itself (`sqlite.rs` as `sqlite_local`, over `sqlite_vfs`).
 #[cfg(target_family = "wasm")]
 #[path = "sqlite_remote.rs"]
 pub mod sqlite;
+#[cfg(all(target_family = "wasm", feature = "web-sqlite"))]
+#[path = "sqlite.rs"]
+pub mod sqlite_local;
+#[cfg(all(target_family = "wasm", feature = "web-sqlite"))]
+pub mod sqlite_vfs;
 pub mod wire;
 
-pub use model::*;
+pub use crate::table_model::*;
+pub use crate::table_model::{field, fill, order};
 pub use ops::{BaseOp, Dirty, Doc, Op};
 
-/// The block's default height in a page.
-pub const DEFAULT_HEIGHT: f32 = 420.;
-
-/// A table or column name the file can carry as it is: not empty, not one of
-/// our bookkeeping names (`_fields`, `id`), nothing SQLite reserves.
-pub fn sqlite_name_ok(n: &str) -> bool {
-    let l = n.to_ascii_lowercase();
-    !n.trim().is_empty() && n.trim() == n && !n.starts_with('_') && !l.starts_with("sqlite_") && l != "id" && !n.contains('\0')
-}
-
-/// Ablock: which file, and which of its tables and views shows.
-/// The data itself lives in the file (`.sqlite`), not in the page.
-#[derive(Clone, Debug, PartialEq)]
-pub struct TableRef {
-    /// A standalone table's document id in the library. Page assets have no id.
-    pub doc_id: Option<String>,
-    /// Relative to the library (`.assets/<uuid>.sqlite`, or a standalone table's fallback path).
-    pub src: String,
-    /// The table and view shown, by name (None: the first).
-    pub table: Option<String>,
-    pub view: Option<String>,
-    pub height: f32,
-    /// Dragged wider or narrower than the text column, centred on it (None: the column's width).
-    pub width: Option<f32>,
-}
-
-impl TableRef {
-    pub fn new(src: impl Into<String>) -> Self { TableRef { doc_id: None, src: src.into(), table: None, view: None, height: DEFAULT_HEIGHT, width: None } }
-}
-
-/// A table file as the page the store hands out: its title and oneblock showing it.
+/// A table file as the page the store hands out: its title and one 数据表 block showing it.
 pub fn file_doc(title: &str, rel: &str) -> crate::model::Document {
     let mut doc = crate::model::Document::default();
     doc.title = crate::model::RichText::plain(title);
@@ -76,7 +53,7 @@ pub fn shown<'a>(base: &'a Base, r: &TableRef) -> Option<(&'a Table, &'a View)> 
     Some((t, v))
 }
 
-/// Ablock as a Markdown table: the view it shows, as it is filtered and sorted.
+/// A 数据表 block as a Markdown table (导出): the view it shows, as it is filtered and sorted.
 pub fn block_markdown(root: &std::path::Path, r: &TableRef) -> String {
     if !sqlite::available() { return String::new() }
     let Ok(base) = sqlite::load(&root.join(&r.src)) else { return String::new() };
@@ -85,7 +62,7 @@ pub fn block_markdown(root: &std::path::Path, r: &TableRef) -> String {
     csv::to_markdown(&base, t, v, &query::run(&base, t, v).records)
 }
 
-/// Ablock's words: every cell of the file.
+/// A 数据表 block's words (搜索): every cell of the file.
 pub fn block_text(root: &std::path::Path, r: &TableRef) -> String {
     if !sqlite::available() { return String::new() }
     let Ok(base) = sqlite::load(&root.join(&r.src)) else { return String::new() };
@@ -93,7 +70,7 @@ pub fn block_text(root: &std::path::Path, r: &TableRef) -> String {
     base.tables.iter().map(|t| csv::plain_text(&base, t)).collect::<Vec<_>>().join("\n")
 }
 
-/// What afile'scells point at, for the notes': per cell, the note's path from
+/// What a 数据表 file's 笔记 cells point at, for the notes' 反向引用: per cell, the note's path from
 /// the library's top, its record's place in its table and that record's title (its first field).
 /// `rel` is the file's own path from there.
 #[cfg(not(target_family = "wasm"))]
@@ -117,7 +94,7 @@ pub fn note_links(root: &std::path::Path, rel: &str) -> Vec<(String, usize, Stri
 #[cfg(target_family = "wasm")]
 pub fn note_links(_root: &std::path::Path, _rel: &str) -> Vec<(String, usize, String)> { vec![] }
 
-/// Afile as lines of text, a line per rowcounts changes on these).
+/// A 数据表 file as lines of text, a line per row (版本历史 counts changes on these).
 pub fn diff_text(path: &std::path::Path) -> String {
     if !sqlite::available() { return String::new() }
     let Ok(base) = sqlite::load(path) else { return String::new() };
@@ -126,7 +103,7 @@ pub fn diff_text(path: &std::path::Path) -> String {
     csv::export(&base, t, v, &query::run(&base, t, v).records).iter().map(|r| r.join("\t")).collect::<Vec<_>>().join("\n")
 }
 
-/// Ablock as a grid of text, header first (HTML, printing).
+/// A 数据表 block as a grid of text, header first (HTML 导出, printing).
 pub fn block_grid(root: &std::path::Path, r: &TableRef) -> Vec<Vec<String>> {
     if !sqlite::available() { return vec![] }
     let Ok(base) = sqlite::load(&root.join(&r.src)) else { return vec![] };
@@ -135,18 +112,18 @@ pub fn block_grid(root: &std::path::Path, r: &TableRef) -> Vec<Vec<String>> {
     csv::export(&base, t, v, &query::run(&base, t, v).records)
 }
 
-/// The top-left of ablock's grid as it shows (a folder page's card, a page's thumbnail):
+/// The top-left of a 数据库 block's grid as it shows (a folder page's card, a page's thumbnail):
 /// the base cut down to what is drawn, so a card holds a few dozen cells, not the file.
 #[derive(Clone, Debug, Default)]
 pub struct Still {
-    /// The shown table, only its rows drawn and its columns in sight; the tables itspoint at,
+    /// The shown table, only its rows drawn and its columns in sight; the tables its 关联 point at,
     /// only the records named (their titles); no other table.
     pub base: Base,
     pub table: TableId,
     pub view: View,
     /// The grid's first rows, as `query::run` lists them (`Row::Record` into the cut table's records).
     pub rows: Vec<query::Row>,
-    /// Each row's number (the gutter's) and, as the grid gives them; groups have none.
+    /// Each row's number (the gutter's) and 填色, as the grid gives them; groups have none.
     pub numbers: Vec<usize>,
     pub tints: Vec<Option<u8>>,
     /// The view lists more rows than these, more columns.
@@ -186,7 +163,7 @@ impl Still {
                 g => { still.numbers.push(0); still.tints.push(None); still.rows.push(g.clone()); }
             }
         }
-        // the tablescells point at, with the records named (a chip shows the title)
+        // the tables 关联 cells point at, with the records named (a chip shows the title)
         let mut linked: Vec<Table> = vec![];
         for f in cut.fields.iter().filter(|f| f.ty == FieldType::Link) {
             let Some(other) = f.opts.link_table.and_then(|id| base.table(id)) else { continue };
@@ -204,7 +181,7 @@ impl Still {
     pub fn table(&self) -> Option<&Table> { self.base.table(self.table) }
 }
 
-/// Ablock's `Still` (`rows`, `width` as there), read from its file (the web build with no
+/// A 数据库 block's `Still` (`rows`, `width` as there), read from its file (the web build with no
 /// way to it: the sample's).
 pub fn block_still(root: &std::path::Path, r: &TableRef, rows: usize, width: f32) -> Option<Still> {
     if !sqlite::available() { return Still::of(&sample::demo(field::now()), r, rows, width) }
@@ -237,7 +214,7 @@ mod tests {
         let shown: Vec<&str> = cut.visible_fields(&s.view).iter().map(|f| f.name.as_str()).collect();
         let all: Vec<&str> = t.visible_fields(v).iter().map(|f| f.name.as_str()).collect();
         assert_eq!(shown, all[..4]);
-        // a's chips find their titles; the linked table keeps only the records named
+        // a 关联's chips find their titles; the linked table keeps only the records named
         let s = Still::of(&base, &r, 50, 1e9).unwrap();
         let cut = s.table().unwrap();
         let link = cut.fields.iter().find(|f| f.ty == FieldType::Link).unwrap();

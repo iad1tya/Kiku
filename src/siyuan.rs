@@ -1,9 +1,9 @@
-//!: the app's side of `fdl_core::siyuan` — the text it writes
-//! in the interface's language, one run shared by themenu and,
-//! the toast that ends it, and thepage listing what changed form.
+//! 导入思源笔记: the app's side of `fdl_core::siyuan` — the text it writes
+//! in the interface's language, one run shared by the 导入 menu and 从其他应用导入,
+//! the toast that ends it, and the 导入报告 page listing what changed form.
 
 use crate::model::{Block, BlockKind, Document, InlineDocLink, InlineKind, Marks, RichText};
-use crate::settings::tr;
+use crate::l10n::tr;
 use fdl_core::siyuan::{self, Report};
 use std::path::Path;
 
@@ -22,8 +22,8 @@ fn labels() -> siyuan::Labels {
 }
 
 /// Imports the workspace, notebook or `.sy.zip` at `path` into `store`
-/// under `parent`: one notebook as a folder, several inside one
-/// folder, with apage there when something changed form. What to
+/// under `parent`: one notebook as a folder, several inside one 思源笔记
+/// folder, with a 导入报告 page there when something changed form. What to
 /// show (that page, else the folder), and what happened. Call it inside a batch.
 pub(crate) fn import(store: &mut crate::store::Store, path: &Path, parent: Option<&str>) -> anyhow::Result<(Option<String>, Report)> {
     let src = siyuan::open(path)?;
@@ -53,7 +53,7 @@ pub(crate) fn summary(r: &Report) -> (bool, String) {
     (!r.failed.is_empty(), text)
 }
 
-/// What a degradedtype became, for the report.
+/// What a degraded 思源 type became, for the report.
 fn degraded_name(key: &str) -> String {
     let fixed = match key {
         "kbd" => Some(tr("键盘按键（kbd）→ 行内代码", "Keyboard keys (kbd) → inline code")),
@@ -80,7 +80,7 @@ fn degraded_name(key: &str) -> String {
     }
 }
 
-/// What of a database became the nearestsetting, for the report.
+/// What of a database became the nearest 数据表 setting, for the report.
 fn table_loss_name(key: &str) -> String {
     let fixed = match key {
         "template" => Some(tr("模板列 → 导入时算出的文字", "Template fields → the text they showed at import")),
@@ -107,7 +107,7 @@ fn table_loss_name(key: &str) -> String {
     key.to_string()
 }
 
-///: what became something else, each reference that is
+/// 思源笔记导入报告: what became something else, each reference that is
 /// not a link to what it pointed at, the databases now tables.
 fn report_page(r: &Report) -> Document {
     let h2 = |s: &str| Block::new(BlockKind::Heading { level: 2, seq_auto: false }, RichText::plain(s));
@@ -120,7 +120,7 @@ fn report_page(r: &Report) -> Document {
     }
     let refs = |list: &[siyuan::Ref], out: &mut Vec<Block>| for x in list {
         let mut t = RichText::default();
-        t.push(crate::editor::core::EQUATION, Marks { inline: Some(crate::docxml::to_inline(InlineKind::DocLink(InlineDocLink { id: x.page.clone(), title: x.doc.clone() }))), ..Default::default() });
+        t.push(crate::model::EQUATION, Marks { inline: Some(crate::docxml::to_inline(InlineKind::DocLink(InlineDocLink { id: x.page.clone(), title: x.doc.clone() }))), ..Default::default() });
         t.push(&format!("{}{}", tr("：", ": "), x.text), Marks::default());
         out.push(bullet(t));
     };
@@ -191,7 +191,7 @@ mod tests {
         for s in [degraded_name("kbd"), degraded_name("NodeCodeBlock echarts"), "<cite type=\"doc\" doc-id=\"id-1\" file-type=\"docx\">甲</cite>".into(), "某段".into(), "<li>书单</li>".into(), table_loss_name("calc:Median"), table_loss_name("view:gallery")] {
             assert!(xml.contains(&s), "{s}\n{xml}");
         }
-        //,,,,,.
+        // 换成相近格式的内容, 块引用, 数据表, 静态表格, 嵌入块, 属性.
         assert_eq!(xml.matches("<h2>").count(), 6, "{xml}");
         let (error, text) = summary(&r);
         assert!(!error && text.contains('3'), "{text}");

@@ -1,6 +1,6 @@
-//! Ain miniature: the top-left of its grid as `grid::render` draws it, at rest (no hover,
+//! A 数据库 in miniature: the top-left of its grid as `grid::render` draws it, at rest (no hover,
 //! selection or scrolling), every measure times the thumbnail's scale. A folder page's card shows a
-//! table file this way, and a page's card itsblocks.
+//! table file this way, and a page's card its 数据库 blocks.
 //!
 //! A folder page shows dozens of these, redrawn every frame it scrolls or a card's ring fades: built
 //! as the grid's elements (a few hundred per card) they tripled the page's frame time. So the grid is
@@ -22,7 +22,7 @@ pub struct Thumb {
     still: Still,
     /// In a page, the block's name line over its frame (`menus::inline_header`); a table file's card has its title.
     name: Option<String>,
-    ///'s row heights, measured the first time the card is drawn.
+    /// 适应内容's row heights, measured the first time the card is drawn.
     fit: RefCell<Option<Vec<f32>>>,
     /// The marks last laid out, and what they were laid out for.
     face: RefCell<Option<(Key, Rc<Vec<Mark>>)>>,
@@ -43,7 +43,7 @@ enum Mark {
 
 impl Thumb {
     /// How much of a block to read for a card (`block_still`'s `rows` and `width`): the rows a card
-    /// can show at the lowest row (a group's line or, the columns of the widest card.
+    /// can show at the lowest row (a group's line or 低), the columns of the widest card.
     pub fn room() -> (usize, f32) { (((ROOM_H - header_h()) / group_h().min(row_px(RowHeight::Short))).ceil() as usize + 1, ROOM_W) }
 
     /// `still`, read (off the main thread) of the block `r`; `inline`: a block in a page (else a table file's card).
@@ -57,7 +57,7 @@ impl Thumb {
     /// Drawn `k` times its size, cut at `room` points high.
     pub fn element(self: &Rc<Self>, k: f32, room: f32) -> AnyElement { Grid { thumb: self.clone(), k, room }.into_any_element() }
 
-    /// Each row's height (unscaled): a group's line, the view's row height or's measure.
+    /// Each row's height (unscaled): a group's line, the view's row height or 适应内容's measure.
     fn heights(&self, cx: &App) -> Vec<f32> {
         let st = &self.still;
         let Some(t) = st.table() else { return vec![] };
@@ -101,7 +101,7 @@ impl RenderOnce for Grid {
                             let mut y = px(0.);
                             let box_bounds = Bounds::new(o + clip.origin, clip.size);
                             for l in lines.iter() {
-                                let rtl = crate::editor::bidi::rtl_line(&l.text);
+                                let rtl = crate::bidi::rtl_line(&l.text);
                                 let _ = l.paint(o + *at + point(px(0.), y), *lh, if rtl { TextAlign::Right } else { TextAlign::Left }, rtl.then_some(box_bounds), window, cx);
                                 y += l.size(*lh).height;
                             }
@@ -135,7 +135,7 @@ fn look() -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = rustc_hash::FxHasher::default();
     for c in [Theme::text(), Theme::bg_body(), header_bg(), line(), tag_colors(0).0, Theme::link()] { for v in [c.h, c.s, c.l, c.a] { v.to_bits().hash(&mut h); } }
-    crate::settings::english().hash(&mut h);
+    crate::l10n::english().hash(&mut h);
     h.finish()
 }
 
@@ -162,7 +162,7 @@ impl Pen<'_> {
         TextRun { len, font: f, color, background_color: None, underline: None, strikethrough: None }
     }
     fn shape(&self, text: &str, size: f32, weight: FontWeight, color: Hsla) -> ShapedLine {
-        let text: SharedString = text.replace('\n', " ").into();
+        let text: SharedString = super::cell::one_line(text).into();
         self.ts.shape_line(text.clone(), self.s(size), &[Self::run(text.len(), weight, color)], None)
     }
     /// One line of text at `x`, centred on `y_mid` (a 20pt line), ending in … past `max`; its width.
@@ -170,7 +170,7 @@ impl Pen<'_> {
         if text.is_empty() || max <= px(0.) { return px(0.) }
         let mut line = self.shape(text, size, weight, color);
         if line.width > max {
-            let text: SharedString = text.replace('\n', " ").into();
+            let text: SharedString = super::cell::one_line(text).into();
             let run = Self::run(text.len(), weight, color);
             let (cut, runs) = self.ts.line_wrapper(run.font.clone(), self.s(size)).truncate_line(text, max, "…", std::slice::from_ref(&run), TruncateFrom::End);
             line = self.ts.shape_line(cut, self.s(size), &runs, None);
@@ -245,7 +245,7 @@ impl Pen<'_> {
                 let other = f.opts.link_table.and_then(|t| base.table(t));
                 for id in ids {
                     let title = other.and_then(|t| t.record(*id).map(|r| t.title(r))).unwrap_or_default();
-                    let title = if title.is_empty() { crate::settings::text("未命名记录").to_string() } else { title };
+                    let title = if title.is_empty() { crate::l10n::text("未命名记录").to_string() } else { title };
                     chips.push(Box::new(move |p, x, y, max| p.badge(&title, (crate::design::color::secondary(), crate::design::color::secondary_foreground()), x, y, max)));
                 }
             }
@@ -271,7 +271,7 @@ impl Pen<'_> {
                 self.text(&s, x + w - tw, y_mid, w, text_sm(), FontWeight::NORMAL, Theme::text());
             }
             (FieldType::Url | FieldType::Email, Value::Text(s)) => { self.text(s, x, y_mid, w, text_sm(), FontWeight::NORMAL, Theme::link()); }
-            // acell: its note, by the title its place carries
+            // a 笔记 cell: its note, by the title its place carries
             (FieldType::Note, Value::Text(href)) => {
                 self.glyph("doc", x, y_mid, 14., Theme::icon());
                 self.text(field::note_title(href), x + self.s(20.), y_mid, w - self.s(20.), text_sm(), FontWeight::NORMAL, Theme::text());
@@ -287,7 +287,7 @@ impl Pen<'_> {
                         }
                     }
                     None => {
-                        let rtl = crate::editor::bidi::rtl_line(s.split('\n').next().unwrap_or(""));
+                        let rtl = crate::bidi::rtl_line(s.split('\n').next().unwrap_or(""));
                         if rtl {
                             let tw = self.shape(&s, text_sm(), FontWeight::NORMAL, Theme::text()).width.min(w);
                             self.text(&s, x + w - tw, y_mid, w, text_sm(), FontWeight::NORMAL, Theme::text());
@@ -371,7 +371,7 @@ fn lay_out(th: &Thumb, heights: &[f32], k: f32, room: Size<Pixels>, window: &Win
                     (Value::Select(ids), Some(f)) if !ids.is_empty() => for o in ids.iter().filter_map(|id| f.option(*id)) {
                         x += if f.ty == FieldType::Person { p.person(&o.name, o.color, x, mid, w_room - x) } else { p.badge(&o.name, tag_colors(o.color), x, mid, w_room - x) } + s(4.);
                     },
-                    _ if g.label.is_empty() => x += p.text(crate::settings::label("空").as_ref(), x, mid, w_room - x, text_sm(), FontWeight::NORMAL, Theme::text_placeholder()) + s(6.),
+                    _ if g.label.is_empty() => x += p.text(crate::l10n::label("空").as_ref(), x, mid, w_room - x, text_sm(), FontWeight::NORMAL, Theme::text_placeholder()) + s(6.),
                     _ => x += p.text(&g.label, x, mid, w_room - x, text_sm(), FontWeight::NORMAL, Theme::text()) + s(6.),
                 }
                 p.text(&g.count.to_string(), x + s(2.), mid, w_room - x, 12., FontWeight::NORMAL, Theme::text_placeholder());
@@ -390,7 +390,7 @@ fn lay_out(th: &Thumb, heights: &[f32], k: f32, room: Size<Pixels>, window: &Win
                 for (ci, f) in fields.iter().enumerate().take(shown) {
                     let (x0, x1) = (xs[ci], xs[ci + 1]);
                     // a one-line row centres its content; a taller one sets it 10 from the top, whole lines only
-                    // (a field whoseis off keeps to its top line, as the grid's)
+                    // (a field whose 自动换行 is off keeps to its top line, as the grid's)
                     let span = (tall && !st.view.opts.nowrap.contains(&f.id)).then(|| (y + s(10.), y + s(10.) + s(((heights[ri] - 20.) / 20.).floor() * 20.)));
                     p.value(base, f, r.get(f.id), x0 + pad, if tall { y + s(20.) } else { y + one / 2. }, x1 - x0 - pad * 2., span);
                     p.rule(x1 - hair, y, hair, h, line());

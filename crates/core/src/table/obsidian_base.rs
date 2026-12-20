@@ -1,14 +1,14 @@
 //! Obsidian Bases (`.base`, #498): a query over a vault's notes by their properties, shown as
-//! table or card views. Quiet's(`folder`) is the same idea over one folder, so a base
+//! table or card views. Quiet's 文件夹表 (`folder`) is the same idea over one folder, so a base
 //! reads as the folder table of the folder it picks (`file.inFolder("X")` / `file.folder == "X"`,
 //! or the base's own folder), its views as the base has them:
-//! - `table` and `cards` views →(Quiet has no card view of a folder);
-//! - `order` → the columns in that order, the rest hidden; `sort` →; `groupBy` →;
-//! - `filters` (`and` / `or`, global and the view's) →: `==`, `!=`, `>`, `>=`, `<`, `<=`,
+//! - `table` and `cards` views → 表格视图 (Quiet has no card view of a folder);
+//! - `order` → the columns in that order, the rest hidden; `sort` → 排序; `groupBy` → 分组;
+//! - `filters` (`and` / `or`, global and the view's) → 筛选: `==`, `!=`, `>`, `>=`, `<`, `<=`,
 //!   `.contains(…)`, `.isEmpty()` (and `!…`), `file.hasTag(…)` on a property or the title.
 //!
 //! What doesn't map (formulas, `limit`, nested groups of the other kind, functions on dates…) is
-//! left out and listed in `BaseFile::skipped`, never guessed at. `file.name` is thecolumn; a
+//! left out and listed in `BaseFile::skipped`, never guessed at. `file.name` is the 标题 column; a
 //! `note.` prefix is the property itself. A base is read, never written.
 
 use super::*;
@@ -44,7 +44,7 @@ pub struct BaseView {
     pub order: Vec<String>,
     pub sort: Vec<(String, bool)>,
     pub group: Option<(String, bool)>,
-    /// The conditions, joined by(`all`) or.
+    /// The conditions, joined by 且 (`all`) or 或.
     pub all: bool,
     pub conds: Vec<(String, FilterOp, String)>,
 }
@@ -62,7 +62,7 @@ pub fn read(src: &str) -> BaseFile {
         let mut view = BaseView { name: v.get("name").and_then(Yaml::str).unwrap_or(if kind == "cards" { "Cards" } else { "Table" }).to_string(), cards: kind == "cards", all: true, ..Default::default() };
         let mut own = (true, vec![]);
         if let Some(f) = v.get("filters") { filters(f, &mut out, &mut own, true) }
-        // the base's conditions and the view's hold together: onelist, or whichever has any
+        // the base's conditions and the view's hold together: one 且 list, or whichever has any
         (view.all, view.conds) = match (global.1.is_empty(), own.1.is_empty()) {
             (true, _) => own,
             (_, true) => global.clone(),
@@ -88,7 +88,7 @@ fn prop(p: &str) -> String {
     match p { "file.name" | "file.basename" => TITLE.into(), _ => p.strip_prefix("note.").unwrap_or(p).to_string() }
 }
 
-/// Thecolumn, as `BaseView` names it.
+/// The 标题 column, as `BaseView` names it.
 pub const TITLE: &str = "\u{0}title";
 
 /// A filter: a condition (a string), or `and` / `or` / `not` of more. `top`: not inside another

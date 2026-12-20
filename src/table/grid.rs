@@ -1,4 +1,4 @@
-//!: the grid. Only the rows in sight are built each frame (`tops`
+//! 表格视图: the grid. Only the rows in sight are built each frame (`tops`
 //! gives every row's place), the frozen columns stay put while the rest
 //! shift by `scroll.x`, and pointer gestures (range select, fill handle,
 //! column width, column / row reorder) are tracked on the view's root from
@@ -49,7 +49,7 @@ impl TableView {
     /// Room left under the last row: none in a page, where the block is exactly as tall as its rows.
     fn slack(&self) -> f32 { if self.full { 8. } else { 0. } }
 
-    /// Row `ri`'s own heightrows differ; a group's line too).
+    /// Row `ri`'s own height (适应内容 rows differ; a group's line too).
     pub(crate) fn row_h_at(&self, ri: usize) -> f32 { match (self.tops.get(ri), self.tops.get(ri + 1)) { (Some(a), Some(b)) => b - a, _ => 0. } }
 
     fn content_h(&self, _row_h: f32) -> f32 { self.tops.last().copied().unwrap_or(0.) + add_row_h() }
@@ -75,7 +75,7 @@ impl TableView {
         (r0..=r1).map(|r| { let rid = t.records[self.result.records[r]].id; (c0..=c1).map(|c| (rid, cols.ids[c])).collect() }).collect()
     }
 
-    /// Select the first cell of the table's `index`th recordopening the table at it) and bring it in sight.
+    /// Select the first cell of the table's `index`th record (反向引用 opening the table at it) and bring it in sight.
     pub(crate) fn reveal_record(&mut self, index: usize, cx: &mut Context<Self>) {
         let st = self.state.read(cx);
         let Some(t) = st.doc.base.table(self.table) else { return };
@@ -178,7 +178,7 @@ impl TableView {
     // ---- editing ----
 
     /// Start editing a cell: text-like fields in place (`typed` replaces what
-    /// is there, as in Excel and; F2, Enter or a click keep it with the
+    /// is there, as in Excel and 飞书; F2, Enter or a click keep it with the
     /// caret at the end), the others in their popup.
     pub(crate) fn begin_edit(&mut self, cell: CellId, typed: Option<&str>, window: &mut Window, cx: &mut Context<Self>) {
         let (ty, text) = {
@@ -188,7 +188,7 @@ impl TableView {
             (f.ty, editors::edit_text(f, r.get(f.id)))
         };
         self.sel = Some(Sel { anchor: cell, head: cell });
-        // computed, or a's value its column can't hold: shown, not edited
+        // computed, or a 文件夹表's value its column can't hold: shown, not edited
         if ty.computed() || self.state.read(cx).doc.base.locked.contains(&cell) { return; }
         let under = self.cell_origin(cell, cx).map(|(p, _, h)| point(p.x, p.y + px(h + 2.)));
         match ty {
@@ -369,7 +369,7 @@ fn mouse_up_inner(v: &mut TableView, window: &mut Window, cx: &mut Context<Table
                 // from where it was let go to its place (a left in the list's own coordinates)
                 let at = shown.iter().position(|f| *f == field).map(|d| if to > d { to - 1 } else { to }).unwrap_or(0);
                 let ghost = x - f32::from(v.body.get().origin.x) - off + if at >= view.opts.frozen { v.scroll.x } else { 0. };
-                v.slide.borrow_mut().cols.insert(field, crate::sidebar_drag::Spring::new([ghost]));
+                v.slide.borrow_mut().cols.insert(field, crate::design::motion::Spring::new([ghost]));
                 let all: Vec<FieldId> = t.ordered_fields(view).iter().map(|f| f.id).collect();
                 // before which field (of all, hidden ones too) the dragged one lands
                 let before = shown.get(to).copied();
@@ -396,7 +396,7 @@ fn mouse_up_inner(v: &mut TableView, window: &mut Window, cx: &mut Context<Table
                 let mut placed: Vec<(usize, RecId)> = ids.iter().filter_map(|r| v.order.get(r).map(|p| (*p, *r))).collect();
                 placed.sort();
                 let mut y = first;
-                for (p, r) in placed { fx.rows.insert(r, crate::sidebar_drag::Spring::new([y])); y += v.row_of.get(p).copied().filter(|r| *r != usize::MAX).map_or(0., |ri| v.row_h_at(ri)); }
+                for (p, r) in placed { fx.rows.insert(r, crate::design::motion::Spring::new([y])); y += v.row_of.get(p).copied().filter(|r| *r != usize::MAX).map_or(0., |ri| v.row_h_at(ri)); }
             }
             let target = {
                 let st = v.state.read(cx);
@@ -442,7 +442,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, window:
         let target = cols.x[c];
         let s = match fx.cols.get_mut(fid) {
             Some(s) => s,
-            None if dragged_col.is_some() => fx.cols.entry(*fid).or_insert(crate::sidebar_drag::Spring::new([was_x.get(fid).copied().unwrap_or(target)])),
+            None if dragged_col.is_some() => fx.cols.entry(*fid).or_insert(crate::design::motion::Spring::new([was_x.get(fid).copied().unwrap_or(target)])),
             None => continue,
         };
         s.target = [target];
@@ -475,7 +475,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, window:
         div().id(("tb-hdr", fid)).group("tb-hdr").relative().flex_none().w(px(w)).h_full().flex().items_center().gap(px(4.)).px(px(cell_pad_x()))
             .border_r_1().border_color(line())
             .when(on, |d| d.bg(sel_header()))
-            // as's head: the type's glyph, then the name; the glyph is a button (the field's settings:
+            // as 飞书's head: the type's glyph, then the name; the glyph is a button (the field's settings:
             // its type, options, format); renaming, the name edited in place as a cell is, the head framed
             .child(div().id(("tb-hdr-type", fid)).relative().flex_none().size(px(22.)).ml(px(-3.)).rounded(px(crate::design::geo().tool_r)).flex().items_center().justify_center().cursor_control()
                 .hover(|s| s.bg(Theme::fill_hover_strong())).child(icon(field_glyph(f.ty), 16., Theme::text_placeholder())).child(v.anchor(format!("tb-hdr-type-{fid}")))
@@ -574,7 +574,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, window:
     for ci in cols.frozen..fields.len() { hdr_scroll = hdr_scroll.child(placed_hdr(ci)); }
     hdr_scroll = hdr_scroll.child(div().id("tb-add-field").flex_none().w(px(ADD_FIELD_W)).h_full().flex().items_center().justify_center()
         .cursor_control().hover(|s| s.bg(Theme::fill_hover())).child(icon("plus", 15., Theme::icon()))
-        // acolumn at once, its name ready to type; its type's icon changes the type
+        // a 文本 column at once, its name ready to type; its type's icon changes the type
         .on_click(cx.listener(|v, _, window, cx| v.add_text_field(window, cx))));
     // in a page the fill follows the frame's top corners
     let header = div().relative().flex_none().flex().h(px(header_h())).bg(hdr_bg).border_b_1().border_color(header_line()).when(inline, |d| d.rounded_t(px(frame_r())))
@@ -595,7 +595,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, window:
             let set: HashSet<RecId> = ids.iter().copied().collect();
             let mut at: Vec<usize> = ids.iter().filter_map(|r| v.order.get(r).copied()).collect();
             at.sort_unstable();
-            // the rows' own heightsrows differ): the dragged ones stacked, and the rest from the top
+            // the rows' own heights (适应内容 rows differ): the dragged ones stacked, and the rest from the top
             let h_at = |p: usize| v.row_of.get(p).copied().filter(|r| *r != usize::MAX).map_or(row_h, |r| v.row_h_at(r));
             let mut lifted_tops = vec![0f32];
             for p in &at { lifted_tops.push(lifted_tops.last().unwrap() + h_at(*p)); }
@@ -631,7 +631,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, window:
     match &lift {
         Some((_, _, to, _, lifted_tops, rest_tops)) => {
             let y = rest_tops[(*to).min(rest_tops.len() - 1)];
-            let gap = fx.gap.get_or_insert_with(|| crate::sidebar_drag::Spring::new([y]));
+            let gap = fx.gap.get_or_insert_with(|| crate::design::motion::Spring::new([y]));
             gap.target = [y];
             sliding |= gap.step(dt);
             let gap_top = gap.p[0] - sy;
@@ -658,7 +658,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, window:
                 let s = match fx.rows.get_mut(&rid) {
                     Some(s) => s,
                     // in sight before or after: on a spring from where it was; else straight to its place
-                    None if near(target) || near(v.tops[ri]) => fx.rows.entry(rid).or_insert(crate::sidebar_drag::Spring::new([if near(v.tops[ri]) { v.tops[ri] } else { target }])),
+                    None if near(target) || near(v.tops[ri]) => fx.rows.entry(rid).or_insert(crate::design::motion::Spring::new([if near(v.tops[ri]) { v.tops[ri] } else { target }])),
                     None => continue,
                 };
                 s.target = [target];
@@ -700,17 +700,17 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, window:
                             let off = y - f32::from(v.body.get().origin.y) + v.scroll.y - top - v.scroll.y + above;
                             v.drag = Some(Drag::RowMove { ids, to: pos, y0: y, y, off, moved: false });
                         }))))
-                    // its number at rest, across the whole start; hovered, the handle, the checkbox and(a ticked one keeps its box)
+                    // its number at rest, across the whole start; hovered, the handle, the checkbox and 展开 (a ticked one keeps its box)
                     .when(!checked, |d| d.child(div().absolute().left_0().right_0().top_0().bottom_0().flex().items_center().justify_center().group_hover("tb-row", |s| s.invisible())
                         .text_size(px(12.)).text_color(Theme::text_caption()).child(format!("{number}"))))
                     .child(div().id(("tb-check", rid as usize)).absolute().left(px(CHECK_X)).top_0().bottom_0().w(px(NUM_W)).flex().items_center().justify_center().cursor_control()
                         .when(!checked, |d| d.invisible().group_hover("tb-row", |s| s.visible())).child(checkbox(checked))
                         .on_mouse_down(MouseButton::Left, cx.listener(move |v, ev: &MouseDownEvent, window, cx| { cx.stop_propagation(); v.tick_row(rid, ev.modifiers.shift, window, cx); })))
 
-                    //: the record, in(as Supabase's row ⤢;hangs aon the title cell, over its text)
+                    // 展开: the record, in 记录详情 (as Supabase's row ⤢; 飞书 hangs a 查看 on the title cell, over its text)
                     .child(div().absolute().left(px(EXPAND_X)).right_0().top_0().bottom_0().flex().items_center().justify_center().invisible().group_hover("tb-row", |s| s.visible())
                         .child({ use crate::ui::TipExt; div().id(("tb-open", rid as usize)).size(px(EXPAND_W)).rounded(px(crate::design::geo().tool_r)).flex().items_center().justify_center().cursor_control()
-                            .hover(|s| s.bg(Theme::fill_hover_strong())).child(icon("expand", 13., Theme::icon())).tip(&crate::settings::label("查看详情"), None) }
+                            .hover(|s| s.bg(Theme::fill_hover_strong())).child(icon("expand", 13., Theme::icon())).tip(&crate::l10n::label("查看详情"), None) }
                             // a toggle: this record's panel open, the same press shuts it
                             .on_mouse_down(MouseButton::Left, cx.listener(move |v, _, window, cx| { cx.stop_propagation(); v.commit_edit(true, window, cx); if v.expanded == Some(rid) { record::close(v, window, cx) } else { record::open(v, rid, window, cx) } }))));
                 let cell = |ci: usize| {
@@ -720,10 +720,10 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, window:
                     let multi = sel.is_some_and(|(r0, r1, c0, c1)| r0 != r1 || c0 != c1);
                     let editing = v.editing == Some(id);
                     let found = hits.contains(&id);
-                    // a link's cell: ⌘-click opens it (in the browserpicks), as a link in a page does
+                    // a link's cell: ⌘-click opens it (in the browser 设置 picks), as a link in a page does
                     let link = match r.get(f.id) { Value::Text(s) if matches!(f.ty, FieldType::Url | FieldType::Email) && !s.trim().is_empty() => Some(href(f.ty, s.trim())), _ => None };
                     // text is edited in the cell grown to fit it (`edit_overlay`), the cell left blank under it
-                    //off: one line in any row, the whole text shown on hover when the ellipsis cut it
+                    // 自动换行 off: one line in any row, the whole text shown on hover when the ellipsis cut it
                     let wrap = row_h > one_line_h() && !view.opts.nowrap.contains(&f.id);
                     let cut = (!editing && !wrap && matches!(r.get(f.id), Value::Text(_) | Value::Date(_) | Value::List(_) | Value::Error(_))).then(|| Rc::new(std::cell::Cell::new(false)));
                     let content: AnyElement = if editing && f.ty.textual() { div().into_any_element() } else if editing { div().w_full().child(v.input.clone()).into_any_element() } else { cell::content(v, base, t, f, r, wrap, cut.clone(), cx) };
@@ -731,16 +731,16 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, window:
                         .border_b_1().border_r_1().border_color(line())
                         .when(v.col_sel.contains(&f.id), |d| d.bg(sel_bg()))
                         .when(found, |d| d.bg(if hit_now == Some(id) { found_current() } else { found_bg() }))
-                        // a range is filled but for its active cell, which keeps its ring (`cursor_ring`), as's
+                        // a range is filled but for its active cell, which keeps its ring (`cursor_ring`), as 飞书's
                         .when(in_sel && multi && sel_anchor != Some(id), |d| d.bg(range_bg()))
                         .when(editing, |d| d.bg(Theme::bg_body()))
                         .child(div().w_full().h(px(row_h.min(one_line_h()) - 1.)).flex().items_center().when(row_h > one_line_h(), |d| d.h_full().items_start().py(px(10.)))
                             // a taller row shows whole lines only, the rest cut at a line's end (not halfway through the next)
                             .child(div().w_full().when(row_h > one_line_h(), |d| d.max_h(px(((row_h - 20.) / 20.).floor() * 20.)).overflow_hidden()).child(content)))
-                        .when(link.is_some(), |d| { use crate::ui::TipExt; d.tip("打开链接", Some(crate::shortcuts::keys(crate::settings::text("⌘ + 点击")))) })
+                        .when(link.is_some(), |d| { use crate::ui::TipExt; d.tip("打开链接", Some(crate::shortcuts::keys(crate::l10n::text("⌘ + 点击")))) })
                         .when_some(cut.filter(|_| link.is_none()), |d, cut| crate::ui::tip_cut_text(d, match r.get(f.id) { Value::Text(s) | Value::Error(s) => s.clone(), v => field::display_in(base, f, v) }.into(), move || cut.get()))
                         .on_mouse_down(MouseButton::Left, cx.listener(move |v, ev: &MouseDownEvent, window, cx| {
-                            if crate::shortcuts::secondary(&ev.modifiers) && let Some(url) = &link { if !crate::editor::follow_link(cx, url) { cx.emit(super::TableEvent::Toast(crate::editor::link_not_opened())); } return; }
+                            if crate::shortcuts::secondary(&ev.modifiers) && let Some(url) = &link { if !crate::urls::follow(cx, url) { cx.emit(super::TableEvent::Toast(crate::urls::not_opened())); } return; }
                             if v.editing == Some(id) { return; }
                             v.commit_edit(true, window, cx);
                             window.focus(&v.focus, cx);
@@ -788,7 +788,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, window:
     // the add-record line, after the last row
     let end = v.tops.last().copied().unwrap_or(0.) - sy;
     if end < vs.height {
-        //: the last field's right edge runs on down through the add-record line, and that line spans the whole width
+        // 飞书: the last field's right edge runs on down through the add-record line, and that line spans the whole width
         let last = cols.total - sx;
         if last > cols.frozen_w { body = body.child(div().absolute().top(px(end)).left(px(last - 1.)).w(px(1.)).h(px(add_row_h())).bg(line())); }
         body = body.child(div().id("tb-add-row").absolute().left_0().right_0().top(px(end)).h(px(add_row_h())).flex().items_center().cursor_control()
@@ -828,7 +828,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, window:
         .child(div().relative().flex_1().min_h_0().flex().flex_col().when(inline, |d| d.rounded(px(frame_r())).bg(Theme::bg_body()).shadow(crate::design::shadow::frame()))
           .child(div().relative().flex_1().min_h_0().flex().flex_col().mr(px(lx)).mb(px(ly)).when(lx + ly > 0., |d| d.overflow_hidden())
             .child(header)
-            .child(body.when(empty, |d| d.child(div().absolute().left_0().right_0().top(px(48.)).flex().justify_center().text_color(Theme::text_placeholder()).child(crate::settings::label("没有符合筛选条件的记录")))))
+            .child(body.when(empty, |d| d.child(div().absolute().left_0().right_0().top(px(48.)).flex().justify_center().text_color(Theme::text_placeholder()).child(crate::l10n::label("没有符合筛选条件的记录")))))
             // the frame only while the grid has the keys (or a cell, menu or list of its own is open):
             // with the record panel, a note or another pane in front, no cell is about to take them
             .children(cursor_ring(v, &cols).filter(|_| v.focus.is_focused(window) || v.editing.is_some() || v.popup.is_some() || v.dropdown.is_some()))
@@ -913,15 +913,15 @@ fn scrollbars(v: &TableView, max_x: f32, max_y: f32, size_: Size<f32>, (lx, ly):
     out
 }
 
-/// Aheader line: fold triangle, the field's name, the group's value, its count.
+/// A 分组 header line: fold triangle, the field's name, the group's value, its count.
 fn group_row(v: &TableView, t: &Table, g: &query::Group, top: f32, frozen_w: f32, cx: &Context<TableView>) -> AnyElement {
     let key = g.key.clone();
     let f = t.field(g.field);
     let label: AnyElement = match (&g.value, f) {
         (Value::Select(ids), Some(f)) if !ids.is_empty() => div().flex().items_center().gap(px(4.))
             .children(ids.iter().filter_map(|id| f.option(*id)).map(|o| if f.ty == FieldType::Person { person(&o.name, o.color).into_any_element() } else { tag(&o.name, o.color).into_any_element() })).into_any_element(),
-        _ if g.label.is_empty() => div().text_color(Theme::text_placeholder()).child(crate::settings::label("空")).into_any_element(),
-        _ => div().text_color(Theme::text()).child(ui_text(g.label.clone())).into_any_element(),
+        _ if g.label.is_empty() => div().text_color(Theme::text_placeholder()).child(crate::l10n::label("空")).into_any_element(),
+        _ => div().text_color(Theme::text()).child(ui_text(cell::one_line(&g.label))).into_any_element(),
     };
     let group = g.clone();
     let _ = v;
@@ -940,7 +940,7 @@ fn group_row(v: &TableView, t: &Table, g: &query::Group, top: f32, frozen_w: f32
 }
 
 /// The selection's frame: the ring (border-button-active) on the active cell, the one picked or, in
-/// a range, the one the press began on, while the range is dragged out and after (as's: the hand
+/// a range, the one the press began on, while the range is dragged out and after (as 飞书's: the hand
 /// sees where it took hold); the rest of a range is shown by its fill. BoardUI's grid rings only the
 /// active cell too.
 fn cursor_ring(v: &TableView, cols: &Cols) -> Option<AnyElement> {
@@ -968,14 +968,14 @@ fn rect_box(v: &TableView, cols: &Cols, (r0, r1, c0, c1): (usize, usize, usize, 
     Some((l, t, r - l, b - t))
 }
 
-///(#599): a small square on the selection's bottom right corner (Excel's,'s), the
+/// 填充柄 (#599): a small square on the selection's bottom right corner (Excel's, 飞书's), the
 /// crosshair over it; dragged down or up, the rows it reaches carry on the selection (`fill_drop`).
-/// After a drop, its options button beside it:or.
+/// After a drop, its options button beside it: 复制单元格 or 填充序列.
 fn fill_handle(v: &TableView, cols: &Cols, fields: &[&Field], cx: &Context<TableView>) -> Option<AnyElement> {
     if v.editing.is_some() || !v.rows_sel.is_empty() || !v.col_sel.is_empty() { return None }
     if v.drag.as_ref().is_some_and(|d| !matches!(d, Drag::Fill { .. })) { return None }
     let rect = v.sel_rect(cols)?;
-    // nothing in it a fill could write (formulas,
+    // nothing in it a fill could write (formulas, 自动编号 …)
     if !(rect.2..=rect.3).any(|c| fields.get(c).is_some_and(|f| f.ty.copies())) { return None }
     let (l, t, w, h) = rect_box(v, cols, rect)?;
     let (x, y) = (l + w - 1., t + h - 1.);
@@ -997,7 +997,7 @@ fn fill_handle(v: &TableView, cols: &Cols, fields: &[&Field], cx: &Context<Table
         use crate::ui::TipExt;
         div().id("tb-fill-opts").absolute().left(px(x + 6.)).top(px(y + 4.)).size(px(22.)).rounded(px(crate::design::geo().tool_r)).flex().items_center().justify_center()
             .bg(Theme::bg_body()).shadow(crate::design::shadow::popover()).cursor_control().hover(|s| s.bg(Theme::fill_hover()))
-            .child(icon("copy", 13., Theme::icon())).tip(&crate::settings::label("填充选项"), None)
+            .child(icon("copy", 13., Theme::icon())).tip(&crate::l10n::label("填充选项"), None)
             .child(v.anchor("tb-fill-opts"))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(|v, _, _, cx| v.hang_popup("tb-fill-opts", crate::design::Align::Start, |v, pos| v.open_popup(pos, Popup::Fill, cx))))
@@ -1108,13 +1108,13 @@ fn href(ty: FieldType, s: &str) -> String {
     else if s.contains("://") || s.starts_with("mailto:") { s.to_string() } else { format!("https://{s}") }
 }
 
-///: each row's height in `result`'s rows (a group's is left 0), as tall as its tallest text
-/// that wrapson) needs wrapped at its column's width: 20 a line and 10 above and below, at least one line's row,
+/// 适应内容: each row's height in `result`'s rows (a group's is left 0), as tall as its tallest text
+/// that wraps (自动换行 on) needs wrapped at its column's width: 20 a line and 10 above and below, at least one line's row,
 /// at most `FIT_LINES` lines. A cell's lines are kept by its text and width (`cache`), so only cells
 /// whose text or column changed are measured again.
 pub(crate) fn fit_heights(cache: &mut HashMap<CellId, (u64, u32, u8)>, base: &Base, t: &Table, view: &View, result: &query::ViewResult, cx: &App) -> Vec<f32> {
     use std::hash::{Hash, Hasher};
-    // (a field whoseis off keeps to one line: it grows no row)
+    // (a field whose 自动换行 is off keeps to one line: it grows no row)
     let fields: Vec<(&Field, f32)> = t.visible_fields(view).into_iter().filter(|f| f.ty.textual() && !view.opts.nowrap.contains(&f.id)).map(|f| (f, (t.width(view, f.id) - 2. * cell_pad_x()).max(8.))).collect();
     let mut wrap = cx.text_system().line_wrapper(font(crate::theme::DOC_UI_FONT), px(text_sm()));
     let one = row_px(RowHeight::Fit);
@@ -1146,7 +1146,7 @@ pub(crate) fn fit_heights(cache: &mut HashMap<CellId, (u64, u32, u8)>, base: &Ba
         if lines <= 1 { one } else { (lines as f32 * 20. + 20.).max(one) }
     }).collect()
 }
-///'s tallest row, in lines (the rest of a longer text is in its cell's editor and the record).
+/// 适应内容's tallest row, in lines (the rest of a longer text is in its cell's editor and the record).
 const FIT_LINES: usize = 8;
 
 /// `cols` with column `d` moved to place `n`, the lefts laid out again.
@@ -1171,11 +1171,11 @@ fn ghost_col(cell: AnyElement, left: f32, bg: Hsla) -> AnyElement {
 pub(crate) const CHECK_X: f32 = (GUTTER_W - 1. - NUM_W) / 2.; // mid-way inside the gutter's right line, as its number
 /// The slot its number (or checkbox) takes.
 pub(crate) const NUM_W: f32 = 20.;
-/// The row's handle before the checkbox andafter it, each centred in what is left on its
+/// The row's handle before the checkbox and 展开 after it, each centred in what is left on its
 /// side, so the checkbox sits where the number does, mid-gutter.
 const GRAB_X: f32 = 0.;
 const EXPAND_X: f32 = CHECK_X + NUM_W;
-///'s square, a little smaller than a slot: what is left after the checkbox is less than one.
+/// 展开's square, a little smaller than a slot: what is left after the checkbox is less than one.
 const EXPAND_W: f32 = 16.;
 
 impl TableView {

@@ -1,4 +1,4 @@
-//! Thefile: a plain SQLite database in which every table is a SQL
+//! The 数据表 file: a plain SQLite database in which every table is a SQL
 //! table under its own name, with the columns and the values the app shows,
 //! so `sqlite3` or an agent reads and edits it without knowing Quiet.
 //! What only the app needs (field types, options, views) sits in four `_`
@@ -6,8 +6,8 @@
 //! connection is held, so the file can be renamed or moved in between.
 
 use super::csv::safe_name;
-use super::field;
-use super::model::*;
+use crate::table_model::field;
+use crate::table_model::*;
 use super::ops::Dirty;
 use anyhow::{Context, Result, bail};
 use rusqlite::types::{ToSqlOutput, Value as Sql, ValueRef};
@@ -15,9 +15,18 @@ use rusqlite::{Connection, OpenFlags, Statement, TransactionBehavior, params, pa
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+// The web build's (`sqlite_local`) files are the library's (`crate::vfs`), as its SQLite's are (`sqlite_vfs`).
+#[cfg(not(target_family = "wasm"))]
+use std::fs;
+#[cfg(target_family = "wasm")]
+use crate::vfs as fs;
+#[cfg(not(target_family = "wasm"))]
+use std::time::UNIX_EPOCH;
+#[cfg(target_family = "wasm")]
+use web_time::UNIX_EPOCH;
 
 /// `_meta.format`. 2: ids are random (no `next_id`, `next_rec`), `_order`
-/// is a text sort key, a row's times, writers andare columns of
+/// is a text sort key, a row's times, writers and 自动编号 are columns of
 /// their own (`SYSTEM`). A format 1 file reads as ever and is written in 2.
 pub const FORMAT: u32 = 2;
 
@@ -44,20 +53,20 @@ pub const fn available() -> bool { true }
 
 /// Make the file (an error if it is there already) and write `base` to it.
 pub fn create(path: &Path, base: &Base) -> Result<()> {
-    if path.exists() { bail!("{} already exists", path.display()); }
-    if let Some(dir) = path.parent() { std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?; }
+    if fs::metadata(path).is_ok() { bail!("{} already exists", path.display()); }
+    if let Some(dir) = path.parent() { fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?; }
     let done = (|| {
         let mut conn = open(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE)?;
         let tx = conn.transaction()?;
         write(&tx, base, None)?;
         Ok(tx.commit()?)
     })();
-    if done.is_err() { let _ = std::fs::remove_file(path); } else { wrote(path) }
+    if done.is_err() { let _ = fs::remove_file(path); } else { wrote(path) }
     done
 }
 
 /// SQLite writes the file itself, past `vfs`: told to `writers` here, so an agent's table edit is noted like its pages.
-fn wrote(path: &Path) { crate::writers::saw(crate::writers::Op::Write(path.to_path_buf())) }
+fn wrote(path: &Path) { crate::journal::saw(crate::journal::Op::Write(path.to_path_buf())) }
 
 /// Write what `dirty` says changed, in one transaction. Nothing changed:
 /// the file is not touched. (A file that went missing is written whole.)
@@ -77,21 +86,21 @@ pub fn save(path: &Path, base: &Base, dirty: &Dirty) -> Result<()> {
 pub fn stamp(path: &Path) -> Option<u64> {
     use std::hash::{Hash, Hasher};
     use std::io::Read;
-    let meta = std::fs::metadata(path).ok()?;
+    let meta = fs::metadata(path).ok()?;
     let mut h = std::collections::hash_map::DefaultHasher::new();
     meta.len().hash(&mut h);
-    meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos()).hash(&mut h);
+    meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_nanos()).hash(&mut h);
     let mut head = [0u8; 100];
-    if let Ok(mut f) = std::fs::File::open(path) { let n = f.read(&mut head).unwrap_or(0); head[..n].hash(&mut h); }
+    if let Ok(mut f) = fs::File::open(path) { let n = f.read(&mut head).unwrap_or(0); head[..n].hash(&mut h); }
     Some(h.finish())
 }
 
-/// Whether `path` is afile: SQLite with the four `_` tables beside the data
+/// Whether `path` is a 数据表 file: SQLite with the four `_` tables beside the data
 /// (`shown::ours`); another program's database is not one.
 pub fn is_table_file(path: &Path) -> bool {
     use std::io::Read;
     let mut head = [0u8; 16];
-    let sqlite = std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)).is_ok() && &head == b"SQLite format 3\0";
+    let sqlite = fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)).is_ok() && &head == b"SQLite format 3\0";
     if !sqlite { return false }
     let Ok(conn) = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX) else { return false };
     conn.query_row("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name IN ('_tables', '_fields', '_views', '_meta')", [], |r| r.get::<_, i64>(0)).is_ok_and(|n| n == 4)
@@ -145,7 +154,7 @@ fn sql_names<'a>(names: impl Iterator<Item = &'a str>, fallback: &str) -> Vec<St
 fn table_names(base: &Base) -> Vec<String> { sql_names(base.tables.iter().map(|t| t.name.as_str()), "数据表") }
 fn column_names(t: &Table) -> Vec<String> { sql_names(t.fields.iter().map(|f| f.name.as_str()), "字段") }
 
-/// A column's declared type. Computed results are stored as they come, so/declare none.
+/// A column's declared type. Computed results are stored as they come, so 公式 / 查找引用 declare none.
 fn decl(ty: FieldType) -> &'static str {
     match ty {
         FieldType::Formula | FieldType::Lookup => "",
@@ -223,7 +232,7 @@ fn cell<'a>(f: &'a Field, v: &'a Value) -> ToSqlOutput<'a> {
 }
 
 /// The columns every table starts with, and how they are declared: the record's id,
-/// sort key, times, writers and. Then come the fields.
+/// sort key, times, writers and 自动编号. Then come the fields.
 const SYSTEM: [(&str, &str); 7] = [("id", "INTEGER PRIMARY KEY"), ("_order", "TEXT"), ("_created_at", "TEXT"), ("_updated_at", "TEXT"), ("_created_by", "TEXT"), ("_updated_by", "TEXT"), ("_auto", "INTEGER")];
 
 fn insert_sql(name: &str, fields: usize) -> String { format!("INSERT OR REPLACE INTO {} VALUES (?{})", q(name), ", ?".repeat(SYSTEM.len() - 1 + fields)) }
@@ -327,7 +336,7 @@ fn write(conn: &Connection, base: &Base, dirty: Option<&Dirty>) -> Result<()> {
         }
     }
     // tables `load` had to give another name are in `base` under that one
-    for n in file.iter().filter(|n| user_table(n) && !super::sqlite_name_ok(n)) { conn.execute_batch(&format!("DROP TABLE IF EXISTS {}", q(n)))?; }
+    for n in file.iter().filter(|n| user_table(n) && !crate::table_model::sqlite_name_ok(n)) { conn.execute_batch(&format!("DROP TABLE IF EXISTS {}", q(n)))?; }
     for (t, name) in base.tables.iter().zip(&names) {
         let patched = match dirty {
             Some(d) if !d.schema.contains(&t.id) && file.iter().any(|n| n.eq_ignore_ascii_case(name)) => {
@@ -379,10 +388,10 @@ pub fn all_text(path: &Path) -> Result<String> {
     Ok(out)
 }
 
-/// Give everycell of the file the path `f` returns for it (None: as it
+/// Give every 笔记 cell of the file the path `f` returns for it (None: as it
 /// is): a note or the table itself was renamed or moved (`Store::relocate`).
 /// Only the cells that change are written, the rows stamped as changed now, by
-/// the app (`user`); a file with nocolumn is not written at all. Returns the cells changed.
+/// the app (`user`); a file with no 笔记 column is not written at all. Returns the cells changed.
 pub fn rewrite_notes(path: &Path, f: impl Fn(&str) -> Option<String>) -> Result<usize> {
     let mut conn = open(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     let file = tables(&conn)?;
@@ -408,7 +417,7 @@ pub fn rewrite_notes(path: &Path, f: impl Fn(&str) -> Option<String>) -> Result<
 }
 
 /// Every text cell of the file's data tables that holds `from`, with `to` in its place: the
-/// pictures and attachments they name moved to another folderinto
+/// pictures and attachments they name moved to another folder (导入开始指南 into
 /// `.assets/guides-2/`). Cells only, no stamps: the file is a copy being put in place.
 pub fn replace_text(path: &Path, from: &str, to: &str) -> Result<usize> {
     let mut conn = open(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
@@ -430,7 +439,7 @@ pub fn replace_text(path: &Path, from: &str, to: &str) -> Result<usize> {
 /// program, or never been ours — then every table that isn't SQLite's or
 /// `_`-prefixed is a data table, with field types guessed from its columns.
 /// The SQL tables and their columns are what counts; `_tables` / `_fields`
-/// only describe them. Computed cells, come back empty:
+/// only describe them. Computed cells (公式, 查找引用…) come back empty:
 /// `Doc::new` computes them.
 pub fn load(path: &Path) -> Result<Base> { load_marked(path).map(|(base, _)| base) }
 
@@ -500,7 +509,7 @@ pub fn load_marked(path: &Path) -> Result<(Base, Dirty)> {
         if *described { ours.insert(t.id); }
         if let Some(t) = read_table(&conn, sql, std::mem::take(t), *described, &mut ids, &mut dirty, &mut renamed) { base.tables.push(t); }
     }
-    //cells follow records that got a new id
+    // 关联 cells follow records that got a new id
     for t in &mut base.tables {
         let links: Vec<(FieldId, &HashMap<RecId, RecId>)> = t.fields.iter().filter(|f| f.ty == FieldType::Link).filter_map(|f| Some((f.id, renamed.get(&f.opts.link_table?)?))).collect();
         for r in &mut t.records {
@@ -679,7 +688,7 @@ fn read_table(conn: &Connection, sql: &str, mut t: Table, described: bool, ids: 
         (r.created_by, r.updated_by) = meta.by;
         t.records.push(r);
     }
-    marked.extend(super::order::repair(&mut t.records));
+    marked.extend(crate::table_model::order::repair(&mut t.records));
     if described { for id in marked { dirty.row(t.id, id); } }
     if t.views.is_empty() {
         t.views.push(View { id: ids.stable(IdKind::View, 0, t.id, 0), name: "表格视图".into(), kind: ViewKind::Grid, opts: ViewOpts::default() });
@@ -729,7 +738,7 @@ fn read(f: &mut Field, v: ValueRef, ids: &mut IdGen) -> Value {
         }
         (Link, ValueRef::Integer(i)) => u64::try_from(i).map(|i| Value::Links(vec![i])).unwrap_or(Value::Empty),
         (Link, v) => { let s = string(v); serde_json::from_str::<Vec<RecId>>(&s).map(|ids| Value::Links(ids).normal()).unwrap_or_else(|_| field::parse(f, &s)) }
-        (Attachment, v) => { let s = string(v); serde_json::from_str::<Vec<super::model::Attachment>>(&s).map(|fs| Value::Files(fs).normal()).unwrap_or_else(|_| field::parse(f, &s)) }
+        (Attachment, v) => { let s = string(v); serde_json::from_str::<Vec<crate::table_model::Attachment>>(&s).map(|fs| Value::Files(fs).normal()).unwrap_or_else(|_| field::parse(f, &s)) }
         _ => Value::Empty,
     }
 }
@@ -738,7 +747,7 @@ fn read(f: &mut Field, v: ValueRef, ids: &mut IdGen) -> Value {
 mod tests {
     use super::*;
     use crate::table::ops::{BaseOp, Doc, Op};
-    use crate::table::order;
+    use crate::table_model::order;
     use std::path::PathBuf;
 
     /// A directory of its own under the system's, gone when the test is.
@@ -832,7 +841,7 @@ mod tests {
             // made in the app, changed by an agent; not known
             created_by: (!id.is_multiple_of(3)).then(|| "user".into()), updated_by: (!id.is_multiple_of(3)).then(|| format!("agent:读书 {id}")) };
         let pick = |f: &Field, names: &[&str]| Value::Select(names.iter().map(|n| f.option_named(n).unwrap().id).collect());
-        let file = |n: &str| super::super::model::Attachment { path: format!(".assets/{n}"), name: n.to_string() };
+        let file = |n: &str| crate::table_model::Attachment { path: format!(".assets/{n}"), name: n.to_string() };
         let text = |s: &str| Value::Text(s.to_string());
         let book_rows = vec![
             rec(1, vec![(title.id, text("三体")), (state.id, pick(&state, &["读完"])), (tags.id, pick(&tags, &["小说", "科幻"])), (reader.id, pick(&reader, &["小红", "小明"])),
@@ -881,7 +890,7 @@ mod tests {
             records: book_rows, views, next_auto: 30,
         });
         b.tables.push(Table { id: authors, name: "作者".into(), fields: vec![name, works, count, titles, total, first], records: author_rows, views: author_views, next_auto: 14 });
-        for t in &mut b.tables { crate::table::order::repair(&mut t.records); }
+        for t in &mut b.tables { crate::table_model::order::repair(&mut t.records); }
         Doc::new(b).base
     }
 
@@ -1066,7 +1075,7 @@ mod tests {
         sync(&mut doc, &path);
     }
 
-    ////N(#610): the number is kept in the file beside the choice an older version knows.
+    /// 过去 / 未来 N 天内 (#610): the number is kept in the file beside the choice an older version knows.
     #[test]
     fn a_span_of_days_is_kept_in_the_file() {
         let dir = Tmp::new("days");
@@ -1163,7 +1172,7 @@ mod tests {
         assert_eq!(r.get(f("读完").id), &Value::Bool(true));
         assert_eq!(r.get(f("开始").id), &Value::Date(field::date_ms(2026, 3, 4, 5, 6)));
         assert_eq!(r.get(f("作者").id), &Value::Links(vec![2, 3]));
-        assert_eq!(r.get(f("封面").id), &Value::Files(vec![super::super::model::Attachment { path: "x/y.png".into(), name: "y.png".into() }]));
+        assert_eq!(r.get(f("封面").id), &Value::Files(vec![crate::table_model::Attachment { path: "x/y.png".into(), name: "y.png".into() }]));
         // what a number field can't read is let go, the rest of the row stays
         assert_eq!(r.get(f("评分").id), &Value::Empty);
         assert_eq!(r.get(f("备注").id), &Value::Text("note 8".into()));
@@ -1183,7 +1192,7 @@ mod tests {
         assert_eq!((r.created, r.auto), (T0 + 1000, 11));
         let r = t.record(3).unwrap();
         assert_eq!(r.get(f("状态").id), &Value::Select(vec![f("状态").option_named("3").unwrap().id]));
-        // its system columns are emptied or garbled, but the//cells still say what they held
+        // its system columns are emptied or garbled, but the 创建 / 更新 / 编号 cells still say what they held
         assert_eq!((r.created, r.modified, r.auto, &r.created_by), (T0 + 3000, T0 + 233_331, 13, &None));
         // a table we were never told about, and one that lost its views
         let t = &got.tables[2];
@@ -1393,7 +1402,7 @@ mod tests {
         let check = |base: &Base| {
             let t = &base.tables[0];
             let got: Vec<_> = t.records.iter().map(|r| (r.id, r.created, r.modified, r.auto, r.created_by.clone(), r.updated_by.clone())).collect();
-            // the exact milliseconds; to the minute where only the text was; thecell where `_meta` is missing
+            // the exact milliseconds; to the minute where only the text was; the 编号 cell where `_meta` is missing
             assert_eq!(got[..2], [(11, 1_800_000_123_456, 1_800_000_300_000, 1, None, None), (22, field::date_ms(2027, 1, 15, 8, 2), field::date_ms(2027, 1, 16, 9, 0), 2, None, None)]);
             assert_eq!((got[2].0, got[2].3, got[2].2 == got[2].1, t.next_auto), (33, 7, true, 8));
         };
@@ -1473,7 +1482,7 @@ mod tests {
         assert_eq!(orders(), before);
     }
 
-    /// Acell is its note's path, as text; option names another program wrote get the same ids on every read.
+    /// A 笔记 cell is its note's path, as text; option names another program wrote get the same ids on every read.
     #[test]
     fn note_cells_hold_paths() {
         let dir = Tmp::new("notes");
@@ -1625,7 +1634,7 @@ mod tests {
                 let ids: Vec<RecId> = f.opts.link_table.and_then(|t| base.table(t)).map(|t| t.records.iter().map(|r| r.id).collect()).unwrap_or_default();
                 Value::Links((0..rng.below(3)).filter_map(|_| rng.pick(&ids)).collect::<HashSet<_>>().into_iter().collect())
             }
-            Attachment => Value::Files((0..1 + rng.below(2)).map(|i| super::super::model::Attachment { path: format!(".assets/{i}.png"), name: format!("图 \"{i}\".png") }).collect()),
+            Attachment => Value::Files((0..1 + rng.below(2)).map(|i| crate::table_model::Attachment { path: format!(".assets/{i}.png"), name: format!("图 \"{i}\".png") }).collect()),
             _ => Value::Empty,
         }
     }

@@ -2,17 +2,17 @@
 //! `WelcomeScreen.Center.tsx` and `WelcomeScreen.Hints.tsx` @ 3a317b5: on a
 //! board that never had an element (`renderWelcomeScreen`: no elements, the
 //! deleted counted; the selection tool), a column in the middle with
-//! upstream's default heading, its tool bar hint and the help entry,
+//! upstream's default heading, its tool bar hint and the help entry (帮助,
 //! ?), all click-through but the entry. Looks: ours (`muted-foreground`
 //! text, a ghost `Button` and a `design::Kbd`), no logo, no hand-drawn
 //! arrows to the menu, tool bar and help (their words go in the column).
-//! Differs: no(loading a file is P5's) or collaboration / Excalidraw+
+//! Differs: no 打开 (loading a file is P5's) or collaboration / Excalidraw+
 //! entries, nothing over the network.
 
 use super::*;
 use crate::board::action::Tool;
 use crate::design::{Button, ButtonSize, Kbd};
-use crate::settings::tr;
+use crate::l10n::tr;
 
 pub(crate) fn render(me: &BoardView, cx: &mut Context<BoardView>) -> Option<Div> {
     // (not in zen or view mode: `LayerUI`'s `renderWelcomeScreen`)

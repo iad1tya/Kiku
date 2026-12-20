@@ -113,15 +113,15 @@ pub enum VimViewCmd {
     FindNext(bool),
     /// Request entering Flash jump mode (view collects visible ranges and calls `update_flash`).
     StartFlash,
-    ///(`false`) or(`true`) through the documents this window showed (`Ctrl+o`/`Ctrl+i`).
+    /// 后退 (`false`) or 前进 (`true`) through the documents this window showed (`Ctrl+o`/`Ctrl+i`).
     JumpHistory { forward: bool },
-    ///(`Space b` / `Space Space`).
+    /// 搜索文档 (`Space b` / `Space Space`).
     OpenBufferSwitcher,
-    /// Show / hide the(`Space o`).
+    /// Show / hide the 目录 (`Space o`).
     ToggleCatalogue,
     /// Show / hide the sidebar (`Space e`).
     ToggleSidebar,
-    /// Thedrawer (`Space ?`).
+    /// The 快捷键 drawer (`Space ?`).
     ToggleShortcuts,
 }
 
@@ -301,6 +301,7 @@ impl VimState {
 
     /// After an undo or redo by ⌘Z / ⌘⇧Z: Normal has no selection, so the caret is where the change starts, as after `u`.
     pub fn after_undo(&self, core: &mut Core) {
+        core.extra.clear();
         if self.mode == VimMode::Normal && !core.sel.is_collapsed() && core.block_sel.is_none() && core.cell_sel.is_none() { core.sel = Selection::caret(core.ordered().0); }
         if self.mode == VimMode::Normal { self.clamp_normal_caret(core); }
     }
@@ -320,6 +321,7 @@ impl VimState {
     }
 
     pub fn enter_normal(&mut self, core: &mut Core) {
+        core.extra.clear();
         let was_insert = self.mode == VimMode::Insert;
         self.mode = VimMode::Normal;
         self.clear_pending();
@@ -591,7 +593,7 @@ impl VimState {
                     if !core.redo() { break }
                     ok = true;
                 }
-                if ok { core.sel = Selection::caret(core.ordered().0) }
+                if ok { core.extra.clear(); core.sel = Selection::caret(core.ordered().0); }
                 self.clamp_normal_caret(core);
                 VimOutcome::stay(ok)
             }
@@ -911,7 +913,7 @@ impl VimState {
                     ok = true;
                 }
                 // At the start of what changed (the edit's own range when it had one).
-                if ok { core.sel = Selection::caret(core.ordered().0) }
+                if ok { core.extra.clear(); core.sel = Selection::caret(core.ordered().0); }
                 self.clamp_normal_caret(core);
                 VimOutcome::stay(ok)
             }
@@ -2355,7 +2357,7 @@ fn indent_code_lines(core: &mut Core, a: Pos, b: Pos, indent: bool) {
     // A range running past the code block (`>j` on its last line) indents to the block's end.
     let le = if b.block == a.block { line_bounds(&t, b.offset.min(t.len())).1 } else { t.len() }.max(ls);
     let slice = &t[ls..le];
-    // A level as››says (four spaces unless set); empty lines stay empty (as
+    // A level as 设置 › 编辑 › 代码缩进 says (four spaces unless set); empty lines stay empty (as
     // Vim's `>`), `<` takes a tab or up to a level of spaces.
     let unit = core.typing.indent();
     let w = unit.len().max(2);

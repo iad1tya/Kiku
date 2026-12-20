@@ -1,12 +1,12 @@
 //! The Mermaid dialog, after Excalidraw `components/TTDDialog/TTDDialog.tsx`
-//! (its Mermaid tab, titled "MermaidExcalidraw" as without AI),
+//! (its Mermaid tab, titled "Mermaid 至 Excalidraw" as without AI),
 //! `MermaidToExcalidraw.tsx`, `TTDDialogPanels`, `TTDDialogOutput`,
 //! `TTDDialogSubmitShortcut` and `common.ts` @ 3a317b5: a line on what is
 //! converted, the definition on the left (upstream's example until one is
-//! inserted), the preview on the right withand ⌘↩ under it. Every
+//! inserted), the preview on the right with 插入 and ⌘↩ under it. Every
 //! change draws the preview anew (`convertMermaidToExcalidraw`: a failure
 //! tried again with `"` as `'`, the first error shown in place of the
-//! preview);or ⌘↩ puts the elements in at the view's center, one undo
+//! preview); 插入 or ⌘↩ puts the elements in at the view's center, one undo
 //! step, the view fit to them if they don't fit (`insertToEditor`:
 //! `fit: "scale-down"`), and keeps the definition for next time.
 //! Opened from the more-tools menu (Generate) and the command palette.
@@ -22,7 +22,7 @@ use super::*;
 use crate::board::types::{Element, FileData};
 use crate::design::{Button, Dialog, KbdGroup, Textarea};
 use crate::input::{TextField, TextFieldEvent};
-use crate::settings::tr;
+use crate::l10n::tr;
 use crate::whiteboard::Board;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -120,7 +120,7 @@ pub(crate) fn render(me: &mut BoardView, window: &mut Window, cx: &mut Context<B
     let focus = fh.clone();
     let input = Textarea::new("board-mermaid-input").focused(fh.is_focused(window)).relative().h(h).p_0()
         .children(crate::devtools::anchor_probe("board-mermaid-input"))
-        .child(div().id("board-mermaid-scroll").size_full().px(px(g.area_pad)).py(px(8.)).overflow_y_scroll().cursor_text()
+        .child(div().id("board-mermaid-scroll").size_full().px(px(g.area_px)).py(px(g.area_py)).overflow_y_scroll().cursor_text()
             .on_mouse_down(MouseButton::Left, move |_, window, cx| window.focus(&focus, cx)).child(d.field.clone()));
     let output = div().id("board-mermaid-preview").relative().h(h).rounded(px(g.area_r)).border_1().border_color(design::color::border()).overflow_hidden()
         .children(crate::devtools::anchor_probe("board-mermaid-preview"));

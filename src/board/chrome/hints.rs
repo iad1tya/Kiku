@@ -1,8 +1,8 @@
 //! The hint line under the tool bar and the hint by the cursor, after
 //! Excalidraw `HintViewer.tsx` / `HintViewer.scss` and `CursorHint.tsx` /
 //! `CursorHint.scss` @ 3a317b5. Both show only with `appState.showHints`,
-//! which is off unlessis ticked in the main menu (the user's
-//! call, docs/design/board-parity.md §; upstream shows them by default,
+//! which is off unless 显示提示 is ticked in the main menu (the user's
+//! call, docs/design/board-parity.md §六; upstream shows them by default,
 //! and its cursor hints don't ask `showHints`).
 //!
 //! The line: `getHints` in upstream's order, the text centered in `text-xs`
@@ -24,7 +24,7 @@ use crate::board::action::Tool;
 use crate::board::app_state::ArrowType;
 use crate::board::canvas::Gesture;
 use crate::board::handles::HandleType;
-use crate::settings::tr;
+use crate::l10n::tr;
 use std::time::Duration;
 
 /// One hint: upstream's template ("{{shortcut}} …") and its shortcuts.

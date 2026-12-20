@@ -1,4 +1,4 @@
-//!in the page: which paragraphs are checked when, the wavy
+//! 拼写和语法检查 in the page: which paragraphs are checked when, the wavy
 //! lines' ranges, and the right-click menu's word.
 //!
 //! Only what is drawn is checked: a paragraph asks when a frame lays it out
@@ -11,7 +11,7 @@
 //! an input method's composition, which is never sent to be checked.
 //!
 //! Results depend on the text alone, so they are kept by paragraph and text:
-//! the user's dictionary andare applied when drawing, and taking a word
+//! the user's dictionary and 忽略 are applied when drawing, and taking a word
 //! back out needs no check.
 
 use super::core::{EditKind, Pos, TITLE};
@@ -42,7 +42,7 @@ pub struct SpellState {
     busy: Cell<bool>,
     /// The paragraph typed in last, the caret then and when.
     typing: Cell<Option<(BlockId, usize, Instant)>>,
-    ////in this document: words (grammar: `g:` and the text).
+    /// 忽略拼写 / 忽略语法 in this document: words (grammar: `g:` and the text).
     ignored: RefCell<HashSet<String>>,
     /// The word the right-click menu is open on.
     pub(super) menu: Option<SpellMenu>,
@@ -243,14 +243,14 @@ impl Editor {
         self.changed(window, cx);
     }
 
-    ///: the word joins the user's dictionary, in every window.
+    /// 学习拼写: the word joins the user's dictionary, in every window.
     pub(super) fn spell_learn(&mut self, cx: &mut Context<Self>) {
         let Some(m) = self.spell.menu.take() else { return };
         if let Err(e) = spelling::learn(&m.word) { log::warn!("spelling: learning {:?} failed: {e}", m.word) }
         cx.refresh_windows();
     }
 
-    ////: not marked again in this document while it is open.
+    /// 忽略拼写 / 忽略语法: not marked again in this document while it is open.
     pub(super) fn spell_ignore(&mut self, cx: &mut Context<Self>) {
         let Some(m) = self.spell.menu.take() else { return };
         self.spell.ignored.get_mut().insert(ignore_key(m.kind, &m.word));

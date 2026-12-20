@@ -1,7 +1,7 @@
-//! Which documents use a picture or an attachment's, docs/design/cloud-space.md):
+//! Which documents use a picture or an attachment (云端空间's 用在《…》, docs/design/cloud-space.md):
 //! the folder's documents are read once and each listed file is looked for by name, the way
 //! `Store::unused_assets_at` matches one (a name, or an attachment's `files/<id>/` id; the ways a name is
-//! written down undone first). Only the documents of the folder itself: not itsor history, which
+//! written down undone first). Only the documents of the folder itself: not its 回收站 or history, which
 //! is what keeps a file "in use" there but not what a person means by "used in". Nothing is written.
 
 use crate::vfs::KindExt as _;
@@ -48,12 +48,34 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) {
         let Some(name) = e.file_name().to_str().map(str::to_string) else { continue };
         let Ok(t) = e.file_type() else { continue };
         if t.fs_is_dir() {
-            if name.starts_with('.') || crate::shown::skips_dir(&name, parent, &names) { continue }
+            if name.starts_with('.') || crate::library_paths::is_assets_dir(&name) || crate::shown::skips_folder(&e.path(), &name, parent, &names) { continue }
             walk(root, &e.path(), out);
-        } else if t.fs_is_file() && crate::shown::kind_of_name(&name).is_some() && let Ok(rel) = e.path().strip_prefix(root) {
+        } else if t.fs_is_file() && crate::doc_kind::kind_of_name(&name).is_some() && let Ok(rel) = e.path().strip_prefix(root) {
             out.push(rel.to_string_lossy().replace('\\', "/"))
         }
     }
+}
+
+/// The pages' own folders of pictures and attachments under `root` (`周报.assets/`, store/doc_assets.rs),
+/// relative to it with `/`: where a folder lists its documents, not `.quiet/` or what a scan skips.
+pub fn own_asset_dirs(root: &Path) -> Vec<String> {
+    fn go(root: &Path, dir: &Path, out: &mut Vec<String>) {
+        let Ok(rd) = crate::vfs::read_dir(dir) else { return };
+        let entries: Vec<_> = rd.flatten().collect();
+        let names: Vec<String> = entries.iter().filter_map(|e| e.file_name().to_str().map(str::to_string)).collect();
+        let parent = dir.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        for e in entries {
+            let Some(name) = e.file_name().to_str().map(str::to_string) else { continue };
+            if name.starts_with('.') || !e.file_type().is_ok_and(|t| t.fs_is_dir()) { continue }
+            if crate::library_paths::is_assets_dir(&name) {
+                if let Ok(rel) = e.path().strip_prefix(root) { out.push(rel.to_string_lossy().replace('\\', "/")) }
+            } else if !crate::shown::skips_folder(&e.path(), &name, parent, &names) { go(root, &e.path(), out) }
+        }
+    }
+    let mut out = vec![];
+    if !crate::library_paths::flat_at(root) { go(root, root, &mut out); }
+    out.sort();
+    out
 }
 
 fn table_text(path: &Path) -> Option<String> {
@@ -80,15 +102,15 @@ fn decoded(text: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// One file of a top-level folder's asset folder (#586,: `name` as `Store::unused_assets_at`
+/// One file of a top-level folder's asset folder (#586, 图片与附件): `name` as `Store::unused_assets_at`
 /// lists it (`a.png`, or an attachment's `files/<id>/<name>`), where it is, its size and last change.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AssetFile { pub name: String, pub path: std::path::PathBuf, pub bytes: u64, pub modified: u64 }
 
 /// What `root`'s asset folder holds, the newest first: its pictures and the attachments in `files/<id>/`;
-/// not thekept beside them nor SQLite's or the system's own files. Nothing is written.
+/// not the 数据表 kept beside them nor SQLite's or the system's own files. Nothing is written.
 pub fn asset_files(root: &Path) -> Vec<AssetFile> {
-    let dir = crate::store::Store::assets_in(root);
+    let dir = crate::library_paths::assets_in(root);
     let mut out = vec![];
     // by path: the web's entries are its own type, not std's
     let mut take = |name: String, path: std::path::PathBuf| {
@@ -96,21 +118,25 @@ pub fn asset_files(root: &Path) -> Vec<AssetFile> {
         let modified = crate::vfs::file_times(&path).map_or(0, |(_, changed)| changed);
         out.push(AssetFile { name, path, bytes: m.len(), modified });
     };
-    let Ok(rd) = crate::vfs::read_dir(&dir) else { return vec![] };
-    for e in rd.flatten() {
-        let Some(name) = e.file_name().to_str().map(str::to_string) else { continue };
-        let Ok(t) = e.file_type() else { continue };
-        if name == "files" && t.fs_is_dir() {
-            for d in crate::vfs::read_dir(e.path()).into_iter().flatten().flatten() {
-                let Some(id) = d.file_name().to_str().map(str::to_string) else { continue };
-                if id.starts_with('.') || !d.file_type().is_ok_and(|t| t.fs_is_dir()) { continue }
-                for f in crate::vfs::read_dir(d.path()).into_iter().flatten().flatten() {
-                    let Some(n) = f.file_name().to_str().map(str::to_string) else { continue };
-                    if !n.starts_with('.') && f.file_type().is_ok_and(|t| t.fs_is_file()) { take(format!("files/{id}/{n}"), f.path()) }
+    // the top-level folder's, then each page's own (`周报.assets/…`, named from the top: store/doc_assets.rs)
+    let own = own_asset_dirs(root);
+    for (prefix, dir) in std::iter::once((String::new(), dir)).chain(own.iter().map(|d| (format!("{d}/"), root.join(d)))) {
+        let Ok(rd) = crate::vfs::read_dir(&dir) else { continue };
+        for e in rd.flatten() {
+            let Some(name) = e.file_name().to_str().map(str::to_string) else { continue };
+            let Ok(t) = e.file_type() else { continue };
+            if name == "files" && t.fs_is_dir() {
+                for d in crate::vfs::read_dir(e.path()).into_iter().flatten().flatten() {
+                    let Some(id) = d.file_name().to_str().map(str::to_string) else { continue };
+                    if id.starts_with('.') || !d.file_type().is_ok_and(|t| t.fs_is_dir()) { continue }
+                    for f in crate::vfs::read_dir(d.path()).into_iter().flatten().flatten() {
+                        let Some(n) = f.file_name().to_str().map(str::to_string) else { continue };
+                        if !n.starts_with('.') && f.file_type().is_ok_and(|t| t.fs_is_file()) { take(format!("{prefix}files/{id}/{n}"), f.path()) }
+                    }
                 }
+            } else if t.fs_is_file() && !name.starts_with('.') && !name.ends_with(".sqlite") && !["-journal", "-wal", "-shm"].iter().any(|s| name.ends_with(s)) {
+                take(format!("{prefix}{name}"), e.path())
             }
-        } else if t.fs_is_file() && !name.starts_with('.') && !name.ends_with(".sqlite") && !["-journal", "-wal", "-shm"].iter().any(|s| name.ends_with(s)) {
-            take(name, e.path())
         }
     }
     out.sort_by(|a, b| b.modified.cmp(&a.modified).then_with(|| a.name.cmp(&b.name)));
@@ -140,11 +166,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// #586: the pictures and attachments, newest first, as the sweep names them; not aor what SQLite or the system keeps.
+    /// #586: the pictures and attachments, newest first, as the sweep names them; not a 数据表 or what SQLite or the system keeps.
     #[test]
     fn a_folder_lists_its_pictures_and_attachments() {
         let root = crate::vfs::TestDir::new("quiet-assets");
-        let assets = crate::store::Store::assets_in(&root);
+        let assets = crate::library_paths::assets_in(&root);
         std::fs::create_dir_all(assets.join("files/abc123")).unwrap();
         for (n, b) in [("a.png", 3), ("t.sqlite", 1), ("t.sqlite-wal", 1), (".DS_Store", 1), ("files/abc123/report.pdf", 5), ("files/abc123/.hidden", 1)] {
             std::fs::write(assets.join(n), vec![0u8; b]).unwrap();

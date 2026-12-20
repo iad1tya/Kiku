@@ -585,7 +585,7 @@ impl BoardView {
         if h { Some(true) } else if v { Some(false) } else { None }
     }
 
-    /// `getScrollToContentState` (thebutton): the visible
+    /// `getScrollToContentState` (the 滚动回到内容 button): the visible
     /// elements centered, or the one nearest the view's center when they
     /// don't fit.
     pub fn scroll_back_to_content(&mut self, cx: &mut Context<Self>) {

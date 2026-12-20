@@ -1,8 +1,8 @@
 //! The command palette (⌘/ or ⇧⌘P), after Excalidraw
 //! `components/CommandPalette/CommandPalette.tsx` @ 3a317b5: a field over
-//! every command the board has, grouped,,,,, in
+//! every command the board has, grouped (应用, 导出, 编辑器, 工具, 元素, in
 //! upstream's category order, each in upstream's order), the shortcut at the
-//! end of its row; the last command run on top underwhile the field
+//! end of its row; the last command run on top under 最近使用 while the field
 //! is empty (`lastUsedPaletteItem`, kept while the app runs).
 //!
 //! - Typing filters: the label (and, in Chinese and the other languages, its
@@ -17,7 +17,7 @@
 //!   keys are its, Tab stays in, and go back to the board when it closes),
 //!   the field marked autofocus, the rows `MenuItem`s with a `KbdGroup`.
 //!
-//! The library:(the sidebar) and(ours: upstream has it in the
+//! The library: 素材库 (the sidebar) and 添加到素材库 (ours: upstream has it in the
 //! right-click menu only), and, while searching, the named library items
 //! (`libraryCommands`, inserted at the view's center).
 //!
@@ -35,7 +35,7 @@ use crate::board::hyperlink::{can_edit_link, get_context_menu_label};
 use crate::board::utils::{has_background, has_stroke_color};
 use crate::design::{Dialog, Field, KbdGroup, MenuItem, MenuLabel};
 use crate::input::{TextField, TextFieldEvent};
-use crate::settings::tr;
+use crate::l10n::tr;
 use fdl_core::board::fuzzy::{filter, haystack, palette_query};
 
 /// `DEFAULT_CATEGORIES` and `getCategoryOrder`.
@@ -67,7 +67,7 @@ pub struct Palette {
     scroll: ScrollHandle,
 }
 
-/// One row of the list as drawn: a category's title, or a command (`true`: under.
+/// One row of the list as drawn: a category's title, or a command (`true`: under 最近使用).
 enum Row { Title(&'static str), Cmd(usize, bool) }
 
 /// Every command, upstream's order (`commandsFromActions`, then `additionalCommands`), with

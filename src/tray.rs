@@ -1,10 +1,10 @@
-//!(Windows, Linux): closing the last window leaves Quiet running behind an icon there,
+//! 系统托盘 (Windows, Linux): closing the last window leaves Kiku running behind an icon there,
 //! cloud sync, the update check and the folders' watch going on; macOS keeps running after ⌘W anyway
 //! (main.rs). A click on the icon brings the last window back (a new main window when none is
-//! open); its menu hasQuiet,,once a package is ready (update.rs) and
-//!Quiet, which with Ctrl+Q is the only way out.›'s switch
+//! open); its menu has 打开 Kiku, 新建文档, 重启以更新 once a package is ready (update.rs) and
+//! 退出 Kiku, which with Ctrl+Q is the only way out. 设置 › 通用's switch
 //! (`close_to_tray`, on by default) puts the icon up or takes it down; the first time a window
-//! closes into it a notice says where Quiet went, once.
+//! closes into it a notice says where Kiku went, once.
 //!
 //! Windows: Shell_NotifyIcon on a hidden window of its own, on the main thread (whose message loop
 //! is GPUI's); a restarted Explorer gets the icon back (`TaskbarCreated`). The installer's
@@ -20,19 +20,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Cmd { Open, NewDoc, Update, Quit }
+/// What a pick does: the app's (`app::tray::handle`), given at the start.
+pub static HANDLE: std::sync::OnceLock<fn(Cmd, &mut App)> = std::sync::OnceLock::new();
 
 /// The icon is up.
 static SHOWN: AtomicBool = AtomicBool::new(false);
-/// A downloaded version waits (`update_ready`): the menu offers.
+/// A downloaded version waits (`update_ready`): the menu offers 重启以更新.
 static UPDATE: AtomicBool = AtomicBool::new(false);
 /// Picked on the icon (from the tray's thread on Linux), for `init`'s loop, and its waker.
 static PICKED: std::sync::Mutex<(Vec<Cmd>, Option<std::task::Waker>)> = std::sync::Mutex::new((Vec::new(), None));
 
-/// Whether this system has a tray Quiet uses.
+/// Whether this system has a tray Kiku uses.
 pub const SUPPORTED: bool = cfg!(any(windows, target_os = "linux"));
 
-/// Closing the last window leaves Quiet running here (the icon is up and the switch on).
-pub fn keeps_running() -> bool { SHOWN.load(Ordering::Acquire) && crate::settings::prefs().close_to_tray }
+/// Closing the last window leaves Kiku running here (the icon is up and the switch on).
+pub fn keeps_running() -> bool { SHOWN.load(Ordering::Acquire) && crate::prefs::prefs().close_to_tray }
 
 fn send(cmd: Cmd) {
     let Ok(mut p) = PICKED.lock() else { return };
@@ -51,17 +53,17 @@ fn picked() -> impl std::future::Future<Output = Vec<Cmd>> {
 pub fn init(cx: &mut App) {
     if !SUPPORTED || crate::devtools::scripted() { return }
     cx.spawn(async |cx| loop {
-        for cmd in picked().await { cx.update(|cx| handle(cmd, cx)); }
+        for cmd in picked().await { cx.update(|cx| if let Some(handle) = HANDLE.get() { handle(cmd, cx) }); }
     }).detach();
     // Gone with the process, not left as a ghost until the pointer passes over it.
     cx.on_app_quit(|_| { take_down(); async {} }).detach();
     sync();
 }
 
-/// The icon follows›'s switch.
+/// The icon follows 设置 › 通用's switch.
 pub fn sync() {
     if !SUPPORTED || crate::devtools::scripted() { return }
-    let want = crate::settings::prefs().close_to_tray;
+    let want = crate::prefs::prefs().close_to_tray;
     if want && !SHOWN.load(Ordering::Acquire) {
         let up = imp::add();
         crate::logging::write(if up { "tray: icon up" } else { "tray: no system tray; closing the last window quits" });
@@ -73,18 +75,18 @@ fn take_down() {
     if SHOWN.swap(false, Ordering::AcqRel) { imp::remove() }
 }
 
-/// A downloaded version is ready, or no longer: the menu's.
+/// A downloaded version is ready, or no longer: the menu's 重启以更新.
 pub fn update_ready(ready: bool) {
     if UPDATE.swap(ready, Ordering::AcqRel) != ready && SHOWN.load(Ordering::Acquire) { imp::refresh() }
 }
 
-/// The last window closed and Quiet stays: the first time, a notice says where it went.
+/// The last window closed and Kiku stays: the first time, a notice says where it went.
 pub fn left_running(cx: &mut App) {
-    let mut p = crate::settings::prefs();
+    let mut p = crate::prefs::prefs();
     if p.tray_hinted { return }
     p.tray_hinted = true;
-    if let Err(e) = crate::settings::save(&p) { crate::logging::write(&format!("tray: {e}")) }
-    use crate::settings::tr;
+    if let Err(e) = crate::prefs::save(&p) { crate::logging::write(&format!("tray: {e}")) }
+    use crate::l10n::tr;
     notify(tr("Kiku 仍在后台运行", "Kiku is still running"), tr("可在系统托盘中找到。", "You can find it in the system tray."), cx);
 }
 
@@ -96,31 +98,10 @@ pub fn notify(title: &str, body: &str, cx: &mut App) {
     let _ = cx;
 }
 
-fn handle(cmd: Cmd, cx: &mut App) {
-    match cmd {
-        Cmd::Open => crate::local_files::show_app(cx),
-        Cmd::NewDoc => {
-            crate::local_files::show_app(cx);
-            // Once the window has listed its folders: a document needs one to go in.
-            cx.spawn(async |cx| {
-                for _ in 0..200 {
-                    let done = cx.update(|cx| {
-                        let Some(w) = crate::local_files::front_window(cx) else { return true };
-                        w.update(cx, |ws, window, cx| { if ws.starting() { return false } ws.new_doc(window, cx); true }).unwrap_or(true)
-                    });
-                    if done { return }
-                    cx.background_executor().timer(std::time::Duration::from_millis(100)).await;
-                }
-            }).detach();
-        }
-        Cmd::Update => crate::update::install(cx),
-        Cmd::Quit => crate::app::quit(cx),
-    }
-}
 
-/// The menu's items, in order: (command, label).only while a package waits.
+/// The menu's items, in order: (command, label). 重启以更新 only while a package waits.
 fn items() -> Vec<(Cmd, &'static str)> {
-    use crate::settings::tr;
+    use crate::l10n::tr;
     let mut v = vec![(Cmd::Open, tr("打开 Kiku", "Open Kiku")), (Cmd::NewDoc, tr("新建文档", "New Document"))];
     if UPDATE.load(Ordering::Acquire) { v.push((Cmd::Update, tr("重启以更新", "Restart to Update"))) }
     v.push((Cmd::Quit, tr("退出 Kiku", "Quit Kiku")));
@@ -160,7 +141,7 @@ mod imp {
             let class = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: instance(), lpszClassName: w!("QuietTray"), ..Default::default() };
             RegisterClassW(&class);
             TASKBAR_CREATED.set(RegisterWindowMessageW(w!("TaskbarCreated")));
-            let hwnd = match CreateWindowExW(WS_EX_TOOLWINDOW, w!("KikuTray"), w!("Kiku"), WINDOW_STYLE(0), 0, 0, 0, 0, None, None, Some(instance()), None) {
+            let hwnd = match CreateWindowExW(WS_EX_TOOLWINDOW, w!("QuietTray"), w!("Kiku"), WINDOW_STYLE(0), 0, 0, 0, 0, None, None, Some(instance()), None) {
                 Ok(h) => h,
                 Err(e) => { crate::logging::write(&format!("tray: window: {e}")); return false }
             };
@@ -266,7 +247,7 @@ mod imp {
     }
 
     impl ksni::Tray for Tray {
-        fn id(&self) -> String { "kiku".into() }
+        fn id(&self) -> String { "quiet-md".into() }
         fn title(&self) -> String { "Kiku".into() }
         fn icon_pixmap(&self) -> Vec<ksni::Icon> { icons() }
         fn tool_tip(&self) -> ksni::ToolTip { ksni::ToolTip { title: "Kiku".into(), ..Default::default() } }

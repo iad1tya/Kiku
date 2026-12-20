@@ -131,7 +131,7 @@ fn lock(p: &Path) -> io::Result<()> {
 
 fn unlock(p: &Path) { let _ = sync("/fs/unlock", &[("p", &path_str(p))], None); }
 
-/// Acall (`fdl_core::table::sqlite`, the web build's): the server does it on the real file.
+/// A 数据表 call (`fdl_core::table::sqlite`, the web build's): the server does it on the real file.
 /// A change answers the file's record, taken in as the change itself is (its token and size are
 /// the client's), and its count.
 fn table(op: &str, p: &Path, q: &[(&str, &str)], body: &[u8]) -> Result<Vec<u8>, (u16, String)> {
@@ -224,7 +224,7 @@ pub async fn boot(origin: String, token: String) -> Result<usize, String> {
     PANEL.with(|p| { let mut p = p.borrow_mut(); let p = p.as_mut().unwrap(); p.client = boot.client; p.mounts = boot.mounts.iter().map(|m| (PathBuf::from(&m.path), m.mode == "rw")).collect(); });
     fdl_core::top_folders::TopFolders::set_web(boot.tops.iter().map(|t| fdl_core::top_folders::TopFolderEntry { key: t.key.clone(), path: PathBuf::from(&t.path), bookmark: None, added: 0 }).collect());
     fdl_core::store::Store::set_web_settings_dir(PathBuf::from(&boot.settings));
-    fdl_core::store::set_device_platform(&boot.platform);
+    fdl_core::device::set_device_platform(&boot.platform);
     let snap = get("/snapshot", &[]).await?;
     let cursor = cursor_of(&snap).unwrap_or(0);
     let n = apply(&bytes(&snap).await?)?;

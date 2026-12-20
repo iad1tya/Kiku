@@ -1,4 +1,4 @@
-//!(#570): the sum before a typed `=`, and what it comes to. Four operations, `^` (a root is
+//! 输入算式得出结果 (#570): the sum before a typed `=`, and what it comes to. Four operations, `^` (a root is
 //! `^0.5`, or `√`), brackets, and the signs a Chinese input method types (`×÷（）`).
 
 /// The answer to the sum at the end of `before` (the text up to the `=`), or None where there is none to give: no

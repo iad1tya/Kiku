@@ -3,21 +3,21 @@
 //! the export toggles), `data/index.ts` `exportCanvas`, `data/json.ts`
 //! `saveAsJSON` / `loadFromJSON` and `OverwriteConfirm/*` @ 3a317b5.
 //!
-//! -(⇧⌘E, the main menu, the palette): a `design::Dialog` with the
+//! - 导出图片… (⇧⌘E, the main menu, the palette): a `design::Dialog` with the
 //!   picture as it will come out on the left (drawn off the main thread,
 //!   again as the choices change) and the choices on the right: the file
-//!   name,(with a selection; a lone frame selected exports just
-//!   that frame: `exportingFrame`),,,, the scale
-//!   1× / 2× / 3×; then PNG, SVG and(PNG). The toggles and the
+//!   name, 仅导出所选 (with a selection; a lone frame selected exports just
+//!   that frame: `exportingFrame`), 背景, 深色模式, 嵌入画布数据, the scale
+//!   1× / 2× / 3×; then PNG, SVG and 复制到剪贴板 (PNG). The toggles and the
 //!   scale stay for the run, as upstream keeps them for the browser.
-//! -(⇧⌘S, `actionSaveFileToDisk`): the board as a `.excalidraw`
+//! - 另存为… (⇧⌘S, `actionSaveFileToDisk`): the board as a `.excalidraw`
 //!   file where the user says, its pictures inside (`file_json_in`).
-//! -(`actionLoadScene`): a `.excalidraw` (or a picture holding a
+//! - 打开… (`actionLoadScene`): a `.excalidraw` (or a picture holding a
 //!   scene) replaces the board as one undo step, after the overwrite
 //!   confirmation when there is something to lose; a `.excalidrawlib` goes
 //!   into the library, as `loadSceneOrLibraryFromBlob` sends it.
 //!
-//! Differs: no ⌘O (the app'sMarkdownkeeps it) and no ⌘S (a board
+//! Differs: no ⌘O (the app's 打开 Markdown 文件 keeps it) and no ⌘S (a board
 //! saves as it is edited); the save dialog is the system's, which asks
 //! before overwriting a file; files are written whole, not through the File
 //! System Access API's handle.
@@ -28,7 +28,7 @@ use crate::board::restore::{LoadError, RestoreOpts, SceneData, load_from_blob};
 use crate::board::types::Element;
 use crate::design::{Button, ButtonSize, Dialog, Segment, Segmented, Switch};
 use crate::input::{TextField, TextFieldEvent};
-use crate::settings::tr;
+use crate::l10n::tr;
 use crate::ui::TipExt;
 use crate::whiteboard::{Board, ImageExport};
 use std::path::PathBuf;
@@ -147,7 +147,7 @@ fn save_image(me: &mut BoardView, png: bool, window: &mut Window, cx: &mut Conte
     }).detach();
 }
 
-///: the PNG with the dialog's choices (`exportCanvas("clipboard")`).
+/// 复制到剪贴板: the PNG with the dialog's choices (`exportCanvas("clipboard")`).
 fn copy_png(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardView>) {
     let Some(d) = me.export.as_ref() else { return };
     let (svg, scene) = render_export(me, d, 1.);
@@ -232,13 +232,13 @@ pub(crate) fn render(me: &mut BoardView, window: &mut Window, cx: &mut Context<B
     let focused = d.name.read(cx).focus_handle(cx).is_focused(window);
     let name = design::Field::new("board-export-name").focused(focused).relative().children(crate::devtools::anchor_probe("board-export-name")).child(div().flex_1().min_w_0().child(d.name.clone()));
     let row = |id: &'static str, label: &'static str, tip: Option<&'static str>, on: bool, f: fn(&mut BoardView, &mut Context<BoardView>)| {
-        let control = div().id(id).flex_none().cursor_pointer().relative().children(crate::devtools::anchor_probe(id)).child(Switch::new(on).keyed(id)).on_click(cx.listener(move |me, _, _, cx| f(me, cx)));
+        let control = div().id(id).flex_none().cursor_pointer().relative().children(crate::devtools::anchor_probe(id)).child(Switch::new(id, on)).on_click(cx.listener(move |me, _, _, cx| f(me, cx)));
         div().flex().items_center().justify_between().gap(px(12.)).min_h(px(32.))
             .child(div().flex().items_center().gap(px(6.)).child(label).when_some(tip, |d, t| d.child(div().id((id, 1usize)).child(design::icon("circle-question", 14., muted)).tip(t, None))))
             .child(control)
     };
     let c = d.choices;
-    let mut scale = Segmented::new();
+    let mut scale = Segmented::new("board-export-scales");
     for s in 1..=3u8 {
         scale = scale.child(Segment::new(("board-export-scale", s as usize), format!("{s}×")).selected(c.scale == s).on_click(cx.listener(move |me, _, _, cx| set_choices(me, |c| c.scale = s, cx))));
     }
@@ -267,7 +267,7 @@ pub(crate) fn render(me: &mut BoardView, window: &mut Window, cx: &mut Context<B
 // .excalidraw files
 // ---------------------------------------------------------------------------
 
-///(`actionSaveFileToDisk`): the whole board as a `.excalidraw` file,
+/// 另存为… (`actionSaveFileToDisk`): the whole board as a `.excalidraw` file,
 /// its pictures inside, where the user says.
 pub(crate) fn save_scene(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardView>) {
     me.finish_pending(window, cx);
@@ -281,7 +281,7 @@ pub(crate) fn save_scene(me: &mut BoardView, window: &mut Window, cx: &mut Conte
     }).detach();
 }
 
-///(`actionLoadScene`): picks a file, then loads it (`load_file`).
+/// 打开… (`actionLoadScene`): picks a file, then loads it (`load_file`).
 pub(crate) fn pick_scene(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardView>) {
     me.finish_pending(window, cx);
     set_pop(None, cx);
@@ -331,7 +331,7 @@ fn apply_scene(me: &mut BoardView, mut data: SceneData, cx: &mut Context<BoardVi
 }
 
 /// The overwrite confirmation (`OverwriteConfirmDialog` for a file loaded
-/// over a board): back the board up first,, or load.
+/// over a board): back the board up first (另存为…, 导出图片…), or load.
 pub(crate) fn render_confirm(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardView>) -> Option<AnyElement> {
     let shown = me.loading.is_some();
     me.loading_focus.get_or_insert_with(|| design::DialogFocus::new(cx)).sync(shown, window, cx);

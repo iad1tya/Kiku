@@ -96,11 +96,11 @@ pub fn should_hide_link_popup(e: &Element, map: &dyn ElementsMap, v: Viewport, c
 /// The context menu's and the panel button's label (`getContextMenuLabel`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LinkLabel {
-    /// `labels.link.create`:.
+    /// `labels.link.create`: 添加链接.
     Create,
-    /// `labels.link.edit`:.
+    /// `labels.link.edit`: 编辑链接.
     Edit,
-    /// `labels.link.editEmbed`:.
+    /// `labels.link.editEmbed`: 编辑嵌入链接.
     EditEmbed,
 }
 

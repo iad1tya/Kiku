@@ -3,9 +3,9 @@
 //! with the document (undo, other edits) while it isn't being typed in.
 
 use super::core::{self, Pos};
-use super::math;
+use crate::rich_text::math;
 use super::table::{CellSel, CellSelKind};
-use super::text::{RichTextElement, TextSpec};
+use crate::rich_text::text::{RichTextElement, TextSpec};
 use super::view::{Editor, EditorEvent};
 use crate::input::{TextField, TextFieldEvent};
 use crate::model::{Align, Block, BlockId, BlockKind, InlineKind, Marks, RichText};
@@ -16,12 +16,12 @@ use gpui::*;
 /// The name a code block of no known language shows until it is named.
 pub const CODE_CAPTION: &str = "代码块";
 
-/// What a code block's header shows: its name, else its language (Python), else.
+/// What a code block's header shows: its name, else its language (Python), else 代码块.
 pub fn code_name(caption: Option<&str>, lang: &str) -> String {
     match caption {
         Some(c) => c.to_string(),
         None if !lang.trim().is_empty() && lang != fdl_core::lang::PLAIN => lang.to_string(),
-        None => crate::settings::text(CODE_CAPTION).into(),
+        None => crate::l10n::text(CODE_CAPTION).into(),
     }
 }
 
@@ -36,7 +36,7 @@ pub(super) enum CaptionKind {
 
 /// The placeholder of an empty table caption.
 pub(super) fn table_caption_placeholder() -> &'static str {
-    crate::settings::tr("输入表格标题", "Table caption")
+    crate::l10n::tr("输入表格标题", "Table caption")
 }
 
 /// The text a caption field shows for a block, if the block has one.
@@ -146,11 +146,14 @@ fn caption_label(id: BlockId, text: &str) -> RichTextElement {
         caret_row_end: false,
         marked: None,
         cache: Default::default(),
+        secondary: Vec::new(),
+        secondary_ends: Vec::new(),
         show_caret: false,
         block_caret: false,
         line_select: false,
         highlight: None,
         found: vec![],
+        kept: vec![],
         spelling: vec![],
         comments: vec![],
         eq_counter: 0,
@@ -260,7 +263,7 @@ impl Editor {
                 // a plain row would measure it at its content width instead.
                 div().w(px(width)).flex().flex_col().child(caption_label(id, &text)).into_any_element()
             } else {
-                //: the source stays visible (and editable on click).
+                // 无效公式: the source stays visible (and editable on click).
                 div().w(px(width)).text_size(px(13.)).line_height(px(20.)).font_weight(FontWeight::LIGHT).text_color(Theme::caption())
                     .text_center().child(text.clone()).into_any_element()
             }
@@ -385,9 +388,9 @@ mod tests {
         assert_eq!(inlines, vec!["x^2".to_string()]);
         assert_eq!(rich.text, "图 1 \u{fffc} 示意");
         assert!(rich.runs.iter().map(|r| r.len).sum::<usize>() == rich.text.len());
-        // KaTeX
-        assert!(!super::math::valid("x^"));
-        assert!(super::math::valid("x^2"));
+        // KaTeX 拒绝的公式保留源码显示，不进入公式排版。
+        assert!(!crate::rich_text::math::valid("x^"));
+        assert!(crate::rich_text::math::valid("x^2"));
     }
 
     #[test]
@@ -406,6 +409,7 @@ mod tests {
         assert_eq!(found.len(), 2, "{found:?}");
         assert_eq!((found[0].1, found[0].2.as_str()), (CaptionKind::Table, "表注"));
         assert_eq!((found[1].1, found[1].2.as_str()), (CaptionKind::Image, "图注"));
+        // 没有表注的表格也留一个空字段，界面才有占位文案。
         let bare = Block::new(
             BlockKind::Table(Table { col_widths: vec![100.], header_rows: 0, header_col: false, caption: None, rows: vec![vec![TableCell::empty()]], nowrap: vec![] }),
             RichText::default(),

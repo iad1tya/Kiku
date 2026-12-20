@@ -44,7 +44,6 @@ pub struct Actor {
 
 impl Actor {
     pub fn new(kind: ActorKind, name: impl Into<String>) -> Actor { Actor { kind, name: name.into(), detail: None } }
-    pub fn app() -> Actor { Actor::new(ActorKind::App, crate::store::device().name) }
     pub fn external() -> Actor { Actor::new(ActorKind::External, "") }
 
     /// The `quiet` CLI, named after the agent it runs in (`QUIET_ACTOR` first: an
@@ -56,7 +55,7 @@ impl Actor {
         Actor::new(kind, name)
     }
 
-    /// Who wrote, as the bar of a merged change names them: the agent's name, 「
+    /// Who wrote, as the bar of a merged change names them: the agent's name, 「命令行」
     /// when the CLI runs on its own (the app words these in the interface's language).
     pub fn writer_name(&self) -> String {
         match self.kind {

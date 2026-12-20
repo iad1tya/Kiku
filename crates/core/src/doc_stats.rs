@@ -1,4 +1,4 @@
-//!'s counts:andas Feishu counts them, over a
+//! 文档信息's counts (文档统计): 字数 and 字符数 as Feishu counts them, over a
 //! document's title and text. The app's dialog and `quiet info` both count here.
 
 use crate::model::Document;
@@ -9,7 +9,7 @@ fn is_cjk(c: char) -> bool {
         | 0x3040..=0x30ff | 0xac00..=0xd7af)
 }
 
-///: each CJK character and full-width punctuation mark counts as one,
+/// 字数: each CJK character and full-width punctuation mark counts as one,
 /// a run of Latin letters / digits counts as one word; ASCII punctuation and
 /// spaces don't count.
 pub fn word_count(s: &str) -> usize {
@@ -33,7 +33,7 @@ pub fn word_count(s: &str) -> usize {
     n
 }
 
-///: every visible character (letters, digits, CJK, punctuation); no spaces.
+/// 字符数: every visible character (letters, digits, CJK, punctuation); no spaces.
 pub fn char_count(s: &str) -> usize {
     s.chars().filter(|c| !c.is_whitespace() && *c != '\u{fffc}').count()
 }
@@ -43,7 +43,7 @@ pub fn doc_text(doc: &Document) -> String {
     format!("{}\n{}", doc.title.text, doc.plain_text())
 }
 
-/// When a document was made, as therow under its title, thedialog and
+/// When a document was made, as the 文档信息 row under its title, the 文档信息 dialog and
 /// `quiet info` say: what its front matter writes (`created`, `date`… as an import reads them,
 /// `markdown::front_matter_times`), the same on every device and kept by other apps; else the
 /// library's record (`Meta::created`: when it was made here, or the file's birth time when it was

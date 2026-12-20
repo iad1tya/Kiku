@@ -1,11 +1,11 @@
-//! A Windows toast for(reminders.rs): Quiet is an unpackaged app, so its own
+//! A Windows toast for 日期提醒 (reminders.rs): Kiku is an unpackaged app, so its own
 //! AppUserModelID is registered under the current user (HKCU\Software\Classes\AppUserModelId,
 //! a name and the app's icon) and the toast goes to a notifier for it. The process keeps the
 //! taskbar identity the installer's shortcuts give it (GPUI's `set_app_identity` would set one of
-//! its own and split a pinned Quiet from its windows). Focus assist and››
+//! its own and split a pinned Kiku from its windows). Focus assist (勿扰) and 设置 › 系统 › 通知
 //! still decide whether it shows; it waits in the notification centre either way.
 
-const ID: &str = "com.s1dashu.quietmd";
+const ID: &str = "com.kiku.iad1tya";
 
 pub fn show(title: &str, body: &str) -> windows::core::Result<()> {
     use windows::Data::Xml::Dom::XmlDocument;

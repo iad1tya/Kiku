@@ -1,5 +1,5 @@
 //! macOS: NSSpellChecker, the checker TextEdit, Notes and Pages use: the
-//! system's dictionaries, itslanguage detection (System Settings ›
+//! system's dictionaries, its 自动 language detection (System Settings ›
 //! Keyboard › Text Input › Spelling) and its grammar check.
 
 use super::{Backend, Issue, Kind, utf16_map, utf16_to_byte};

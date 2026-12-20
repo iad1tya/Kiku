@@ -1,10 +1,10 @@
-//!evaluation: what a field reads as, how values turn into numbers,
+//! 公式 evaluation: what a field reads as, how values turn into numbers,
 //! text and dates, the operators, and the functions.
 
 use super::funcs::F;
 use super::{Bin, Ctx, Node};
-use crate::table::field::{self, date_ms, date_parts, plain_number};
-use crate::table::model::*;
+use crate::table_model::field::{self, date_ms, date_parts, plain_number};
+use crate::table_model::*;
 use crate::time::{days_from_civil, days_in_month};
 use std::borrow::Cow;
 use std::cell::RefCell;
@@ -476,7 +476,7 @@ fn regex<T>(pattern: &str, f: impl FnOnce(&regex::Regex) -> T) -> Res<T> {
 }
 
 /// A number the way a spreadsheet's format code asks: `0.00`, `#,##0`,
-/// `0.0%`, `000`; whatever surrounds the digits is kept (`¥0.00`, `0`).
+/// `0.0%`, `000`; whatever surrounds the digits is kept (`¥0.00`, `0 元`).
 fn format_num(x: f64, fmt: &str) -> String {
     let slot = |c: char| matches!(c, '0' | '#');
     let (Some(first), Some(last)) = (fmt.find(slot), fmt.rfind(slot)) else { return plain_number(x) };
@@ -503,7 +503,7 @@ fn format_num(x: f64, fmt: &str) -> String {
 }
 
 /// A date by pattern: `YYYY` `YY` `MM` `M` `DD` `D` `HH` `H` `mm` `m` `ss`
-/// `s`, `DDD`, `DDDD`. An `M` after the hour (or before the
+/// `s`, `DDD` 周一, `DDDD` 星期一. An `M` after the hour (or before the
 /// seconds) is minutes, whatever its case.
 fn format_date(ms: i64, fmt: &str) -> String {
     const WEEK: [char; 7] = ['一', '二', '三', '四', '五', '六', '日'];
@@ -546,7 +546,7 @@ fn add_months(ms: i64, months: f64) -> Res<i64> {
     Ok(date_ms(y, m, d.min(days_in_month(y, m)), 0, 0) + ms.rem_euclid(DAY_MS))
 }
 
-/// The day numbers of an optional list of.
+/// The day numbers of an optional list of 节假日.
 fn holidays(a: &[Value]) -> Res<Vec<i64>> {
     let mut days = flatten(a.get(2..).unwrap_or(&[])).into_iter().map(|v| date(v).map(day_no)).collect::<Res<Vec<i64>>>()?;
     days.sort();

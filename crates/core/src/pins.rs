@@ -1,17 +1,17 @@
-//!'s own order, across every top-level folder: each pin's `pin_order` is a fractional
+//! 置顶's own order, across every top-level folder: each pin's `pin_order` is a fractional
 //! index ("a0V", as the hand order's, sync.md 3.3), so placing one writes that pin alone and two
-//! devices placing two never undo each other. A pin without one (made beforehad an order,
+//! devices placing two never undo each other. A pin without one (made before 置顶 had an order,
 //! or by an older build) comes after the placed, newest first (`Meta::pinned_at`), then as 0.1.14
 //! listed them (last changed first). A new pin goes on top, as in the Finder's sidebar and Notes:
 //! what was just pinned is what is about to be opened.
 
-use crate::board::fractional_index::{generate_key_between, generate_n_keys_between, validate_order_key};
+use crate::order_key::{generate_key_between, generate_n_keys_between, validate_order_key};
 use crate::store::{Entry, Meta};
 use std::cmp::Ordering;
 
 fn key(m: &Meta) -> Option<&str> { m.pin_order.as_deref().filter(|k| validate_order_key(k).is_ok()) }
 
-///'s order: the placed by key, then the rest newest first.
+/// 置顶's order: the placed by key, then the rest newest first.
 pub fn cmp(a: &Entry, b: &Entry) -> Ordering {
     match (key(&a.meta), key(&b.meta)) {
         (Some(x), Some(y)) => x.cmp(y),
@@ -21,14 +21,14 @@ pub fn cmp(a: &Entry, b: &Entry) -> Ordering {
     }.then_with(|| a.id.cmp(&b.id))
 }
 
-/// The pinned of `entries`, in's order.
+/// The pinned of `entries`, in 置顶's order.
 pub fn sorted<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Vec<&'a Entry> {
     let mut v: Vec<&Entry> = entries.into_iter().filter(|e| e.meta.pinned).collect();
     v.sort_by(|a, b| cmp(a, b));
     v
 }
 
-/// The key that puts a new pin above `pins` (in's order).
+/// The key that puts a new pin above `pins` (in 置顶's order).
 pub fn top_key(pins: &[&Entry]) -> String {
     let first = pins.iter().find_map(|e| key(&e.meta));
     generate_key_between(None, first).or_else(|_| generate_key_between(None, None)).unwrap_or_else(|_| "a0".into())

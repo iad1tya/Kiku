@@ -9,7 +9,7 @@ use super::render::{Env, Item, R, TOP, flattens, margins, visible_with_gaps};
 use super::view::Editor;
 use crate::model::*;
 use crate::feishu_theme::{self as theme, Theme};
-use crate::sidebar_drag::{Fade, QUICK, Spring};
+use crate::design::motion::{Fade, QUICK, Spring};
 use gpui::{prelude::FluentBuilder, *};
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
@@ -338,6 +338,7 @@ impl Editor {
 
     /// A press on a block handle: the drag starts once the pointer moves.
     pub(super) fn press_handle(&mut self, id: BlockId, at: Point<Pixels>) {
+        self.core.extra.clear();
         if matches!(self.core.kind_of(id), None | Some(BlockKind::Grid | BlockKind::Column { .. })) {
             return;
         }
@@ -361,7 +362,7 @@ impl Editor {
         let size = union.map_or(size(px(0.), px(0.)), |b| b.size);
         // The card starts as the blocks' slot: where they are, PAD wider.
         let card = union.map_or(at, |b| point(b.left() - px(PAD), b.top()));
-        // The card carries the full handle: a narrow one's grip is its right end.
+        // The card carries the full handle: a narrow one's grip (分栏) is its right end.
         let handle = self.handle_rect(id, false).map_or(point(px(-48. - PAD), px(0.)), |h| point(h.right() - px(42.), h.top()) - card);
         let run = self.run_of(&ids);
         // The margin that goes with them: below them (above the block
@@ -478,7 +479,7 @@ impl Editor {
         });
         if let Some(d) = &mut self.block_drag {
             // Touch: a tick as the line snaps to another place.
-            if drop.as_ref().map(|n| (n.target, n.place)) != d.drop.as_ref().map(|o| (o.target, o.place)) && drop.is_some() { crate::phone::haptic(crate::phone::Haptic::Selection); }
+            if drop.as_ref().map(|n| (n.target, n.place)) != d.drop.as_ref().map(|o| (o.target, o.place)) && drop.is_some() { crate::platform::haptic(crate::platform::Haptic::Selection); }
             d.drop = drop;
             d.land = land;
         }
@@ -684,7 +685,7 @@ impl Editor {
                         .bottom_0()
                         .left(px(-PAD))
                         .right(px(-PAD))
-                        .rounded(px(crate::sidebar::ROW_R))
+                        .rounded(px(crate::design::radius::ROW))
                         .bg(crate::theme::Theme::sidebar_drop_slot().opacity(a.unit()))
                         .child(canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {}).size_full()),
                 ),
@@ -987,13 +988,13 @@ impl Editor {
             let [x, y, w, h] = s.p;
             layer = layer.child(
                 rect(Bounds { origin: point(px(x), px(y)), size: size(px(w), px(h)) })
-                    .rounded(px(crate::sidebar::ROW_R))
+                    .rounded(px(crate::design::radius::ROW))
                     .bg(crate::theme::Theme::sidebar_drop_slot().opacity(a.unit())),
             );
         }
         // The card keeps the pointer where it grabbed the handle.
         let card = d.at - d.grab - o;
-        Some(deferred(layer.child(self.drag_ghost(d, cx)?.left(card.x).top(card.y)).children(line)).with_priority(4).into_any_element())
+        Some(deferred(layer.child(self.drag_ghost(d, cx)?.left(card.x).top(card.y)).children(line)).with_priority(crate::design::layer::LIFT).into_any_element())
     }
 
     /// How far the top and the bottom of block `id` (with any rows under it)
@@ -1019,7 +1020,7 @@ impl Editor {
         }
         let r = R {
             ed: self,
-            units: Rc::new(vec![]),
+            units: Rc::new(std::cell::OnceCell::from(vec![])),
             eqnos: self.frame.eqnos.clone(),
             focused: false,
             selected: Rc::new(HashSet::new()),
@@ -1047,7 +1048,7 @@ impl Editor {
             .absolute()
             .size_full()
             .overflow_hidden()
-            .rounded(px(crate::sidebar::ROW_R))
+            .rounded(px(crate::design::radius::ROW))
             .bg(crate::theme::raised(Theme::bg_body()))
             .shadow(crate::design::shadow::toast())
             .child(col);

@@ -4,7 +4,7 @@
 //! the top left of its bounds; clicked, it selects those elements and unlocks
 //! them (`actions::action_unlock_popup`). Looks: a one-button
 //! `design::Toolbar` with a ghost `Button` and the open lock (Nucleo's, as
-//! board-parity.md asks; the tool lock's), tooltip, where upstream draws an island around its
+//! board-parity.md asks; the tool lock's), tooltip 解除锁定, where upstream draws an island around its
 //! filled lock. It moves with the view, inside the board.
 
 use super::*;
@@ -13,7 +13,7 @@ use crate::board::actions::{action_unlock_popup, unlock_popup_elements};
 use crate::board::bounds::get_common_bounds;
 use crate::design::toolbar::TOOLBAR_H;
 use crate::design::{Button, ButtonSize};
-use crate::settings::tr;
+use crate::l10n::tr;
 
 pub(crate) fn render(me: &BoardView, cx: &mut Context<BoardView>) -> Option<Div> {
     let id = me.app.active_locked_id.clone()?;

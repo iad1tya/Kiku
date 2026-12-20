@@ -1,4 +1,4 @@
-//! The local library, after Excalidraw `components/LibraryMenu.tsx`,
+//! The local library (素材库), after Excalidraw `components/LibraryMenu.tsx`,
 //! `LibraryMenuItems.tsx`, `LibraryMenuSection.tsx`, `LibraryUnit.tsx`,
 //! `LibraryMenuHeaderContent.tsx`, `DefaultSidebar.tsx`,
 //! `actions/actionAddToLibrary.ts` and `hooks/useLibraryItemSvg.ts`
@@ -9,22 +9,22 @@
 //!   browser), `board-library.excalidrawlib` (v2) in the app's settings
 //!   folder (`Store::settings_dir`, which a scripted run's `QUIET_MD_HOME`
 //!   moves into its own library), shared by every board and window, not in
-//!   any library's folder (board-parity.md §4).
+//!   any library's folder (board-parity.md §六 4).
 //! - The panel: upstream's default sidebar on its library tab; ours the
 //!   right panel find on canvas uses (`find::panel`'s place and face), the
 //!   two the tabs of one sidebar (`tabs`): one open at a time, ⌘F goes to
 //!   find, the top-right trigger (`trigger`) opens the library or shuts
 //!   whichever is open. Its field searches the items' names; the items show
-//!   in a grid of four,then Excalidraw(published items, from an
+//!   in a grid of four, 个人库 then Excalidraw 库 (published items, from an
 //!   imported file: we have no publishing), the selection on the canvas
 //!   first with a + to add it (`pendingElements`). A click inserts the item
 //!   (all the selected ones when it is selected) at the view's center, a
 //!   drag drops them where they fall; ⇧-click or the corner's check box
-//!   selects (⇧ for a range). The … menu:(merged in, newest first),
-//!(the selected, else all),/(asking first).
-//! -(the right-click menu, the palette): the selection with its
+//!   selects (⇧ for a range). The … menu: 加载 (merged in, newest first),
+//!   导出 (the selected, else all), 移除 / 重置库 (asking first).
+//! - 添加到库 (the right-click menu, the palette): the selection with its
 //!   labels and frames' children, refused for images and embeds
-//!   (`LIBRARY_DISABLED_TYPES`), toast.
+//!   (`LIBRARY_DISABLED_TYPES`), toast 已添加到库.
 //! - A `.excalidrawlib` dropped on the canvas is merged in and the panel opens.
 //! - Esc: clears the item selection, else the search, else closes.
 //! - Thumbnails: each item drawn once as upstream's `exportToSvg` (core's
@@ -32,7 +32,7 @@
 //!   kept per item and appearance (dark: `applyDarkModeFilter` per pixel,
 //!   upstream's `--theme-filter`).
 //!
-//! Not done:(libraries.excalidraw.com) and(network); docking.
+//! Not done: 浏览库 (libraries.excalidraw.com) and 发布 (network); docking.
 
 use super::BoardView;
 use super::history::CaptureUpdateAction;
@@ -40,7 +40,7 @@ use fdl_core::board::library::*;
 use super::types::Element;
 use crate::design::{self, Button, ButtonSize, Checkbox, MenuItem, Toggle};
 use crate::input::{TextField, TextFieldEvent};
-use crate::settings::tr;
+use crate::l10n::tr;
 use gpui::prelude::FluentBuilder;
 use gpui::*;
 use rustc_hash::FxHashMap;
@@ -188,7 +188,7 @@ pub(crate) fn grab(me: &mut BoardView, window: &mut Window, cx: &mut Context<Boa
 
 fn error(msg: &str, cx: &mut Context<BoardView>) { cx.emit(super::BoardEvent::Toast(crate::design::ToastTone::Error, msg.to_string())); }
 
-/// Whattakes: the selection with its labels and frames' children.
+/// What 添加到库 takes: the selection with its labels and frames' children.
 pub(crate) fn pending(me: &BoardView) -> Vec<Element> {
     use super::selection::{SelectedOpts, get_selected_elements};
     get_selected_elements(me.elements(), &me.app.selected_element_ids, SelectedOpts { include_bound_text_element: true, include_elements_in_frames: true }).into_iter().cloned().collect()
@@ -271,7 +271,7 @@ pub fn import_json(me: &mut BoardView, s: &str, cx: &mut Context<BoardView>) -> 
     true
 }
 
-///(`onLibraryImport`): a file picked (any kind, as upstream's), merged in.
+/// 加载 (`onLibraryImport`): a file picked (any kind, as upstream's), merged in.
 fn pick_import(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardView>) {
     let picked = crate::devtools::take_pick();
     let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some(tr("加载", "Load").into()), extensions: None }));
@@ -287,7 +287,7 @@ fn pick_import(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardVi
     }).detach();
 }
 
-///(`onLibraryExport`): the selected items, else all, saved where the user says.
+/// 导出 (`onLibraryExport`): the selected items, else all, saved where the user says.
 fn export(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardView>) {
     let sel = me.library.as_ref().map(|p| p.selected.clone()).unwrap_or_default();
     let out: Vec<LibraryItem> = items(cx).iter().filter(|i| sel.is_empty() || sel.contains(&i.id)).cloned().collect();
@@ -411,7 +411,7 @@ pub(crate) fn dropped(me: &mut BoardView, d: &LibraryDrag, window: &mut Window, 
 pub(crate) fn tabs(active: Tab, cx: &mut Context<BoardView>) -> Div {
     let tab = |id: &'static str, icon: &'static str, label: &'static str, t: Tab, cx: &mut Context<BoardView>| {
         use super::chrome::tip::ExTip;
-        Toggle::new(id).icon(icon).pressed(active == t).ex_tip(label, None).on_click(cx.listener(move |me, _, _, cx| {
+        Toggle::tool(id).icon(icon).pressed(active == t).ex_tip(label, None).on_click(cx.listener(move |me, _, _, cx| {
             if t == Tab::Search && me.search.is_none() { close(me, cx); super::find::toggle(me, cx); }
             if t == Tab::Library && me.library.is_none() { open(me, cx); }
         }))
@@ -519,7 +519,7 @@ fn dropdown(me: &BoardView, cx: &mut Context<BoardView>) -> Div {
                 .on_click(cx.listener(|_, _, _, cx| set_pop(Some(Pop::LibraryRemove), cx))));
         }
         d = d.child(div().absolute().top(px(32. + design::menu::SIDE_OFFSET)).right_0()
-            .child(deferred(anchored().anchor(Anchor::TopRight).snap_to_window_with_margin(crate::design::menu::margin()).child(menu)).with_priority(3)));
+            .child(deferred(anchored().anchor(Anchor::TopRight).snap_to_window_with_margin(crate::design::menu::margin()).child(menu)).with_priority(crate::design::layer::DIALOG)));
     }
     d
 }
@@ -587,12 +587,12 @@ pub(crate) fn trigger(me: &BoardView, cx: &mut Context<BoardView>) -> Option<Any
     if me.app.view_mode_enabled || me.app.zen_mode_enabled { return None; }
     let open = me.library.is_some() || me.search.is_some();
     let b = super::chrome::bar("board-library-bar").children(crate::devtools::anchor_probe("board-library-trigger"))
-        .child(Toggle::new("board-library-trigger").icon("excalidraw/sidebar-right").pressed(open).ex_tip(tr("素材库", "Library"), None)
+        .child(Toggle::tool("board-library-trigger").icon("excalidraw/sidebar-right").pressed(open).ex_tip(tr("素材库", "Library"), None)
             .on_click(cx.listener(|me, _, _, cx| toggle(me, cx))));
     Some(div().absolute().top(px(super::chrome::style::TOP_PADDING)).right(px(super::chrome::style::PADDING)).child(b).into_any_element())
 }
 
-/// The confirmation before/(`ConfirmDialog`; the chrome puts it over the board).
+/// The confirmation before 移除 / 重置库 (`ConfirmDialog`; the chrome puts it over the board).
 pub(crate) fn confirm_remove(me: &BoardView, focus: &design::DialogFocus, cx: &mut Context<BoardView>) -> design::Dialog {
     use super::chrome::{close_pop, set_pop};
     let n = me.library.as_ref().map_or(0, |p| p.selected.len());

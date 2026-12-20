@@ -1,6 +1,6 @@
-//!, after Excalidraw's `LayerUI.tsx` @ 3a317b5: the main menu
+//! 画板的界面外壳, after Excalidraw's `LayerUI.tsx` @ 3a317b5: the main menu
 //! (top left, `MainMenu`), the tool bar (top center, `Toolbar.tsx`; its
-//! `HintViewer` line, off unless, is drawn by the board view:
+//! `HintViewer` line, off unless 显示提示, is drawn by the board view:
 //! `hints`), the styles panel (left,
 //! `SelectedShapeActions`), the footer (zoom, undo / redo, help), the stats
 //! panel (top right, `Stats`), the context menu and the help dialog; zen mode
@@ -14,7 +14,7 @@
 //! (fill, stroke, sloppiness, arrowheads …), which stay upstream's
 //! (`assets/icons/excalidraw/`). The canvas itself keeps upstream's look
 //! (`style.rs`). Differs: no collaboration, AI, socials,
-//! minimap, compact or mobile layouts (the library's sidebar is `board::library`, beside find on canvas); the main menu adds,
+//! minimap, compact or mobile layouts (the library's sidebar is `board::library`, beside find on canvas); the main menu adds 退出,
 //! and the top left keeps room for the window's traffic lights. Everything here
 //! only reads `BoardView` and dispatches `BoardAction`s / `set_tool`.
 //!
@@ -30,6 +30,7 @@ pub(crate) mod color_picker;
 pub mod colors;
 mod context_menu;
 mod controls;
+pub(crate) use controls::ask_items;
 pub(crate) mod convert;
 pub(crate) mod export;
 mod help;
@@ -57,7 +58,7 @@ use std::collections::HashMap;
 /// at a time).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Pop { Stroke, Background, StartArrowhead, EndArrowhead, Font, ExtraTools, MainMenu, CanvasBackground, ClearCanvas, Preferences,
-    /// The library's … menu and its/confirmation (`board::library`).
+    /// The library's … menu and its 移除 / 重置库 confirmation (`board::library`).
     LibraryMenu, LibraryRemove }
 
 thread_local! {
@@ -203,7 +204,7 @@ pub(crate) fn legend(t: &'static str) -> Div {
 
 /// The key names upstream's `getShortcutKey` writes ("Cmd+Shift+Z").
 pub(crate) fn shortcut(s: &str) -> String {
-    use crate::settings::tr;
+    use crate::l10n::tr;
     let mac = cfg!(target_os = "macos");
     s.split('+').map(|k| match k {
         "CtrlOrCmd" => if mac { "Cmd" } else { "Ctrl" },

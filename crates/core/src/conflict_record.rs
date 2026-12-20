@@ -33,7 +33,7 @@ pub struct Conflict {
     /// while it was edited here, and the editor's save merged the two (`Store::save_editor_since`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub outside: bool,
-    /// Made because the side that lost couldn't go to this folder's(none here:
+    /// Made because the side that lost couldn't go to this folder's 版本历史 (none here: 本机版本历史
     /// off, the CLI): kept even against another app on this computer, which otherwise goes to the
     /// later write with no record (`moot`). Without it that version would be gone (12-17).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -133,7 +133,7 @@ pub fn apply(current: &[u8], c: &Conflict, pick: Pick) -> Option<Vec<u8>> {
 }
 
 /// Whether a reversed record has nothing left to tell: the blocks of ours it says lost are in
-/// `current` again, every one (the device that kept its own over them then picked, or
+/// `current` again, every one (the device that kept its own over them then picked 都保留, or
 /// took them). A whole-file one when the file is ours again. Other records are the person's to pick.
 pub fn settled(c: &Conflict, current: &[u8]) -> bool {
     if !c.reverse { return false }
@@ -162,7 +162,7 @@ pub fn save(app_data: &Path, root_key: &str, c: &Conflict) -> Result<PathBuf, St
     crate::vfs::create_dir_all(&d).map_err(|e| format!("{}: {e}", d.display()))?;
     let p = d.join(format!("{}.json", c.time));
     let bytes = serde_json::to_vec_pretty(c).map_err(|e| e.to_string())?;
-    crate::store::write_atomic(&p, &bytes).map_err(|e| format!("{}: {e}", p.display()))?;
+    crate::disk::write_atomic(&p, &bytes).map_err(|e| format!("{}: {e}", p.display()))?;
     Ok(p)
 }
 

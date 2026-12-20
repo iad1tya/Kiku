@@ -1,7 +1,7 @@
-//!›: emoji drawn as Fluent Emoji (Microsoft, MIT; 3D, built by
+//! 表情样式 (设置 › 外观): emoji drawn as Fluent Emoji (Microsoft, MIT; 3D, built by
 //! tools/fluent-emoji) on macOS, Windows and Linux alike, or as the system draws them.
 //!
-//! GPUI's `BitmapEmoji` sends every emoji the pictures cover to "Quiet Fluent Emoji", a font
+//! GPUI's `BitmapEmoji` sends every emoji the pictures cover to "Kiku Fluent Emoji", a font
 //! that only shapes them (one glyph a picture, sequences by ligature, Apple Color Emoji's 1em),
 //! and draws its glyphs from `fluent-3d.pack` here. What the pictures lack (flags, the newest
 //! emoji, ZWJ sequences Fluent has no picture of) stays with the system's font, as the text is
@@ -14,7 +14,7 @@ use std::sync::{Arc, OnceLock};
 
 const FONT: &str = "fonts/emoji/fluent/QuietFluentEmoji.ttf";
 const PACK: &str = "fonts/emoji/fluent/fluent-3d.pack";
-const FAMILY: &str = "Quiet Fluent Emoji";
+const FAMILY: &str = "Kiku Fluent Emoji";
 
 /// 0: not loaded (no pictures in this build), 1: the system's, 2: Fluent.
 static STATE: AtomicU8 = AtomicU8::new(0);
@@ -58,7 +58,7 @@ fn parse(b: &'static [u8]) -> Option<Pack> {
     Some(Pack { data, images, sequences, starts, longest })
 }
 
-/// At start, with the preferences read: the font in, then.
+/// At start, with the preferences read: the font in, then 表情样式.
 pub fn init(cx: &App) {
     let Some(font) = crate::assets::get(FONT) else { return };
     if pack().is_none() || cx.text_system().add_fonts(vec![std::borrow::Cow::Borrowed(font)]).is_err() { return }
@@ -66,14 +66,14 @@ pub fn init(cx: &App) {
     apply(cx);
 }
 
-/// This build has the pictures (the desktop ones):offers the choice.
+/// This build has the pictures (the desktop ones): 设置 offers the choice.
 pub fn available() -> bool { STATE.load(Ordering::Acquire) != 0 }
 
-///as the preferences say it now; lines are laid out again when it changes.
+/// 表情样式 as the preferences say it now; lines are laid out again when it changes.
 pub fn apply(cx: &App) {
     let state = STATE.load(Ordering::Acquire);
     if state == 0 { return }
-    let fluent = crate::settings::prefs().emoji_style != "system";
+    let fluent = crate::prefs::prefs().emoji_style != "system";
     if (state == 2) == fluent { return }
     let emoji = fluent.then(|| BitmapEmoji { family: FAMILY.into(), clusters: Arc::new(clusters), image: Arc::new(image), pictured: Arc::new(pictured) });
     match cx.text_system().set_bitmap_emoji(emoji) {
@@ -159,11 +159,11 @@ mod tests {
     fn the_platform_shapes_the_pictures() {
         if pack().is_none() { return }
         #[cfg(target_os = "macos")]
-        let (platform, family): (Arc<dyn gpui::PlatformTextSystem>, &str) = (Arc::new(gpui_apple::AppleTextSystem::new()), "Helvetica");
+        let (platform, family): (Arc<dyn gpui::PlatformTextSystem>, &str) = (Arc::new(gpui_platform_apple::AppleTextSystem::new()), "Helvetica");
         #[cfg(target_os = "windows")]
-        let (platform, family): (Arc<dyn gpui::PlatformTextSystem>, &str) = (Arc::new(gpui_windows::DirectWriteTextSystem::new().unwrap()), "Segoe UI");
+        let (platform, family): (Arc<dyn gpui::PlatformTextSystem>, &str) = (Arc::new(gpui_platform_windows::DirectWriteTextSystem::new().unwrap()), "Segoe UI");
         #[cfg(target_os = "linux")]
-        let (platform, family): (Arc<dyn gpui::PlatformTextSystem>, &str) = (Arc::new(gpui_wgpu::CosmicTextSystem::new_without_system_fonts("Inter")), "Inter");
+        let (platform, family): (Arc<dyn gpui::PlatformTextSystem>, &str) = (Arc::new(gpui_renderer_wgpu::CosmicTextSystem::new_without_system_fonts("Inter")), "Inter");
         let ts = Arc::new(gpui::TextSystem::new(platform));
         ts.add_fonts(vec![std::borrow::Cow::Borrowed(crate::assets::get(FONT).unwrap())]).unwrap();
         #[cfg(target_os = "linux")]

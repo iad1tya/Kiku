@@ -1,12 +1,11 @@
-//!(#127): the "…" menu floats this window above other apps'
+//! 窗口保持在最前 (#127): the "…" menu floats this window above other apps'
 //! windows, like a sticky note, until it is turned off or the window closes;
 //! on macOS and Windows alike, the menu only. Not remembered: a window left above
 //! everything is easy to forget, so it is turned on each time.
-use crate::app::Workspace;
 use gpui::*;
 
 /// The menu row's glyph, a layer in front of others (Nucleo LayerFront): the
-/// pin is's, which pins a document, not the window.
+/// pin is 置顶's, which pins a document, not the window.
 pub const ICON: &str = "layer-front";
 
 /// Whether this platform keeps a window on top: macOS and Windows. Linux hides
@@ -16,7 +15,7 @@ pub const SUPPORTED: bool = cfg!(any(target_os = "macos", target_os = "windows")
 
 /// Float `window` above other apps' windows, or put it back among them.
 pub fn set(window: &Window, on: bool) {
-    let handle = crate::printing::parent_of(window);
+    let handle = crate::platform::handle_of(window);
     if handle == 0 { return }
     #[cfg(target_os = "macos")]
     unsafe {
@@ -37,13 +36,4 @@ pub fn set(window: &Window, on: bool) {
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     let _ = on;
-}
-
-impl Workspace {
-    /// The "…" menu's switch.
-    pub fn set_on_top(&mut self, on: bool, window: &Window, cx: &mut Context<Self>) {
-        self.on_top = on;
-        set(window, on);
-        cx.notify();
-    }
 }

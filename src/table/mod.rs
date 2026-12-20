@@ -1,6 +1,6 @@
-//! view, after's: tabs for the file's tables and the
-//! table's views, a toolbar/////, and
-//! the view itself (`grid`, oneper file), withbeside it.
+//! 数据库 (多维表格) view, after 飞书's: tabs for the file's tables and the
+//! table's views, a toolbar (字段配置 / 筛选 / 分组 / 排序 / 行高 / 填色), and
+//! the view itself (`grid`, one 表格 per file), with 记录详情 beside it.
 //! The engine is `fdl_core::table` (re-exported here); this module is the
 //! GPUI side.
 //!
@@ -20,7 +20,7 @@ mod fields;
 mod grid;
 mod keys;
 mod menus;
-mod notes;
+pub(crate) mod notes;
 mod pages_ask;
 mod panels;
 mod record;
@@ -29,10 +29,11 @@ pub mod still;
 pub use fdl_core::table::*;
 
 /// A new file's one blank table, it and its columns named in the interface language.
-pub fn blank_base() -> Base { Base::blank_named(field::now(), crate::settings::text("未命名数据库"), crate::settings::text("文本")) }
+pub fn blank_base() -> Base { Base::blank_named(field::now(), crate::l10n::text("未命名数据库"), crate::l10n::text("文本")) }
 pub use fdl_core::table::View;
-///'s open notes, one document with the windows showing them as pages (#488).
-pub(crate) use notes::{editors as note_editors, save as save_notes};
+/// 记录详情's open notes, one document with the windows showing them as pages (#488).
+pub(crate) use notes::save as save_notes;
+pub(crate) use menus::ask_pick;
 
 use crate::input::{TextField, TextFieldEvent};
 use gpui::prelude::FluentBuilder;
@@ -57,9 +58,9 @@ pub struct BaseState {
     /// The file as we last read or wrote it (`sqlite::stamp`).
     stamp: Option<u64>,
     save: Option<Task<()>>,
-    /// Asnapshot: shown, never written (an edit changes a copy and is gone).
+    /// A 版本历史 snapshot: shown, never written (an edit changes a copy and is gone).
     pub read_only: bool,
-    ///: the rows are the pages of a folder (`path`), not a file's (`folder.rs`).
+    /// 文件夹表: the rows are the pages of a folder (`path`), not a file's (`folder.rs`).
     pub folder: Option<FolderSource>,
 }
 
@@ -77,7 +78,7 @@ pub struct FolderSource {
     cache: folder::Cache,
     /// Being read (in the background): pages read so far, of how many.
     loading: Option<(std::sync::Arc<std::sync::atomic::AtomicUsize>, usize)>,
-    /// The library the pages are in: their properties are written through it, an open editor).
+    /// The library the pages are in: their properties are written through it (版本历史, an open editor).
     store: Option<crate::shared_store::SharedStore>,
 }
 
@@ -109,7 +110,7 @@ impl BaseState {
         s
     }
 
-    /// Theof folder `dir` (named `name`, its views as `views` kept them), read now if no view has it open.
+    /// The 文件夹表 of folder `dir` (named `name`, its views as `views` kept them), read now if no view has it open.
     /// `key`: what views share it by, the folder unless said (an Obsidian `.base` on the folder is a
     /// table of its own, its views not the folder table's).
     pub fn open_folder(dir: &Path, name: &str, views: Option<String>, key: Option<&Path>, cx: &mut App) -> Entity<BaseState> {
@@ -130,7 +131,7 @@ impl BaseState {
         s
     }
 
-    /// The folder's pages as they are on disk: their names, sizes and times (a's `stamp`).
+    /// The folder's pages as they are on disk: their names, sizes and times (a 文件夹表's `stamp`).
     fn folder_stamp(dir: &Path) -> Option<u64> {
         use std::hash::{Hash, Hasher};
         let mut h = rustc_hash::FxHasher::default();
@@ -169,9 +170,9 @@ impl BaseState {
         match r {
             Ok((mut base, map)) => {
                 // the pages' titles: a column of no page's properties, named in the interface's language
-                if let Some(f) = base.table_mut(map.table).and_then(|t| t.fields.iter_mut().find(|f| f.id == map.title)) { f.name = crate::settings::label("标题"); }
+                if let Some(f) = base.table_mut(map.table).and_then(|t| t.fields.iter_mut().find(|f| f.id == map.title)) { f.name = crate::l10n::label("标题"); }
                 self.doc.replace(base); self.doc.dirty = Dirty::default(); src.map = map; src.asked.clear(); self.error = None; self.stamp = Self::folder_stamp(&self.path); }
-            Err(e) => self.error = Some(format!("{}：{e}", crate::settings::label("无法读取文件夹")).into()),
+            Err(e) => self.error = Some(format!("{}：{e}", crate::l10n::label("无法读取文件夹")).into()),
         }
     }
 
@@ -210,11 +211,11 @@ impl BaseState {
         self.edit(cx, |_| {});
     }
 
-    /// A deleted row put back by undo, its page back from theas file `file`.
+    /// A deleted row put back by undo, its page back from the 回收站 as file `file`.
     pub fn folder_restored(&mut self, rec: RecId, file: &str, title: &str) {
         let Some(src) = self.folder.as_mut() else { return };
         src.map.adopt(&self.doc.base, rec, file, title);
-        // asked about it before (made, put in the: it may be asked again
+        // asked about it before (made, put in the 回收站): it may be asked again
         let tag = format!("rec: {rec},");
         src.asked.retain(|k| *k != format!("+{rec}") && !k.contains(&tag));
         self.stamp = Self::folder_stamp(&self.path);
@@ -230,7 +231,7 @@ impl BaseState {
     /// The library is done with what it was asked (or the folder moved on): look at the folder's files as they are now.
     pub fn folder_settled(&mut self) { self.stamp = Self::folder_stamp(&self.path); }
 
-    /// The page a row is (a's), to open.
+    /// The page a row is (a 文件夹表's), to open.
     pub fn folder_page(&self, rec: RecId) -> Option<PathBuf> {
         let src = self.folder.as_ref()?;
         src.map.rows.get(&rec).map(|r| self.path.join(&r.file))
@@ -242,7 +243,7 @@ impl BaseState {
         match sqlite::load_marked(&self.path) {
             // what the file lacks (sort keys of a format 1 file, rows added elsewhere) is written now
             Ok((base, dirty)) => { self.doc.replace(base); self.doc.dirty = dirty; self.error = None; self.stamp = sqlite::stamp(&self.path); self.write(); }
-            Err(e) => self.error = Some(format!("{}：{e}", crate::settings::label("无法读取数据库")).into()),
+            Err(e) => self.error = Some(format!("{}：{e}", crate::l10n::label("无法读取数据库")).into()),
         }
     }
 
@@ -329,7 +330,7 @@ impl BaseState {
 }
 
 /// A page's properties changed as `folder::Change::Props` says: through the library when the page
-/// is one of its documents (the text before stays in, an open editor takes the change in),
+/// is one of its documents (the text before stays in 版本历史, an open editor takes the change in),
 /// else in the file itself.
 fn write_props(store: Option<&crate::shared_store::SharedStore>, file: &Path, renames: &[(String, String)], sets: &[(String, Option<fdl_core::props::Value>)]) -> anyhow::Result<()> {
     let name = file.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_string();
@@ -345,7 +346,7 @@ fn write_props(store: Option<&crate::shared_store::SharedStore>, file: &Path, re
     Ok(())
 }
 
-/// The library's watch saw files change (`paths`; None: it can't say which): theopen on a
+/// The library's watch saw files change (`paths`; None: it can't say which): the 文件夹表 open on a
 /// folder they are in read their pages again. The paths they took are taken out of `paths`.
 pub fn follow_folders(cx: &mut App, paths: &mut Option<Vec<PathBuf>>) {
     let open: Vec<Entity<BaseState>> = cx.default_global::<Hub>().0.values().filter_map(|w| w.upgrade()).collect();
@@ -387,18 +388,16 @@ pub enum TableEvent {
     Expand,
     /// The table or view shown changed: the block remembers which.
     Shown,
-    ///: open this note over the whole pane.
+    /// 笔记: open this note over the whole pane (整页打开).
     OpenNote(String),
-    ///: open this page (a row's).
+    /// 文件夹表: open this page (a row's).
     OpenPage(PathBuf),
-    ///: a note was made, trashed or restored; the library's lists are stale.
+    /// 笔记: a note was made, trashed or restored; the library's lists are stale.
     LibraryChanged,
-    ///: the note in the record panel was saved.
+    /// 笔记: the note in the record panel was saved.
     NoteSaved(Box<NoteSaved>),
     /// A short note for the page around it to show (a link that does not open).
     Toast(&'static str),
-    ///Codex (an agent's panel): the selection, for the page to quote into the conversation with where it is.
-    Ask(crate::agent_panel::TablePick),
 }
 
 /// A note as its save left it, for the rows that list it.
@@ -438,12 +437,12 @@ pub(crate) enum Drag {
     RowMove { ids: Vec<RecId>, to: usize, y0: f32, y: f32, off: f32, moved: bool },
     /// A scroll thumb dragged: `across` the bottom one; the pointer and the scroll where it was pressed, scroll per point.
     Thumb { across: bool, p0: f32, s0: f32, per: f32 },
-    ///(#599): the selection's corner dragged; `rect` the selection as `sel_rect` gave it, `to` the row
+    /// 填充柄 (#599): the selection's corner dragged; `rect` the selection as `sel_rect` gave it, `to` the row
     /// place (in `result.records`) the pointer is over: past the rect's bottom or above its top, those rows fill.
     Fill { rect: (usize, usize, usize, usize), to: usize },
 }
 
-/// The lastdrop, while its range is still the selection: what its options button redoes.
+/// The last 填充柄 drop, while its range is still the selection: what its options button redoes.
 pub(crate) struct Filled {
     pub src: Vec<RecId>,
     pub dst: Vec<RecId>,
@@ -466,12 +465,12 @@ pub(crate) enum Popup {
     Date { rec: RecId, field: FieldId, year: i64, month: u32 },
     Links { rec: RecId, field: FieldId },
     Files { rec: RecId, field: FieldId },
-    ///: the library's documents, searched; `new`: an empty cell opened,first.
+    /// 指向已有笔记: the library's documents, searched; `new`: an empty cell opened, 新建笔记 first.
     NotePick { rec: RecId, field: FieldId, new: bool },
     Panel(panels::Panel),
     /// The 「…」 menu: export, copy as Markdown.
     More,
-    /// After adrop:or.
+    /// After a 填充柄 drop: 复制单元格 or 填充序列.
     Fill,
 }
 
@@ -504,7 +503,7 @@ pub(crate) enum Rename { Table(TableId), Field(FieldId) }
 
 /// `TableView::slide`: the springs, and the last frame's time for their step.
 #[derive(Default)]
-pub(crate) struct SlideFx { pub rows: HashMap<RecId, crate::sidebar_drag::Spring<1>>, pub cols: HashMap<FieldId, crate::sidebar_drag::Spring<1>>, pub gap: Option<crate::sidebar_drag::Spring<1>>, pub last: Option<web_time::Instant> }
+pub(crate) struct SlideFx { pub rows: HashMap<RecId, crate::design::motion::Spring<1>>, pub cols: HashMap<FieldId, crate::design::motion::Spring<1>>, pub gap: Option<crate::design::motion::Spring<1>>, pub last: Option<web_time::Instant> }
 
 pub struct TableView {
     pub state: Entity<BaseState>,
@@ -544,12 +543,12 @@ pub struct TableView {
     pub(crate) popup: Option<(Point<Pixels>, Popup)>,
     pub(crate) dropdown: Option<Dropdown>,
     pub(crate) rename: Option<Rename>,
-    ///.
+    /// 记录详情.
     pub(crate) expanded: Option<RecId>,
     pub(crate) record: record::RecordUi,
-    ///cells: the library's documents they point at, the note open in the record panel.
+    /// 笔记 cells: the library's documents they point at, the note open in the record panel.
     pub(crate) notes: notes::NotesUi,
-    ///: the text, its matches, the current one.
+    /// 表内搜索: the text, its matches, the current one.
     pub(crate) find: Option<Find>,
     pub(crate) find_input: Entity<TextField>,
     /// The column whose right edge is under the pointer (its width can be dragged there).
@@ -557,7 +556,7 @@ pub struct TableView {
     /// Rows on their way to their places (dragged rows' neighbours making room, the dropped ones going
     /// in), each a spring on its top in the list's coordinates, as the sidebar's rows; and the gap's.
     pub(crate) slide: std::cell::RefCell<SlideFx>,
-    ///: each cell's lines as last measured, by its text and its column's width (`grid::fit_heights`).
+    /// 适应内容: each cell's lines as last measured, by its text and its column's width (`grid::fit_heights`).
     pub(crate) fit_lines: HashMap<CellId, (u64, u32, u8)>,
     /// The buttons a menu hangs from, as last laid out (`anchor`), and the open popup's corner at its
     /// point when it hangs from one (`hang_popup`); a popup opened at the pointer has none.
@@ -567,7 +566,7 @@ pub struct TableView {
     pub(crate) popup_from: Option<String>,
     /// The grid's scroll thumbs, down and across (`design::scroll::Thumb`).
     pub(crate) bar_thumbs: [Rc<crate::design::scroll::Thumb>; 2],
-    ///: a change to a column that rewrites pages, asked about (`pages_ask`).
+    /// 文件夹表: a change to a column that rewrites pages, asked about (`pages_ask`).
     pub(crate) pages_ask: Option<pages_ask::PagesAsk>,
     _refresh: Task<()>,
     _subs: Vec<Subscription>,
@@ -586,14 +585,14 @@ impl Focusable for TableView {
 
 impl TableView {
     pub fn new(state: Entity<BaseState>, shown: &TableRef, full: bool, standalone: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let field = |hint: &str, cx: &mut Context<Self>| cx.new(|cx| { let mut t = TextField::new(crate::settings::label(hint), cx); t.size = text_sm(); t });
+        let field = |hint: &str, cx: &mut Context<Self>| cx.new(|cx| { let mut t = TextField::new(crate::l10n::label(hint), cx); t.size = text_sm(); t });
         let input = field("", cx);
         input.update(cx, |t, _| t.tab_events = true);
         let aux = field("", cx);
         let find_input = field("查找", cx);
         let mut subs = vec![
             cx.observe(&state, |v, s, cx| {
-                // aread in the background: its table and view once they are in
+                // a 文件夹表 read in the background: its table and view once they are in
                 let base = &s.read(cx).doc.base;
                 if base.table(v.table).is_none() && let Some(t) = base.tables.first() { v.table = t.id; v.view = t.views.first().map_or(0, |x| x.id); }
                 cx.notify()
@@ -619,7 +618,7 @@ impl TableView {
         subs.push(cx.on_focus_out(&aux.focus_handle(cx), window, |v, _, _, cx| v.finish_rename(true, cx)));
         // another program may write the file: look again every couple of seconds while shown
         let refresh = cx.spawn(async move |this, cx| loop {
-            //cells know their notes from the first frame on)
+            // (笔记 cells know their notes from the first frame on)
             if this.update(cx, |v, cx| if v.notes.unseen() { notes::refresh(v, cx) }).is_err() { break; }
             cx.background_executor().timer(Duration::from_secs(2)).await;
             if this.update(cx, |v, cx| { v.state.update(cx, |s, cx| s.refresh(cx)); notes::refresh(v, cx); }).is_err() { break; }
@@ -672,7 +671,7 @@ impl TableView {
         if t.view(self.view).is_none() { self.view = t.views.first().map_or(0, |v| v.id); }
         let Some(v) = t.view(self.view) else { return };
         let today = field::today();
-        //: the rows are laid out again when a column's width changes too (as saved: not while dragged)
+        // 适应内容: the rows are laid out again when a column's width changes too (as saved: not while dragged)
         let fit = v.opts.row_height == RowHeight::Fit;
         let widths = if fit { use std::hash::{Hash, Hasher}; let mut h = std::collections::hash_map::DefaultHasher::new(); for f in t.visible_fields(v) { f.id.hash(&mut h); t.width(v, f.id).to_bits().hash(&mut h); } h.finish() | 1 } else { 0 };
         let key = (st.doc.rev, self.table, self.view, today, widths);
@@ -802,7 +801,7 @@ impl TableView {
         self.state.update(cx, |s, _| s.write());
     }
 
-    // --------
+    // ---- 表内搜索 ----
 
     pub(crate) fn open_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.find.is_none() { self.find = Some(Find { hits: vec![], at: 0 }); }
@@ -866,7 +865,7 @@ impl TableView {
                 Rename::Field(f) => {
                     let tid = self.table;
                     let field = self.state.read(cx).doc.base.table(tid).and_then(|t| t.field(f)).cloned();
-                    if let Some(mut field) = field.filter(|x| x.name != name) { field.name = name; self.edit_pages(crate::settings::tr("修改列名", "Rename column"), false, cx, move |d| { d.change_field(tid, field.clone()); }); }
+                    if let Some(mut field) = field.filter(|x| x.name != name) { field.name = name; self.edit_pages(crate::l10n::tr("修改列名", "Rename column"), false, cx, move |d| { d.change_field(tid, field.clone()); }); }
                 }
             }
             cx.emit(TableEvent::Shown);
@@ -874,7 +873,7 @@ impl TableView {
         cx.notify();
     }
 
-    /// 「+」 in the header: acolumn at the end, picked, its name in its box to type over;
+    /// 「+」 in the header: a 文本 column at the end, picked, its name in its box to type over;
     /// scrolled into sight.
     pub(crate) fn add_text_field(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.commit_edit(true, window, cx);
@@ -949,15 +948,15 @@ impl Render for TableView {
             let rows = self.tops.last().copied().unwrap_or(0.) + add_row_h();
             self.scroll.y = self.scroll.y.min((rows - rows.min(INLINE_MAX_ROWS_H)).max(0.));
         }
-        // one view, a(a file's oldor other kinds show as one too)
+        // one view, a 表格 (a file's old 看板 or other kinds show as one too)
         let main = grid::render(self, base, t, v, window, cx);
         let side = self.expanded.and_then(|r| t.record(r)).map(|r| record::render(self, base, t, v, r, window, cx));
         let body = div().flex_1().min_h_0().flex()
-            .child(div().relative().flex_1().min_w_0().h_full().flex().flex_col().child(main).children(menus::find_bar(self, cx)).children(menus::selection_bar(self, t, cx)))
+            .child(div().relative().flex_1().min_w_0().h_full().flex().flex_col().child(main).children(menus::find_bar(self, cx)).children(menus::selection_bar(self, cx)))
             .children(side)
             .children(notes::ask(self, window, cx))
             .children(pages_ask::render(self, window, cx));
-        // In a page, asdocx embeds a base: one quiet header line (the table's
+        // In a page, as 飞书 docx embeds a base: one quiet header line (the table's
         // name; its tools only while the pointer is over the table), no frame
         // around the block, and as tall as its rows. Full pane: the whole chrome.
         let root = if self.full {

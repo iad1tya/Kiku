@@ -1,4 +1,4 @@
-//!'s half that needs no system service: what of a paragraph is
+//! 拼写和语法检查's half that needs no system service: what of a paragraph is
 //! prose to check, which language it is in, which flagged words to leave
 //! alone (the user's dictionary, acronyms, identifiers) and how the issues
 //! found for a paragraph follow it while it is typed in.
@@ -123,7 +123,7 @@ pub fn worth_flagging(word: &str) -> bool {
     !cs.windows(2).any(|p| p[0].is_lowercase() && p[1].is_uppercase())
 }
 
-/// The words the user taught:and Settings ›. One word a
+/// The words the user taught: 学习拼写 and Settings › 自定义词典. One word a
 /// line in `spelling-words.txt` (the settings folder), sorted.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Words(HashSet<String>);

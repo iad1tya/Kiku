@@ -1,5 +1,5 @@
 //! The emoji picker: search
-//! withbeside it,plus seven categories under sticky titles, and
+//! with 随机 beside it, 最近 plus seven categories under sticky titles, and
 //! the category bar at the bottom. Rows are laid out by hand (every size is
 //! fixed) so only the visible ones are built.
 
@@ -17,7 +17,7 @@ use crate::design::Pointer;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum EmojiTarget {
     Callout(BlockId),
-    ///: a tab baronly — notab) and.
+    /// 文档图标: a tab bar (表情符号 only — no 图标 tab) and 移除.
     DocIcon,
 }
 
@@ -74,10 +74,10 @@ fn layout(groups: Vec<(&'static str, Vec<&'static Emoji>, f32)>) -> Vec<Section>
         .collect()
 }
 
-///and the categories; one untitled section of results while searching.
+/// 最近 and the categories; one untitled section of results while searching.
 fn sections(query: &str) -> Vec<Section> {
     if query.is_empty() {
-        let mut g = vec![(crate::settings::text("最近"), emoji::frequent(), TITLE_H)];
+        let mut g = vec![(crate::l10n::text("最近"), emoji::frequent(), TITLE_H)];
         for (i, t) in emoji::CATEGORIES.iter().enumerate() {
             g.push((*t, emoji::category(i).collect(), TITLE_H));
         }
@@ -171,7 +171,7 @@ impl Editor {
         self.emoji_field.update(cx, |f, _| f.hide_caret = !on);
     }
 
-    /// `record`: picked from the grid (counts for;doesn't.
+    /// `record`: picked from the grid (counts for 最近); 随机 doesn't.
     fn pick_emoji(&mut self, target: EmojiTarget, e: &'static Emoji, record: bool, window: &mut Window, cx: &mut Context<Self>) {
         if record {
             emoji::add_frequent(e.id);
@@ -332,9 +332,9 @@ impl Editor {
                     cx.notify();
                 }),
             );
-        //: an outline icon button.
+        // 随机: an outline icon button.
         let random = Button::outline("emoji-random")
-            .tip_above(crate::settings::text("随机"), None)
+            .tip_above(crate::l10n::text("随机"), None)
             .child(icon("shuffle", 16., color::muted_foreground()))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(move |ed, _, window, cx| ed.pick_emoji(target, emoji::random_pick(), false, window, cx)));
@@ -378,7 +378,7 @@ impl Editor {
             .when(tabs, |d| {
                 d.child(
                     div().flex_none().h(px(TABS_H)).pl(px(24.)).flex().child(
-                        div().pt(px(20.)).pb(px(12.)).text_size(px(13.)).line_height(px(22.)).font_weight(FontWeight::SEMIBOLD).text_color(crate::design::color::foreground()).child(crate::settings::text("表情符号")),
+                        div().pt(px(20.)).pb(px(12.)).text_size(px(13.)).line_height(px(22.)).font_weight(FontWeight::SEMIBOLD).text_color(crate::design::color::foreground()).child(crate::l10n::text("表情符号")),
                     ),
                 )
                 .child(
@@ -387,7 +387,7 @@ impl Editor {
                         .top(px(15.))
                         .right(px(21.))
                         .text_color(color::muted_foreground())
-                        .label(crate::settings::text("移除"))
+                        .label(crate::l10n::text("移除"))
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                         .on_click(cx.listener(|ed, _, window, cx| {
                             ed.close_menu_focus(window, cx);
@@ -431,7 +431,7 @@ impl Editor {
                 .child(div().absolute().left_0().right_0().bottom_0().pb(px(if ime > 0. { ime } else { bottom })).bg(color::popover())
                     .rounded_t(px(crate::design::R + 6.)).shadow(crate::design::shadow::dialog()).occlude()
                     .child(picker.w_full().rounded_none().rounded_t(px(crate::design::R + 6.)).shadow_none())),
-        )).with_priority(3).into_any_element()
+        )).with_priority(crate::design::layer::DIALOG).into_any_element()
     }
 }
 
@@ -446,7 +446,7 @@ fn title_el(t: &'static str, h: f32) -> Div {
         .line_height(px(20.))
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(Theme::text_caption())
-        .child(crate::settings::text(t))
+        .child(crate::l10n::text(t))
 }
 
 #[cfg(test)]
@@ -457,7 +457,7 @@ mod tests {
     fn section_geometry() {
         let s = sections("");
         assert_eq!(s.len(), 8);
-        //69 tall (one row),1761 (48 rows).
+        // 最近 69 tall (one row), 表情符号 1761 (48 rows).
         assert_eq!(s[0].height(), 68.5);
         assert_eq!(s[1].top, 68.5);
         assert_eq!(s[1].height(), 1760.5);

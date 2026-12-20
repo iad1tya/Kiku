@@ -1,12 +1,12 @@
-//! The channel `kiku-cli window` drives the running app through. Each running app listens on a
+//! The channel `quiet window` drives the running app through. Each running app listens on a
 //! socket (a named pipe on Windows) only its user can open, one per process, and leaves a note
 //! of itself beside it (`<pid>.json`); the CLI reads the notes, picks an app and sends it one
 //! request. A request and its answer are one line of JSON each. Not a `quietmd://` link: a
 //! web page can open those, and it must not move or resize anyone's windows.
 //!
 //! Where: a folder of this user's (macOS: the per-user temporary folder; Linux:
-//! `$XDG_RUNTIME_DIR`, else a 0700 folder of its own in the temporary one; Windows: Kiku's
-//! local data), named after Kiku's local data (`app_dirs::local_data_dir`), so a run with
+//! `$XDG_RUNTIME_DIR`, else a 0700 folder of its own in the temporary one; Windows: Quiet's
+//! local data), named after Quiet's local data (`app_dirs::local_data_dir`), so a run with
 //! `QUIET_MD_HOME` (tests, previews on a library of their own) finds only apps on that library.
 
 use std::io::{BufRead, BufReader, Write};
@@ -22,7 +22,7 @@ const MAX: u64 = 1 << 20;
 #[derive(Clone, Debug)]
 pub struct Instance {
     pub pid: u32,
-    /// The program it runs (`kiku`).
+    /// The program it runs (`quiet_md`).
     pub exe: PathBuf,
     /// When it started, seconds since 1970: the newest is asked first.
     pub started: u64,
@@ -30,24 +30,24 @@ pub struct Instance {
 
 fn scope() -> String {
     use sha2::{Digest, Sha256};
-    // Kiku's local data is the user's own (their home's, or the run's QUIET_MD_HOME's)
-    let d = Sha256::digest(crate::store::local_data_dir().display().to_string());
+    // Quiet's local data is the user's own (their home's, or the run's QUIET_MD_HOME's)
+    let d = Sha256::digest(crate::app_dirs::local_data_dir().display().to_string());
     d[..4].iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// The folder of notes (and, but on Windows, of sockets); made private to this user.
 pub fn dir() -> std::io::Result<PathBuf> {
     #[cfg(target_os = "macos")]
-    let d = std::env::temp_dir().join(format!("kiku-{}", scope()));
+    let d = std::env::temp_dir().join(format!("qmd-{}", scope()));
     #[cfg(target_os = "linux")]
     let d = match std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty()) {
-        Some(r) => PathBuf::from(r).join(format!("kiku-{}", scope())),
-        None => std::env::temp_dir().join(format!("kiku-{}", scope())),
+        Some(r) => PathBuf::from(r).join(format!("qmd-{}", scope())),
+        None => std::env::temp_dir().join(format!("qmd-{}", scope())),
     };
     #[cfg(windows)]
-    let d = crate::store::local_data_dir().join("control");
+    let d = crate::app_dirs::local_data_dir().join("control");
     #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
-    let d = std::env::temp_dir().join(format!("kiku-{}", scope()));
+    let d = std::env::temp_dir().join(format!("qmd-{}", scope()));
     std::fs::create_dir_all(&d)?;
     private(&d)?;
     Ok(d)

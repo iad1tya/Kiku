@@ -1,4 +1,4 @@
-//! The stats panel's numbers and edits, after Excalidraw
+//! The stats panel's numbers and edits (元素属性), after Excalidraw
 //! `components/Stats/utils.ts`, the callbacks and shown values of
 //! `Position.tsx`, `Dimension.tsx`, `Angle.tsx`, `FontSize.tsx`,
 //! `MultiPosition.tsx`, `MultiDimension.tsx`, `MultiAngle.tsx`,

@@ -1,4 +1,4 @@
-//! The functions of thelanguage: names, how many arguments each takes,
+//! The functions of the 公式 language: names, how many arguments each takes,
 //! and the lines the editor's list shows. What they compute is in `eval`.
 
 use super::FnDoc;

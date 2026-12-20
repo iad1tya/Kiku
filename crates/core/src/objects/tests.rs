@@ -23,12 +23,33 @@ impl Drop for Dir { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0
 
 const MIN: u64 = 60_000;
 
+#[cfg(unix)]
+#[test]
+fn a_save_that_changed_nothing_leaves_the_head_file_alone() {
+    use std::os::unix::fs::MetadataExt;
+    let d = Dir::new("idle");
+    let o = d.store("a");
+    d.write("a.md", "one");
+    o.baseline(&[], 0).unwrap();
+    o.note(["a.md"]).unwrap();
+    o.commit_pending(&|_| "".into(), 1000).unwrap().unwrap();
+    let head = o.head_path("a");
+    let ino = std::fs::metadata(&head).unwrap().ino();
+    // Recorded again as it was: nothing new.
+    assert_eq!(o.record(&[("a.md".into(), Some(b"one".to_vec()))], &|_| "".into(), 2000).unwrap(), None);
+    assert_eq!(std::fs::metadata(&head).unwrap().ino(), ino, "the head file was written over");
+    d.write("a.md", "two");
+    o.note(["a.md"]).unwrap();
+    assert!(o.commit_pending(&|_| "".into(), 3000).unwrap().is_some());
+    assert_ne!(std::fs::metadata(&head).unwrap().ino(), ino);
+}
+
 #[test]
 fn objects_are_the_clouds_and_checked_when_read() {
     let d = Dir::new("put");
     let o = d.store("a");
     let sha = o.put(Kind::Blob, b"hello").unwrap();
-    assert_eq!(sha, crate::sync_base::blob_sha(b"hello"));
+    assert_eq!(sha, crate::hash::blob_sha(b"hello"));
     assert_eq!(o.get(&sha), Some((Kind::Blob, b"hello".to_vec())));
     let t = encode_tree(&[Item::file("a.md", sha.clone(), 5, None)]);
     assert_eq!(o.put(Kind::Tree, &t).unwrap(), object_sha(Kind::Tree, &t));
@@ -107,7 +128,7 @@ fn the_baseline_names_files_by_id_and_keeps_contents_once_they_change() {
     let d = Dir::new("baseline");
     let o = d.store("a");
     d.write("a.md", "old");
-    let sha = crate::sync_base::blob_sha(b"old");
+    let sha = crate::hash::blob_sha(b"old");
     let base = o.baseline(&[("a.md".into(), sha.clone(), 3), (".quiet/objects/x".into(), "f".repeat(40), 1)], 0).unwrap().unwrap();
     assert_eq!(o.files_at(&base), ["a.md"]);
     assert!(!o.has(&sha));
@@ -136,7 +157,7 @@ fn removals_folders_and_big_files() {
     d.write("big.bin", &"b".repeat((BLOB_LIMIT + 1) as usize));
     o.note(["x/y/z.md", "big.bin"]).unwrap();
     let c1 = o.commit_pending(&|_| "".into(), 0).unwrap().unwrap();
-    let big = crate::sync_base::blob_sha(&std::fs::read(d.0.join("big.bin")).unwrap());
+    let big = crate::hash::blob_sha(&std::fs::read(d.0.join("big.bin")).unwrap());
     // Recorded by id only, its contents read from disk.
     assert!(!o.has(&big));
     assert!(o.blob(&big, Some("big.bin")).is_some());
@@ -248,7 +269,7 @@ fn a_sync_drives_copy_of_an_object_reads_and_is_cleared() {
     d.write("a.md", "one");
     o.note(["a.md"]).unwrap();
     let c = o.commit_pending(&|_| "".into(), MIN).unwrap().unwrap();
-    let sha = crate::sync_base::blob_sha(b"one");
+    let sha = crate::hash::blob_sha(b"one");
     let p = d.0.join(".quiet/objects").join(&sha[..2]).join(&sha[2..]);
     let copy = p.with_file_name(format!("{} 2", &sha[2..]));
     std::fs::rename(&p, &copy).unwrap();

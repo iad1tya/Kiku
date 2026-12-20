@@ -151,10 +151,10 @@
     $("msg").textContent = t;
     $("bar").hidden = s.bar == null; $("bar").firstChild.style.width = (s.bar || 0) * 100 + "%";
     $("detail").hidden = !s.detail; $("detail").textContent = s.detail || "";
-    $("retry").hidden = !s.retry; $("retry").textContent = "Try Again";
+    $("retry").hidden = !s.retry; $("retry").textContent = zh ? "重试" : "Try Again";
   };
   const mb = (n) => (n / 1e6).toFixed(1);
-  const left = (s) => s == null ? "" : s < 60 ? (` · about ${s} s left`) : (` · about ${Math.ceil(s / 60)} min left`);
+  const left = (s) => s == null ? "" : s < 60 ? (zh ? `，还要约 ${s} 秒` : ` · about ${s} s left`) : (zh ? `，还要约 ${Math.ceil(s / 60)} 分钟` : ` · about ${Math.ceil(s / 60)} min left`);
   const server = (route, opts) => fetch0(ORIGIN + route + "?t={{TOKEN}}", opts).then((r) => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)));
   const ready = async () => {
     for (;;) {
@@ -162,16 +162,16 @@
       try { s = await server("/web-status"); } catch (e) { s = { state: "failed", error: String(e && e.message || e) }; }
       if (s.state === "ready") return;
       if (s.state === "failed") {
-        status("Kiku couldn't be downloaded", { detail: s.error, retry: true });
+        status(zh ? "没能下载 Quiet" : "Quiet couldn't be downloaded", { detail: s.error, retry: true });
         await new Promise((ok) => { $("retry").onclick = ok; });
-        status("Trying again…");
+        status(zh ? "正在重试…" : "Trying again…");
         await server("/web-retry", { method: "POST" }).catch(() => {});
         continue;
       }
       if (s.state === "fetching") {
         const pct = s.total ? Math.min(1, s.got / s.total) : null;
         const detail = s.total ? `${mb(s.got)} / ${mb(s.total)} MB · ${Math.floor(pct * 100)}%${left(s.eta)}` : `${mb(s.got)} MB`;
-        status("Downloading Kiku (only the first time)", { bar: pct || 0, detail });
+        status(zh ? "正在下载 Quiet（只有第一次需要）" : "Downloading Quiet (only the first time)", { bar: pct || 0, detail });
       }
       await new Promise((ok) => setTimeout(ok, 250));
     }
@@ -183,7 +183,7 @@
     Object.assign(pre, { rel: "preload", as: "fetch", crossOrigin: "anonymous", href: WEB + "quiet_md_bg.wasm", type: "application/wasm" });
     document.head.appendChild(pre);
     return import(WEB + "quiet_md.js").then(({ default: init }) => init({ module_or_path: WEB + "quiet_md_bg.wasm" }));
-  }).catch((e) => { console.error(e); $("status").textContent = "Kiku could not start here: " + (e && e.message || e); });
+  }).catch((e) => { console.error(e); $("status").textContent = (zh ? "Quiet 无法在这里启动：" : "Quiet could not start here: ") + (e && e.message || e); });
 })();
 </script>
 </body>

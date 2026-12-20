@@ -2,7 +2,7 @@
 //! line on stdin/stdout) for agents with no shell. Two tools only, so the
 //! schemas cost little context: `quiet` runs a command line, `quiet_run` a
 //! script. Each call opens the library afresh, as a command would. With
-//! `--app`, Quiet itself in the agent's side panel too (`panel`).
+//! `--app`, Kiku itself in the agent's side panel too (`panel`).
 
 use std::io::{BufRead, Write};
 
@@ -17,7 +17,7 @@ fn tools() -> Value {
     json!([
         {
             "name": "quiet",
-            "description": "Run one `kiku-cli` command on the Kiku library and get its output, e.g. [\"outline\", \"周报\"], [\"find\", \"budget\"], [\"insert\", \"周报\", \"--after\", \"#3~k7f2\", \"--md\", \"- [ ] item\"]. [\"help\"] lists commands; [\"skill\"] prints the full guide. An option value of \"-\" reads `stdin`.",
+            "description": "Run one `quiet` command on the Kiku library and get its output, e.g. [\"outline\", \"周报\"], [\"find\", \"budget\"], [\"insert\", \"周报\", \"--after\", \"#3~k7f2\", \"--md\", \"- [ ] item\"]. [\"help\"] lists commands; [\"skill\"] prints the full guide. An option value of \"-\" reads `stdin`.",
             "inputSchema": { "type": "object", "properties": {
                 "args": { "type": "array", "items": { "type": "string" }, "description": "The command line after `quiet`, one argument per item" },
                 "stdin": { "type": "string", "description": "Text for an option given as -, e.g. --md -" }
@@ -54,8 +54,10 @@ fn call(name: &str, args: &Value, library: &[String]) -> (String, bool) {
         }
         _ => return (format!("no tool {name:?}"), true),
     }
+    let name = crate::usage::name(&raw);
     let mut out = String::new();
     let r = execute(raw, Input(Some(input.unwrap_or_default())), &mut out);
+    crate::usage::count(&name, r.is_ok());
     match r {
         Ok(()) => (out, false),
         Err(e) => { if !out.is_empty() && !out.ends_with('\n') { out.push('\n'); } out += &e.text(); (out, true) }
@@ -73,16 +75,16 @@ fn handle(msg: &Value, library: &[String], panel: Option<&Panel>) -> Option<Valu
     let params = msg.get("params").cloned().unwrap_or(json!({}));
     Some(match method {
         "initialize" => {
-            // The client is who writes: a page open in Quiet whose save merges its change names it.
+            // The client is who writes: a page open in Kiku whose save merges its change names it.
             let client = params.pointer("/clientInfo/name").and_then(Value::as_str).unwrap_or("");
-            let mut actor = fdl_core::provenance::Actor::cli(fdl_core::provenance::ActorKind::Mcp);
+            let mut actor = fdl_core::api::util::provenance::Actor::cli(fdl_core::api::util::provenance::ActorKind::Mcp);
             if actor.name.is_empty() { actor.name = pretty_client(client); }
-            fdl_core::provenance::set_actor(actor);
+            fdl_core::api::util::provenance::set_actor(actor);
             let version = params.get("protocolVersion").and_then(Value::as_str).unwrap_or("2025-06-18");
             let mut caps = json!({ "tools": {} });
             // The composer's @-mentions search the library (openai/mcp-extensions: `extensions`, older hosts `experimental`).
             if panel.is_some() { let m = json!({ "openai/mentions": { "searchTool": "search_notes" } }); caps["resources"] = json!({}); caps["extensions"] = m.clone(); caps["experimental"] = m; }
-            answer(&id, json!({ "protocolVersion": version, "capabilities": caps, "serverInfo": { "name": "kiku", "title": "Kiku", "version": env!("CARGO_PKG_VERSION") }, "instructions": INSTRUCTIONS }))
+            answer(&id, json!({ "protocolVersion": version, "capabilities": caps, "serverInfo": { "name": "quiet", "title": "Kiku", "version": env!("CARGO_PKG_VERSION") }, "instructions": INSTRUCTIONS }))
         }
         "ping" => answer(&id, json!({})),
         "tools/list" => { let mut t = tools(); if let (Some(p), Some(a)) = (panel, t.as_array_mut()) { a.extend(p.tools()); } answer(&id, json!({ "tools": t })) }

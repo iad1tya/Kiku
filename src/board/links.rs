@@ -13,28 +13,28 @@
 //!   the scene, so they always show. Thumbnails and exports leave them out, as
 //!   upstream's exports do.
 //! - Hovering it: the pointer, and after a moment a tooltip with the link
-//!   (`` for a link to an element). Clicking it (press and release
+//!   (`前往目标元素` for a link to an element). Clicking it (press and release
 //!   on it, not dragged): the link opens. A link to an element of this board
 //!   goes there (fits it in view, no closer than 100%, and selects it); one to
 //!   another board or document, or another `quietmd://` link, goes to the
 //!   window (`BoardEvent::OpenLink`); a relative one too (the document's file
 //!   is what it is relative to); anything else opens in the browser picked in
-//!(web pages and mail only, as the editor's links).
+//!   设置 (web pages and mail only, as the editor's links).
 //! - The popup (`showHyperlinkPopup`): over a lone selected element with a
 //!   link, when it gets selected or hovered; it hides 500 ms after the pointer
 //!   leaves the element and the room up to the popup. Viewing: the link (a
-//!   link button opening it),,,; editing (⌘K,: a
+//!   link button opening it), 编辑, 链接到对象, 删除; editing (⌘K, 编辑): a
 //!   field, ↩ or Esc saves (normalized, empty removes it), as does the popup
 //!   going away. Looks: a `design::Toolbar` 380 wide, a `Field`, ghost buttons.
-//! -(`ElementLinkDialog`): a panel over the top of the canvas;
-//!   clicking an element (or a group) puts its link in the field,sets
-//!   it on the element the dialog was opened for,/ Esc leaves it.
-//! -: the selection's link (an element, or the group it
+//! - 链接到对象 (`ElementLinkDialog`): a panel over the top of the canvas;
+//!   clicking an element (or a group) puts its link in the field, 确定 sets
+//!   it on the element the dialog was opened for, 取消 / Esc leaves it.
+//! - 复制此对象的链接: the selection's link (an element, or the group it
 //!   all is in) on the clipboard.
 //!
 //! - An embed's link (`handleSubmit`'s embeddable branch, core
 //!   `embeddable::action_set_embed_link`): one that can't embed is set with a
-//!   toast, one that can sizes a video to its aspect ratio; no.
+//!   toast, one that can sizes a video to its aspect ratio; no 删除.
 //!
 //! Not here: view mode (we have none: `view_mode` is false throughout), touch.
 
@@ -48,7 +48,7 @@ use super::viewport::{Fit, FitOpts, zoom_to_fit_bounds};
 use super::{BoardEvent, BoardView};
 use crate::design::{self, Button, ButtonSize};
 use crate::input::{TextField, TextFieldEvent};
-use crate::settings::tr;
+use crate::l10n::tr;
 use gpui::*;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -258,8 +258,8 @@ pub(crate) fn open(me: &mut BoardView, raw: &str, _: &mut Window, cx: &mut Conte
     let scheme = url.split_once(':').map(|s| s.0.to_ascii_lowercase());
     if scheme.as_deref() == Some(fdl_core::app_url::SCHEME) || fdl_core::paste::relative_link(&url) && !url.starts_with("www.") {
         cx.emit(BoardEvent::OpenLink(url));
-    } else if !crate::editor::open_link(cx, &crate::editor::link_url(&url)) {
-        super::run::toast(crate::design::ToastTone::Info, crate::editor::link_not_opened(), cx);
+    } else if !crate::urls::open(cx, &crate::urls::normalize(&url)) {
+        super::run::toast(crate::design::ToastTone::Info, crate::urls::not_opened(), cx);
     }
 }
 
@@ -329,7 +329,7 @@ fn submit(me: &mut BoardView, cx: &mut Context<BoardView>) {
     me.apply(r, cx);
 }
 
-/// `actionLink` (⌘K, the panel's and the menu's, the popup's: the
+/// `actionLink` (⌘K, the panel's and the menu's 链接, the popup's 编辑): the
 /// popup's editor for the one selected element, its field focused, the link selected.
 pub(crate) fn edit(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardView>) {
     if matches!(me.links.popup, Some((_, LinkPopup::Editor))) { return; }
@@ -431,7 +431,7 @@ pub(crate) fn popup(me: &BoardView, window: &mut Window, cx: &mut Context<BoardV
 }
 
 /// The icon's tooltip: a spot over the hovered icon carrying the app's tooltip
-/// (the link, or ``); presses go through to the canvas.
+/// (the link, or `前往目标元素`); presses go through to the canvas.
 pub(crate) fn hotspot(me: &BoardView) -> Option<Div> {
     use crate::ui::{TipExt, TipSide};
     let id = me.links.hover.as_ref()?;
@@ -527,7 +527,7 @@ pub(crate) fn dialog(me: &BoardView, window: &mut Window, cx: &mut Context<Board
     let mut row = div().flex().items_center().gap(px(8.)).child(field);
     if d.original.is_some() && !next.is_empty() {
         use super::chrome::tip::ExTip;
-        // clears the field;then removes the link
+        // clears the field; 确定 then removes the link
         row = row.child(Button::ghost("board-element-link-remove").sized(ButtonSize::Sm).child(design::icon("bin", 16., design::color::foreground())).ex_tip(tr("删除", "Remove"), None)
             .on_click(cx.listener(|me, _, _, cx| if let Some(d) = &mut me.links.dialog { d.edited = true; d.field.update(cx, |f, cx| f.set_text("", cx)); cx.notify(); })));
     }

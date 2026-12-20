@@ -1,10 +1,10 @@
 use super::*;
-use crate::table::field::date_ms;
+use crate::table_model::field::date_ms;
 
 /// 2026-11-17 10:30, a Tuesday.
 const NOW: i64 = 1_794_911_400_000;
 
-/// A blank table made///'s blank table), with more columns, a filled
+/// A blank table made 文本 / 单选 / 日期 / 附件 (飞书's blank table), with more columns, a filled
 /// first record, and a second table to link to.
 fn base() -> Base {
     let mut b = Base::blank_seeded(0, 1);

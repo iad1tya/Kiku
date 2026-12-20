@@ -4,18 +4,19 @@
 //! sides can't drift.
 
 use super::super::{Error, Sha};
+use crate::object_model::FileVersion;
 use serde::{Deserialize, Serialize};
 
 /// `Quiet-Protocol` sent with every request.
-pub const PROTOCOL: u32 = 3;
-/// The folder format a commit may carry (`store::FORMAT`).
+pub const PROTOCOL: u32 = 4;
+/// The folder format a commit may carry (`library_paths::FORMAT`).
 pub const FORMAT: u32 = 6;
 /// The largest request or response body for one object.
 pub const MAX_REQUEST_BYTES: u64 = 32 * 1024 * 1024;
 /// The largest file (also bounded by the account's space).
 pub const MAX_FILE_BYTES: u64 = 1024 * 1024 * 1024;
 /// The space of a beta account, history included.
-pub const QUOTA_BYTES: u64 = 5 * 1024 * 1024 * 1024;
+pub const QUOTA_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 pub const MAX_FILES_PER_LIBRARY: u64 = 500_000;
 /// Ids in one `/objects/missing` or `/objects/batch`.
 pub const MAX_SHAS_PER_REQUEST: usize = 1000;
@@ -26,18 +27,18 @@ pub const MAX_UPLOAD_OBJECTS: usize = 40;
 /// Contents one `/changes` answer carries at most (and its default `budget`).
 pub const MAX_INLINE_BYTES: u64 = 8 * 1024 * 1024;
 pub const REQUESTS_PER_MINUTE: u32 = 600;
-pub const UPLOAD_BYTES_PER_HOUR: u64 = 5 * 1024 * 1024 * 1024;
+pub const UPLOAD_BYTES_PER_HOUR: u64 = 2 * 1024 * 1024 * 1024;
 /// Commits to one library per [`COMMIT_WINDOW_SECONDS`].
 pub const COMMITS_PER_WINDOW: u32 = 20;
 pub const COMMIT_WINDOW_SECONDS: u32 = 10;
 pub const AUTH_PER_IP_PER_MINUTE: u32 = 20;
 
 /// The headers every request carries.
-pub const H_PROTOCOL: &str = "Kiku-Protocol";
+pub const H_PROTOCOL: &str = "Quiet-Protocol";
 /// `<version>/<platform>`, e.g. `0.2.1/macos`.
-pub const H_APP: &str = "Kiku-App";
+pub const H_APP: &str = "Quiet-App";
 /// An object's kind on `PUT /objects/:sha` and in its `GET` response.
-pub const H_OBJECT: &str = "Kiku-Object";
+pub const H_OBJECT: &str = "Quiet-Object";
 
 /// Error codes in `{error: {code}}`, with the status each comes with.
 pub const ERRORS: &[(&str, u16)] = &[
@@ -49,6 +50,7 @@ pub const ERRORS: &[(&str, u16)] = &[
     ("not_found", 404),
     ("head_moved", 409),
     ("missing_objects", 409),
+    ("old_apps", 409),
     ("gone", 410),
     ("too_large", 413),
     ("quota_exceeded", 413),
@@ -333,6 +335,39 @@ pub struct EncryptLibrary {
     pub keys: Vec<LibraryKey>,
 }
 
+/// `POST /v1/libraries/:id/decrypt` (cloud-e2ee-removal.md): the encrypted library swapped for its
+/// plaintext copy, `commits` oldest first, the new head last, the head still `expect`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DecryptLibrary {
+    pub expect: Option<Sha>,
+    pub commits: Vec<Sha>,
+    /// When each original came in (ms), for the copies: thinning treats the history as it did.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub times: Vec<u64>,
+    /// The library's name, in the clear from now on.
+    pub name: String,
+    /// Even while an app that encrypts still syncs the account (`old_apps`): the recovery code typed on a
+    /// device with no keys of its own, the person's choice.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub force: bool,
+}
+
+/// `GET /v1/me/old-apps`: the account's apps that encrypt (0.2.7–0.2.13) seen in the last 30 days. While
+/// there is one, no library is made plaintext (it would encrypt it again, or stop syncing it).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OldApp {
+    pub device_name: String,
+    #[serde(default)]
+    pub platform: String,
+    #[serde(default)]
+    pub app_version: String,
+    pub last_seen: u64,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OldApps { pub old: Vec<OldApp> }
+/// `old_apps`' message (cloud/shared/api.ts): the refusal is known by it.
+pub const OLD_APPS: &str = "an older Quiet that encrypts still syncs this account";
+
 /// `PATCH /v1/libraries/:id`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RenameLibrary {
@@ -361,7 +396,7 @@ pub struct DeletedLibraries { pub libraries: Vec<DeletedLibrary> }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Amount { pub bytes: u64, pub files: u64 }
 
-/// `GET /v1/me/space` (Settings › Sync's: where the account's space goes, by folder;
+/// `GET /v1/me/space` (Settings › Sync's 管理空间): where the account's space goes, by folder;
 /// `POST /v1/libraries/:id/history/clear` and `POST /v1/libraries/:id/purge` answer with it too.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Space { pub usage: Usage, pub libraries: Vec<LibrarySpace>, #[serde(default)] pub deleted: Vec<LibrarySpace> }
@@ -387,7 +422,7 @@ pub struct LibrarySpace {
     /// What only the history of files no longer there holds.
     #[serde(default)]
     pub history_deleted: Amount,
-    /// What only the history of `.quiet/`'s own files holds.
+    /// What only the history of `.quiet/`'s own files holds (索引和设置).
     #[serde(default)]
     pub history_internal: Amount,
     /// About what clearing the history older than 7, 30, 90 days frees.
@@ -398,7 +433,7 @@ pub struct LibrarySpace {
     pub duplicates: Duplicates,
 }
 
-/// Current files by type: documents (boards too), pictures, other attachments,, `.quiet/`'s own, the.
+/// Current files by type: documents (boards too), pictures, other attachments, 数据表, `.quiet/`'s own, the 回收站.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Types {
     /// Whether the service sent them (2026-12-09 on): an older one leaves `types` out, and with it the lists,
@@ -471,7 +506,7 @@ impl ClearHistory {
     pub fn all(&self) -> bool { self.before.is_none() && self.paths.is_empty() && !self.deleted && !self.internal }
 }
 
-/// Current files by kind: documents, what asset folders hold, Quiet's(`.quiet/trash/`), the rest of `.quiet/`.
+/// Current files by kind: documents, what asset folders hold, Quiet's 回收站 (`.quiet/trash/`), the rest of `.quiet/`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Kinds { pub documents: Amount, pub attachments: Amount, pub trash: Amount, pub other: Amount }
 
@@ -581,15 +616,6 @@ pub struct LogEntry {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct History { pub versions: Vec<FileVersion> }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct FileVersion {
-    pub commit: Sha,
-    /// None: removed in this commit.
-    pub sha: Option<Sha>,
-    pub size: u64,
-    pub time: u64,
-    pub device_name: String,
-}
 
 /// `POST /v1/libraries/:id/restore` → [`Head`].
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

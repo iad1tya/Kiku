@@ -8,7 +8,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use crate::model::{Block, BlockKind, Document, InlineKind, RichText};
-use crate::store::{DocKind, Entry, Store};
+use crate::doc_kind::DocKind;
+use crate::store::{Entry, Store};
 use crate::table::{Field, Value};
 use crate::whiteboard::Board;
 

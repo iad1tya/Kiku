@@ -1,4 +1,4 @@
-//!(⌘F / ⌘⇧H): the floating box at the top right of the page,
+//! 查找和替换 (⌘F / ⌘⇧H): the floating box at the top right of the page,
 //! match search over every visible text line and the replace commands.
 
 use super::core::{Core, EditKind, Pos, Selection, TITLE};
@@ -14,7 +14,7 @@ use std::ops::Range;
 use crate::design::Pointer;
 
 pub struct Find {
-    ///tab selected.
+    /// 替换 tab selected.
     pub replace: bool,
     /// `.*` on: the query is a regular expression (remembered in the preferences).
     pub regex: bool,
@@ -28,15 +28,15 @@ pub struct Find {
 }
 
 /// The matching and replacing itself: `fdl_core::find`, which `quiet replace-text` uses too.
-pub use fdl_core::find::{MAX_HITS, compile, expand_all, find_in, find_re, replace_in};
+pub use fdl_core::editor::find::{MAX_HITS, compile, expand_all, find_in, find_re, replace_in};
 
 /// The first hit of `q` below the title, on a line the page shows: where a
-///result found in the body opens (#64).
+/// 搜索 result found in the body opens (#64).
 pub fn first_body_hit(core: &Core, q: &str) -> Option<(BlockId, Range<usize>)> {
     core.units().iter().filter(|u| u.text && u.id != TITLE).find_map(|u| Some((u.id, find_in(core.text_of(u.id)?, q).into_iter().next()?)))
 }
 
-/// Ahit further down a page (#467): the `nth` hit of `q` on the lines
+/// A 搜索 hit further down a page (#467): the `nth` hit of `q` on the lines
 /// below the title reading `line` (a line of the page's text, whole); the
 /// first body hit when there is no such (the line is folded away, or holds
 /// an inline object the search text spells out).
@@ -63,7 +63,14 @@ const BTN_W: f32 = 80.;
 
 impl Editor {
     pub fn open_find(&mut self, replace: bool, window: &mut Window, cx: &mut Context<Self>) {
-        // ain front searches its cells (it has no
+        self.core.extra.clear();
+        self.html_full = None;
+        if let Some(code) = self.source_view(window, cx) {
+            code.update(cx, |e, cx| e.open_find(false, window, cx));
+            return
+        }
+        let replace = replace && self.html_file.is_none();
+        // a 数据库 in front searches its cells (it has no 替换)
         if self.find_in_table(window, cx) { return }
         // Seed the query with a single-line selection, like the browser find bar.
         let (a, b) = self.core.ordered();
@@ -73,7 +80,7 @@ impl Editor {
                 self.find_field.update(cx, |f, cx| f.set_text(&s, cx));
             }
         }
-        let regex = crate::settings::prefs().find_regex;
+        let regex = crate::prefs::prefs().find_regex;
         self.find = Some(Find { replace, regex, invalid: false, capped: false, matches: vec![], current: None });
         self.slash = None;
         self.menu = None;
@@ -97,7 +104,9 @@ impl Editor {
         // Leave the current hit selected.
         if let Some((id, r)) = f.current.and_then(|i| f.matches.get(i).cloned()) {
             self.core.block_sel = None;
-            self.core.sel = Selection { anchor: Pos::new(id, r.start), head: Pos::new(id, r.end) };
+            self.core.sel = if let Some(src) = &self.source_index {
+                Selection { anchor: src.pos(&self.core, r.start), head: src.pos(&self.core, r.end) }
+            } else { Selection { anchor: Pos::new(id, r.start), head: Pos::new(id, r.end) } };
             self.toolbar_hidden = true;
         }
         window.focus(&self.focus, cx);
@@ -106,10 +115,32 @@ impl Editor {
 
     /// Select the first body hit of `q` and bring it into view (centred like
     /// a find hit), instead of the remembered reading position; false when
-    /// the page shows none.opens a body hit this way (#64). A hit in a
-    ///'s text before any in the text opens the board at it (`show_board_hit`).
+    /// the page shows none. 搜索 opens a body hit this way (#64). A hit in a
+    /// 画板's text before any in the text opens the board at it (`show_board_hit`).
     /// With `on`, the hit [`body_hit_on`] that line finds (#467).
     pub fn reveal_body_hit(&mut self, q: &str, on: Option<(&str, usize)>, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        self.html_full = None;
+        if let Some(code) = self.source_view(window, cx) {
+            return code.update(cx, |e, cx| e.reveal_body_hit(q, on, window, cx))
+        }
+        if let Some(src) = &self.source_index {
+            let Ok(Some(re)) = compile(&regex::escape(q)) else { return false };
+            let hit = on.and_then(|(line, nth)| {
+                src.text.match_indices(line).filter(|(i, _)| {
+                    let end = i + line.len();
+                    (*i == 0 || src.text.as_bytes()[i - 1] == b'\n') && (end == src.text.len() || src.text.as_bytes()[end] == b'\n')
+                }).flat_map(|(i, s)| re.find_iter(s).map(move |m| i + m.start()..i + m.end())).nth(nth)
+            }).or_else(|| re.find(&src.text).map(|m| m.range()));
+            let Some(hit) = hit else { return false };
+            let anchor = src.pos(&self.core, hit.start);
+            let head = src.pos(&self.core, hit.end);
+            self.core.sel = Selection { anchor, head };
+            self.restore_top = None;
+            self.reveal = Some((super::render::Reveal::Find(anchor), 0));
+            window.refresh();
+            cx.notify();
+            return true
+        }
         if self.table_file { return false; }
         if let Some((line, nth)) = on.filter(|_| !self.board_file) { return self.reveal_hit(body_hit_on(&self.core, q, line, nth), window, cx) }
         let hit = if self.board_file { None } else { first_body_hit(&self.core, q) };
@@ -118,6 +149,7 @@ impl Editor {
     }
 
     fn reveal_hit(&mut self, hit: Option<(BlockId, Range<usize>)>, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        self.core.extra.clear();
         let Some((id, r)) = hit else { return false };
         self.core.block_sel = None;
         self.core.cell_sel = None;
@@ -135,6 +167,22 @@ impl Editor {
     pub fn refresh_find(&mut self, from_caret: bool, cx: &App) {
         let Some(old) = self.find.take() else { return };
         let q = self.find_field.read(cx).text.clone();
+        // A match can span more than one displayed page. Keep source hits in
+        // original byte coordinates, mapping only for scrolling and painting.
+        if let Some(src) = &self.source_index {
+            let pattern = if old.regex { q.to_string() } else { regex::escape(&q) };
+            let re = compile(&pattern);
+            let invalid = re.is_err();
+            let mut matches: Vec<_> = re.ok().flatten().map(|re| re.find_iter(&src.text).filter(|m| !m.is_empty())
+                .take(MAX_HITS + 1).map(|m| (src.pos(&self.core, m.start()).block, m.range())).collect()).unwrap_or_default();
+            let capped = matches.len() > MAX_HITS;
+            matches.truncate(MAX_HITS);
+            let anchor = if from_caret { src.offset(&self.core, self.core.ordered().0) }
+                else { old.current.and_then(|i| old.matches.get(i)).map_or(0, |(_, r)| r.start) };
+            let current = (!matches.is_empty()).then(|| matches.iter().position(|(_, r)| r.start >= anchor).unwrap_or(0));
+            self.find = Some(Find { replace: false, regex: old.regex, invalid, capped, matches, current });
+            return
+        }
         let units = self.core.units();
         let re = if old.regex { compile(&q) } else { Ok(None) };
         let invalid = re.is_err();
@@ -173,6 +221,13 @@ impl Editor {
     /// Hits inside one text line, for painting.
     pub fn find_hits(&self, id: BlockId) -> Vec<(Range<usize>, bool)> {
         let Some(f) = &self.find else { return vec![] };
+        if let Some(src) = &self.source_index {
+            let start = src.page(&self.core, id).start;
+            let end = start + self.core.len_of(id);
+            let first = f.matches.partition_point(|(_, r)| r.end <= start);
+            return f.matches.iter().enumerate().skip(first).take_while(|(_, (_, r))| r.start < end)
+                .map(|(i, (_, r))| (r.start.saturating_sub(start)..r.end.min(end) - start, f.current == Some(i))).collect()
+        }
         f.matches
             .iter()
             .enumerate()
@@ -199,7 +254,8 @@ impl Editor {
     /// Bring the current hit into view (centered when it was off screen).
     fn scroll_to_current(&mut self, window: &mut Window) {
         let Some((id, r)) = self.find.as_ref().and_then(|f| f.matches.get(f.current?).cloned()) else { return };
-        self.reveal = Some((super::render::Reveal::Find(Pos::new(id, r.start)), 0));
+        let start = self.source_index.as_ref().map_or_else(|| Pos::new(id, r.start), |s| s.pos(&self.core, r.start));
+        self.reveal = Some((super::render::Reveal::Find(start), 0));
         window.refresh();
     }
 
@@ -225,9 +281,9 @@ impl Editor {
     fn toggle_regex(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(f) = &mut self.find else { return };
         f.regex = !f.regex;
-        let mut p = crate::settings::prefs();
+        let mut p = crate::prefs::prefs();
         p.find_regex = f.regex;
-        let _ = crate::settings::save(&p);
+        let _ = crate::prefs::save(&p);
         self.refresh_find(true, cx);
         self.scroll_to_current(window);
         let field = self.find_field.clone();
@@ -307,7 +363,7 @@ impl Editor {
         let n = f.matches.len();
         let more = if f.capped { "+" } else { "" };
         let counter = match f.current {
-            _ if f.invalid => crate::settings::text("正则有误").to_string(),
+            _ if f.invalid => crate::l10n::text("正则有误").to_string(),
             Some(i) if n > 0 => format!("{} / {n}{more}", i + 1),
             _ => "0 / 0".to_string(),
         };
@@ -361,7 +417,7 @@ impl Editor {
             .w(px(24.))
             .font_weight(FontWeight::SEMIBOLD)
             .label(".*")
-            .tip_label(crate::settings::text("正则表达式").into(), TipSide::Above)
+            .tip_label(crate::l10n::text("正则表达式").into(), TipSide::Above)
             .on_click(cx.listener(|e, _, window, cx| e.toggle_regex(window, cx)))
             .into_any_element();
         let label = |s: &'static str| div().text_size(px(13.)).line_height(px(20.)).text_color(Theme::text()).child(s);
@@ -370,13 +426,13 @@ impl Editor {
         let button = |id: &'static str, text: &'static str, primary: bool| {
             Button::new(id, if primary { ButtonVariant::Primary } else { ButtonVariant::Outline }).sized(ButtonSize::Sm).min_w(px(BTN_W)).disabled(!enabled).label(text)
         };
-        let prev = button("find-prev", crate::settings::text("上一处"), false)
+        let prev = button("find-prev", crate::l10n::text("上一处"), false)
             .tip_label("Shift + Enter".into(), TipSide::Above)
             .on_click(cx.listener(|e, _, window, cx| e.step_find(false, window, cx)));
-        let next = button("find-next", crate::settings::text("下一处"), false)
+        let next = button("find-next", crate::l10n::text("下一处"), false)
             .tip_label("Enter".into(), TipSide::Above)
             .on_click(cx.listener(|e, _, window, cx| e.step_find(true, window, cx)));
-        // A phone or tablet (Android's 「: under 436pt the box spans the page, its buttons share
+        // A phone or tablet (Android's 「显示不全」): under 436pt the box spans the page, its buttons share
         // each row; wider (landscape, a tablet) each field and its buttons share one row, so with the
         // keyboard up the whole box stays in the strip above it. The desktop's box is as it was.
         let vw = f32::from(window.viewport_size().width);
@@ -384,13 +440,13 @@ impl Editor {
         let inline = crate::design::touch() && !narrow;
         let pad = if crate::design::touch() { 12. } else { 20. };
         let grow = |b: Button| if narrow { b.flex_1() } else { b };
-        let replace_all = || grow(button("find-replace-all", crate::settings::text("全部替换"), true)).on_click(cx.listener(|e, _, window, cx| e.replace_all(window, cx)));
-        let replace_one = || grow(button("find-replace", crate::settings::text("替换"), false)).on_click(cx.listener(|e, _, window, cx| e.replace_one(window, cx)));
+        let replace_all = || grow(button("find-replace-all", crate::l10n::text("全部替换"), true)).on_click(cx.listener(|e, _, window, cx| e.replace_all(window, cx)));
+        let replace_one = || grow(button("find-replace", crate::l10n::text("替换"), false)).on_click(cx.listener(|e, _, window, cx| e.replace_one(window, cx)));
         let body = if inline {
             let row = |d: Div| d.flex().items_center().gap(px(8.));
             div().px(px(pad)).py(px(pad)).flex().flex_col().gap(px(8.))
                 .child(row(div()).child(div().flex_1().min_w_0().child(input("find-field", &self.find_field, Some(counter), Some(regex_toggle)))).child(prev).child(next))
-                .when(replace, |d| d.child(row(div()).child(label(crate::settings::text("替换为")).flex_none())
+                .when(replace, |d| d.child(row(div()).child(label(crate::l10n::text("替换为")).flex_none())
                     .child(div().flex_1().min_w_0().child(input("replace-field", &self.replace_field, None, None))).child(replace_one()).child(replace_all())))
         } else {
         div()
@@ -403,7 +459,7 @@ impl Editor {
                     .mt(px(if narrow { 12. } else { 16. }))
                     .flex()
                     .flex_col()
-                    .when(replace, |d| d.child(label(crate::settings::text("查找"))))
+                    .when(replace, |d| d.child(label(crate::l10n::text("查找"))))
                     .child(div().when(replace, |d| d.mt(px(6.))).child(input("find-field", &self.find_field, Some(counter), Some(regex_toggle)))),
             )
             .when(replace, |d| {
@@ -412,11 +468,11 @@ impl Editor {
                         .mt(px(if narrow { 10. } else { 14. }))
                         .flex()
                         .flex_col()
-                        .child(label(crate::settings::text("替换为")))
+                        .child(label(crate::l10n::text("替换为")))
                         .child(div().mt(px(6.)).child(input("replace-field", &self.replace_field, None, None))),
                 )
             })
-            // narrow:andon a row of their own, thenand, each half the row
+            // narrow: 替换 and 全部替换 on a row of their own, then 上一处 and 下一处, each half the row
             .when(narrow && replace, |d| d.child(div().mt(px(12.)).flex().gap(px(8.)).child(replace_one()).child(replace_all())))
             .child(
                 div()
@@ -446,8 +502,8 @@ impl Editor {
                     .gap(px(24.))
                     .border_b_1()
                     .border_color(Theme::line_divider())
-                    .child(tab("find-tab", crate::settings::text("查找"), !replace, false))
-                    .child(tab("replace-tab", crate::settings::text("替换"), replace, true))
+                    .child(tab("find-tab", crate::l10n::text("查找"), !replace, false))
+                    .when(self.html_file.is_none(), |d| d.child(tab("replace-tab", crate::l10n::text("替换"), replace, true)))
                     .child(
                         Button::ghost("find-close")
                             .sized(ButtonSize::Xs)
@@ -537,7 +593,7 @@ mod tests {
     #[test]
     fn body_hit_skips_the_title_and_folded_lines() {
         let doc = crate::docxml::parse("<title>Apple notes</title>\n<h2 folded=\"true\">Fold</h2>\n<p>hidden APPLE</p>\n<h2>Open</h2>\n<p>a <b>red</b> Apple, an apple</p>\n").unwrap();
-        let core = crate::editor::core::Core::new(doc);
+        let core = fdl_core::editor::core::Core::new(doc);
         let (id, r) = first_body_hit(&core, "apple").unwrap();
         assert_eq!(&core.text_of(id).unwrap().text[r], "Apple");
         assert_eq!(core.text_of(id).unwrap().text, "a red Apple, an apple");
@@ -547,11 +603,11 @@ mod tests {
         assert!(first_body_hit(&core, "").is_none());
     }
 
-    /// A furtherhit opens on its own line, counted among lines reading the same (#467).
+    /// A further 搜索 hit opens on its own line, counted among lines reading the same (#467).
     #[test]
     fn body_hit_on_finds_the_line() {
         let doc = crate::docxml::parse("<title>T</title>\n<p>one apple</p>\n<p>an apple, apple pie</p>\n<p>apple</p>\n<p>an apple, apple pie</p>\n<pre lang=\"plaintext\"><code>x\napple\ny</code></pre>\n").unwrap();
-        let core = crate::editor::core::Core::new(doc);
+        let core = fdl_core::editor::core::Core::new(doc);
         let at = |line: &str, nth: usize| body_hit_on(&core, "apple", line, nth).map(|(id, r)| (core.text_of(id).unwrap().text.clone(), r.start));
         assert_eq!(at("an apple, apple pie", 1), Some(("an apple, apple pie".into(), 10)));
         assert_eq!(at("an apple, apple pie", 2), Some(("an apple, apple pie".into(), 3)));

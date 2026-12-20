@@ -1,5 +1,5 @@
 //! Document → one self-contained HTML page (images inlined as data URIs,
-//! equations as MathML). WebKit lays it out for→ PDF and.
+//! equations as MathML). WebKit lays it out for 下载为 → PDF and 打印.
 
 use crate::model::*;
 use crate::theme;
@@ -10,14 +10,14 @@ use std::fmt::Write;
 use std::path::PathBuf;
 
 pub struct Options<'a> {
-    /// Titles of the document's child pages (whatshows).
+    /// Titles of the document's child pages (what 子页面列表 shows).
     pub sub_pages: &'a [String],
     pub style: &'a crate::themes::Style,
 }
 
 /// The page's look, drawn from the craft base. `$key:value$` is a value a theme
 /// sets (`themes::PROPS` keys; `key|fallback` names what stands in when the theme
-/// leaves it unset): it stays as written while the theme and/
+/// leaves it unset): it stays as written while the theme and 文档字体 / 正文字号
 /// give what craft gives, so a craft document exports as it always has.
 const CSS: &str = r#"
 * { box-sizing: border-box; }
@@ -89,12 +89,12 @@ a { color: $a.color|inherit:#0f5492$; text-decoration: $a.underline:underline$; 
 /// The document as a standalone page, always in the light colours (it is printed or opened elsewhere).
 pub fn to_html(doc: &Document, opts: &Options) -> String { crate::theme::light(|| page(doc, opts)) }
 
-fn html_lang(lang: crate::settings::Lang) -> &'static str {
-    match lang { crate::settings::Lang::Zh => "zh-CN", l => l.code() }
+fn html_lang(lang: crate::l10n::Lang) -> &'static str {
+    match lang { crate::l10n::Lang::Zh => "zh-CN", l => l.code() }
 }
 
 fn first_line_rtl(text: &str) -> bool {
-    crate::editor::bidi::rtl_line(text.split('\n').next().unwrap_or(""))
+    crate::bidi::rtl_line(text.split('\n').next().unwrap_or(""))
 }
 
 fn container_rtl(children: &[Block]) -> bool {
@@ -102,9 +102,9 @@ fn container_rtl(children: &[Block]) -> bool {
 }
 
 fn page(doc: &Document, opts: &Options) -> String {
-    let title = crate::settings::display_title(&doc.title.text);
+    let title = crate::l10n::display_title(&doc.title.text);
     let sheet = sheet(opts.style);
-    let lang = html_lang(crate::settings::lang());
+    let lang = html_lang(crate::l10n::lang());
     let mut out = String::new();
     let _ = write!(out, "<!DOCTYPE html>\n<html lang=\"{lang}\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"script-src 'none'; object-src 'none'; base-uri 'none'\"><title>{}</title><style>{sheet}</style></head><body>", esc(&title));
     if let Some(c) = &doc.cover
@@ -116,14 +116,14 @@ fn page(doc: &Document, opts: &Options) -> String {
         let _ = write!(out, "<div class=\"icon\">{}</div>", esc(i));
     }
     let _ = write!(out, "<h1 class=\"title\" dir=\"auto\">{}</h1>", esc(&title));
-    let w = Writer { opts, headings: crate::editor::core::heading_orders(&doc.blocks), toc: crate::editor::catalogue::entries(doc) };
+    let w = Writer { opts, headings: fdl_core::editor::core::heading_orders(&doc.blocks), toc: crate::editor::catalogue::entries(doc) };
     w.blocks(&doc.blocks, 0, &mut out);
     out.push_str("</body></html>\n");
     out
 }
 
 
-/// The stylesheet for theme `st` at the reader'sand: `CSS` with each
+/// The stylesheet for theme `st` at the reader's 文档字体 and 正文字号: `CSS` with each
 /// value the theme changes from craft's filled in, then what `CSS` doesn't set.
 fn sheet(st: &Style) -> String {
     let base = Style::plain(false);
@@ -158,7 +158,8 @@ impl Values<'_> {
             }
             Kind::Font => {
                 let f = if key == "pre.font" { st.font(key) } else { themes::doc_font_in(st, key) };
-                (f != base.font(key)).then(|| font_stack(f, key == "pre.font"))
+                // 第二字体 goes into every stack, so one is written out even where the family is the base's
+                (f != base.font(key) || themes::fallback_font().is_some()).then(|| font_stack(f, key == "pre.font"))
             }
             Kind::Len | Kind::Weight => {
                 // the title and headings are one scale: a theme that sizes any of them gives all of their metrics (feishu's
@@ -166,7 +167,7 @@ impl Values<'_> {
                 let scale = key.starts_with("title.") || key.starts_with('h') && key[1..].starts_with(|c: char| c.is_ascii_digit());
                 let own = st.num(key) != base.num(key) || scale && ["title.size", "h1.size", "h2.size", "h3.size", "h4.size", "h5.size"].iter().any(|k| st.num(k) != base.num(k));
                 let lit = literal.strip_suffix("px").and_then(|n| n.parse::<f32>().ok());
-                // a type metric keeps the page's own size until the theme changes it, and followslike the note
+                // a type metric keeps the page's own size until the theme changes it, and follows 正文字号 like the note
                 let n = match lit {
                     Some(lit) if scaled(key) => themes::doc_len_in(st, if own { st.num(key) } else { lit }),
                     _ if own => st.num(key),
@@ -210,7 +211,9 @@ impl Values<'_> {
         }
         rule("strong", vec![("font-weight", (st.num("strong.weight") != 700.).then(|| css_num(st.num("strong.weight")))), ("color", color("strong.color"))]);
         rule("em", vec![("color", color("em.color"))]);
-        rule("code", vec![("color", color("code.color"))]);
+        // inline code's stack is the template's own; with 第二字体 it takes it as `pre` does
+        let code_font = themes::fallback_font().map(|_| font_stack(st.font("pre.font"), true));
+        rule("code", vec![("color", color("code.color")), ("font-family", code_font)]);
         rule("a", vec![("text-decoration-color", color("a.underline-color"))]);
         rule(".quote", vec![("color", color("quote.color")), ("font-style", st.flag("quote.italic").then(|| "italic".into()))]);
         let hr = |s: &Style| (s.line("hr.style"), s.num("hr.width"), rgba8(s.color("hr.color")));
@@ -225,16 +228,23 @@ impl Values<'_> {
 /// A colour as a theme file writes it (8 bits a channel), to compare.
 fn rgba8(c: Option<Hsla>) -> Option<[u8; 4]> { c.map(|c| { let c = c.to_rgb(); [c.r, c.g, c.b, c.a].map(|v| (v * 255.).round() as u8) }) }
 
-/// Type metrics, whichscales.
+/// Type metrics, which 正文字号 scales.
 fn scaled(key: &str) -> bool { key.ends_with(".size") && key != "task.size" || key.ends_with(".line") || key == "table.line-height" }
 
 /// Family `f` with fallbacks for what it lacks (CJK, or a monospace face).
-fn font_stack(f: &str, mono: bool) -> String {
+fn font_stack(f: &str, mono: bool) -> String { stack_with(f, mono, themes::fallback_font()) }
+
+fn stack_with(f: &str, mono: bool, second: Option<&str>) -> String {
     let fallback = if mono { "ui-monospace, Menlo, monospace" } else { "-apple-system, \"PingFang SC\", sans-serif" };
-    match f {
+    let stack = match f {
         themes::SYSTEM => fallback.into(),
         ".AppleSystemUIFontMonospaced" => "ui-monospace, \"SF Mono\", Menlo, monospace".into(),
         _ => format!("{}, {fallback}", css_font(f)),
+    };
+    // 第二字体: right after the family, ahead of the platform's own faces, as in the app (`font_for`)
+    match (second, stack.split_once(", ")) {
+        (Some(s), Some((first, rest))) => format!("{first}, {}, {rest}", css_font(s)),
+        _ => stack,
     }
 }
 
@@ -274,7 +284,7 @@ impl Writer<'_> {
             BlockKind::Text => {
                 // A paragraph holding just a display equation.
                 if let Some(src) = lone_equation(&b.text)
-                    && crate::editor::math::is_block(&src)
+                    && crate::rich_text::math::is_block(&src)
                 {
                     let _ = write!(out, "<div class=\"mathb\">{}</div>", math(&src));
                 } else if b.is_toc() && self.toc.len() > 1 {
@@ -296,7 +306,7 @@ impl Writer<'_> {
                     BlockKind::Ordered { .. } => (
                         format!(
                             "<span class=\"mk\">{}</span>",
-                            crate::editor::core::ordered_marker(crate::editor::core::ordered_number(siblings, idx), depth)
+                            fdl_core::editor::core::ordered_marker(fdl_core::editor::core::ordered_number(siblings, idx), depth)
                         ),
                         "",
                     ),
@@ -353,7 +363,7 @@ impl Writer<'_> {
                 match data_uri(src) {
                     Some(uri) => out.push_str(&image(&uri, *width, *height, *crop)),
                     None => {
-                        let _ = write!(out, "<div class=\"raw\">{}</div>", esc(crate::settings::tr("图片不可用", "Image unavailable")));
+                        let _ = write!(out, "<div class=\"raw\">{}</div>", esc(crate::l10n::tr("图片不可用", "Image unavailable")));
                     }
                 }
                 if let Some(c) = caption.as_ref().filter(|c| !c.is_empty()) {
@@ -374,11 +384,13 @@ impl Writer<'_> {
                 out.push_str("</div>");
             }
             BlockKind::Column { .. } => self.blocks(&b.children, depth, out),
+            // 嵌入: its mention, as 链接视图 shows it
+            BlockKind::Embed { .. } => { let _ = write!(out, "<div class=\"b\" dir=\"auto\"{align}>{}</div>", inline(&b.text, self.opts.style)); }
             BlockKind::File(f) => {
                 let _ = write!(out, "<div class=\"b\"{align}>{}", esc(&f.name));
                 out.push_str("</div>");
             }
-            // Aas a plain table of the view it shows.
+            // A 数据库 as a plain table of the view it shows.
             BlockKind::DataTable(t) => {
                 let grid = fdl_core::table::block_grid(&crate::store::Store::active_dir(), t);
                 if !grid.is_empty() {
@@ -391,16 +403,17 @@ impl Writer<'_> {
                     out.push_str("</table>");
                 }
             }
-            // Aas an inline SVG of its scene (images inlined).
+            // A 画板 as an inline SVG of its scene (images inlined).
             BlockKind::Board(bd) => {
                 if !bd.elements.is_empty() {
                     let _ = write!(out, "<div class=\"board\">{}</div>", bd.svg_in(&crate::store::Store::active_dir()));
                 }
             }
+            BlockKind::Html(HtmlBlock { source, .. }) => { let _ = write!(out, "<pre><code>{}</code></pre>", esc(source)); }
             BlockKind::Countdown(c) => {
                 // The add-on's face as of the export.
                 let left = c.remaining(crate::time::now_ms());
-                let parts = [(left / 86_400, crate::settings::text("天")), (left / 3600 % 24, crate::settings::text("时")), (left / 60 % 60, crate::settings::text("分")), (left % 60, crate::settings::text("秒"))];
+                let parts = [(left / 86_400, crate::l10n::text("天")), (left / 3600 % 24, crate::l10n::text("时")), (left / 60 % 60, crate::l10n::text("分")), (left % 60, crate::l10n::text("秒"))];
                 let _ = write!(out, "<div class=\"countdown\" style=\"--cd:{}\">", esc(&c.color));
                 for (i, (v, unit)) in parts.iter().enumerate() {
                     if i > 0 {
@@ -413,7 +426,7 @@ impl Writer<'_> {
             BlockKind::SubPageList => {
                 out.push_str("<div class=\"subpages\">");
                 for t in self.opts.sub_pages {
-                    let _ = write!(out, "<div dir=\"auto\">📄 {}</div>", esc(&crate::settings::display_title(t)));
+                    let _ = write!(out, "<div dir=\"auto\">📄 {}</div>", esc(&crate::l10n::display_title(t)));
                 }
                 out.push_str("</div>");
             }
@@ -518,7 +531,7 @@ fn data_uri(src: &str) -> Option<String> {
             .then(|| src.to_string());
     }
     let remote = src.starts_with("http://") || src.starts_with("https://");
-    let read = |p: PathBuf| crate::store::read_bounded(&p, 20 * 1024 * 1024).ok();
+    let read = |p: PathBuf| fdl_core::vfs::read_bounded(&p, 20 * 1024 * 1024).ok();
     // In the library, as written; else where the page finds it (#751: another top folder, a picture a
     // .md links outside its vault, a path written on another computer), a picture's bytes alone.
     let (bytes, inside) = if remote {
@@ -566,7 +579,7 @@ fn lone_equation(t: &RichText) -> Option<String> {
 }
 
 fn math(src: &str) -> String {
-    crate::editor::math::mathml(src).unwrap_or_else(|| format!("<code>{}</code>", esc(src)))
+    crate::rich_text::math::mathml(src).unwrap_or_else(|| format!("<code>{}</code>", esc(src)))
 }
 
 fn inline(t: &RichText, theme_style: &crate::themes::Style) -> String {
@@ -710,7 +723,7 @@ mod tests {
         assert!(data_uri(&dir.join("gone.png").to_string_lossy()).is_none());
     }
 
-    /// No script runs in an export (the page says so), and a cell'sis one of
+    /// No script runs in an export (the page says so), and a cell's 垂直对齐 is one of
     /// the four it can be, never text spliced into the style.
     #[test]
     fn exports_forbid_scripts_and_odd_vertical_align() {
@@ -748,6 +761,8 @@ mod tests {
     /// Craft exports as the page always has; another theme fills in its own values, the feishu base drawing its checkbox unfilled.
     #[test]
     fn export_css_follows_the_theme() {
+        // Another test may have picked a document font (themes' global); the sheets here are the default's.
+        themes::set_doc_font("");
         let literal = |s: &str| { let mut out = String::new(); for (i, part) in s.split('$').enumerate() { out.push_str(if i % 2 == 1 { part.split_once(':').map_or(part, |p| p.1) } else { part }) } out };
         assert_eq!(crate::theme::light(|| sheet(&Style::plain(false))), literal(CSS));
         let (craft, _, _) = themes::parse(include_str!("../assets/themes/craft.css"), &[]).unwrap();
@@ -771,6 +786,16 @@ mod tests {
         assert!(css.contains("hr{height:0;background:none;border-top:1px solid"));
     }
 
+    /// 第二字体 sits right after the family in every stack, ahead of the platform's faces (as in the app).
+    #[test]
+    fn second_font_follows_the_family() {
+        assert_eq!(stack_with("Georgia", false, None), "\"Georgia\", -apple-system, \"PingFang SC\", sans-serif");
+        assert_eq!(stack_with("Georgia", false, Some("Songti SC")), "\"Georgia\", \"Songti SC\", -apple-system, \"PingFang SC\", sans-serif");
+        assert_eq!(stack_with(crate::themes::SYSTEM, false, Some("Songti SC")), "-apple-system, \"Songti SC\", \"PingFang SC\", sans-serif");
+        assert_eq!(stack_with("Menlo", true, Some("Songti SC")), "\"Menlo\", \"Songti SC\", ui-monospace, Menlo, monospace");
+    }
+
+    /// 两端对齐随正文段落导出。
     #[test]
     fn exports_justified_paragraphs() {
         let mut p = Block::new(BlockKind::Text, RichText::plain("x"));
@@ -800,9 +825,9 @@ mod tests {
             ..Default::default()
         };
         let h = to_html(&doc, &Options { sub_pages: &[], style: crate::themes::active() });
-        assert!(h.contains(&format!("<html lang=\"{}\">", html_lang(crate::settings::lang()))));
-        assert_eq!(html_lang(crate::settings::Lang::Zh), "zh-CN");
-        assert_eq!(html_lang(crate::settings::Lang::Ar), "ar");
+        assert!(h.contains(&format!("<html lang=\"{}\">", html_lang(crate::l10n::lang()))));
+        assert_eq!(html_lang(crate::l10n::Lang::Zh), "zh-CN");
+        assert_eq!(html_lang(crate::l10n::Lang::Ar), "ar");
         assert!(h.contains("border-inline-start:"));
         assert!(h.contains("padding-inline-start:"));
         assert!(h.contains("margin-inline-end:"));

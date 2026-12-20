@@ -187,7 +187,7 @@ mod tests {
     /// CJK takes Xiaolai's full-width glyphs.
     #[test]
     fn fonts_register_and_measure() {
-        let ts = std::rc::Rc::new(gpui::WindowTextSystem::new(Arc::new(gpui::TextSystem::new(Arc::new(gpui_apple::AppleTextSystem::new())))));
+        let ts = std::rc::Rc::new(gpui::WindowTextSystem::new(Arc::new(gpui::TextSystem::new(Arc::new(gpui_platform_apple::AppleTextSystem::new())))));
         ts.add_fonts(BUNDLED.iter().map(|b| Cow::Borrowed(bytes(b.0).unwrap())).collect()).unwrap();
         XIAOLAI_ADDED.with(|a| a.set(true));
         let m = super::super::render::GpuiMeasure(ts.clone());
@@ -208,5 +208,31 @@ mod tests {
         assert_eq!(fams, [Some("Excalifont".into()), Some("Xiaolai".into()), Some("Excalifont".into())]);
         let cjk = w("中文", ff::EXCALIFONT);
         assert!((cjk - 40.).abs() < 2., "Xiaolai is full width: {cjk}");
+    }
+}
+
+#[cfg(all(test, any(target_os = "macos", target_os = "windows")))]
+mod platform_tests {
+    use super::*;
+
+    /// #813: a line whose first run is Xiaolai (text that starts with Chinese: Xiaolai has no space)
+    /// is laid out, in the platform's own text system. DirectWrite set its tab stops from the first
+    /// run's space, 0 there, and the whole line came out empty: nothing drawn, no width.
+    #[test]
+    fn a_line_starting_in_xiaolai_is_laid_out() {
+        #[cfg(target_os = "macos")]
+        let platform: Arc<dyn gpui::PlatformTextSystem> = Arc::new(gpui_platform_apple::AppleTextSystem::new());
+        #[cfg(target_os = "windows")]
+        let platform: Arc<dyn gpui::PlatformTextSystem> = Arc::new(gpui_platform_windows::DirectWriteTextSystem::new().unwrap());
+        let ts = gpui::WindowTextSystem::new(Arc::new(TextSystem::new(platform)));
+        let xiaolai = miniz_oxide::inflate::decompress_to_vec_zlib(include_bytes!("../../assets/fonts/excalidraw/Xiaolai-Regular.ttf.zlib")).unwrap();
+        ts.add_fonts(vec![Cow::Borrowed(bytes(ff::EXCALIFONT).unwrap()), Cow::Owned(xiaolai)]).unwrap();
+        let (ex, xl) = (font(ff::EXCALIFONT), font_named("Xiaolai", ff::EXCALIFONT));
+        let run = |len: usize, font: &Font| gpui::TextRun { len, font: font.clone(), color: gpui::black(), background_color: None, underline: None, strikethrough: None };
+        for (t, runs) in [("你好", vec![run(6, &xl)]), ("你好 ab", vec![run(6, &xl), run(3, &ex)]), ("你\t好", vec![run(3, &xl), run(1, &ex), run(3, &xl)])] {
+            let lay = ts.layout_line(t, gpui::px(20.), &runs, None);
+            let glyphs: usize = lay.runs.iter().map(|r| r.glyphs.len()).sum();
+            assert!(lay.width > gpui::px(30.) && glyphs >= 2, "{t:?}: width {:?}, {glyphs} glyphs", lay.width);
+        }
     }
 }

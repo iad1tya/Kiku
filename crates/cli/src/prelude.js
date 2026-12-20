@@ -20,7 +20,7 @@ const __where = (w) => {
   }
   throw Object.assign(new TypeError(`where: use "start", "end", {after: ref}, {before: ref}, {into: ref} or {endOf: heading}`), { code: "bad_args" });
 };
-// which: a datatable block (`at`) and a table of its file (`table`)
+// which 数据表: a datatable block (`at`) and a table of its file (`table`)
 const __t = (o) => ({ at: __anchor(o.at), table: o.table });
 const __fmt = (v) => typeof v === "string" ? v : v === undefined ? "undefined" : JSON.stringify(v);
 globalThis.console = { log: (...a) => __print(a.map(__fmt).join(" ")), info: (...a) => __print(a.map(__fmt).join(" ")), warn: (...a) => __print(a.map(__fmt).join(" ")), error: (...a) => __print(a.map(__fmt).join(" ")) };
@@ -41,13 +41,14 @@ class Doc {
   replace(at, md, o = {}) { return this._call("replace", { at: __anchor(at), md, section: o.section }).inserted; }
   remove(at, o = {}) { return this._call("remove", { at: __anchor(at), section: o.section }).removed; }
   move(at, where, o = {}) { return this._call("move", { at: __anchor(at), ...__where(where), section: o.section }).moved; }
-  setText(at, text) { this._call("set", { at: __anchor(at), text }); }
-  setDone(at, done = true) { this._call("set", { at: __anchor(at), done }); }
-  setKind(at, kind) { this._call("set", { at: __anchor(at), kind }); }
+  setText(at, text) { this._call("set", { at: __anchor(at), text, same_ok: true }); }
+  setDone(at, done = true) { this._call("set", { at: __anchor(at), done, same_ok: true }); }
+  setKind(at, kind) { this._call("set", { at: __anchor(at), kind, same_ok: true }); }
   rename(title) { this._call("rename", { title }); }
   moveTo(folder, o = {}) { this._call("mv", { folder: folder ?? (o.before || o.after || o.to ? undefined : "/"), before: o.before, after: o.after, to: o.to }); }
   trash() { this._call("trash"); }
   pin(on = true) { this._call(on ? "pin" : "unpin"); }
+  lock(on = true) { this._call(on ? "lock" : "unlock"); }
   duplicate(title) { this._call("duplicate", { title }); }
   links() { return this._call("links"); }
   table(o = {}) { return this._call("table", { ...__t(o), view: o.view, where: o.where, any: o.any, sort: o.sort, group: o.group, fields: o.fields, stats: o.stats, as: o.as, limit: o.limit, offset: o.offset }); }
@@ -81,10 +82,10 @@ class Doc {
   info() { return this._call("info"); }
   props(p = {}) { return this._call("props", { icon: p.icon, cover: p.cover, cover_x: p.coverX, cover_y: p.coverY, width: p.width, reading: p.reading, refs: p.refs, outline: p.outline, info_row: Array.isArray(p.infoRow) ? p.infoRow.join(",") : p.infoRow }); }
   convert(to, o = {}) { return this._call("convert", { to, force: o.force }); }
-  style(at, s = {}) { this._call("set", { at: __anchor(at), align: s.align, bg: s.bg, color: s.color, highlight: s.highlight }); }
-  replaceText(find, withText, o = {}) { return this._call("replace_text", { find, with: withText ?? "", regex: o.regex }).replaced; }
+  style(at, s = {}) { this._call("set", { at: __anchor(at), align: s.align, bg: s.bg, color: s.color, highlight: s.highlight, same_ok: true }); }
+  replaceText(find, withText, o = {}) { return this._call("replace_text", { find, with: withText ?? "", regex: o.regex, none_ok: true }).replaced; }
   tidySpacing() { return this._call("tidy_spacing").spaces; }
-  //: threads on a block (its words, or `quote` within them) or the whole page
+  // 评论: threads on a block (its words, or `quote` within them) or the whole page
   comments(o = {}) { return this._call("comments", { status: o.status }).comments; }
   comment(at, text, o = {}) { return this._call("comment_add", { at: at == null ? undefined : __anchor(at), text, quote: o.quote, occurrence: o.occurrence == null ? undefined : String(o.occurrence), page: at == null || o.page, author: o.author }).added; }
   reply(id, text, o = {}) { return this._call("comment_reply", { id, text, author: o.author }).comment; }
@@ -115,11 +116,12 @@ globalThis.lib = {
   move(path, folder, o = {}) { return __call("mv", { doc: path, folder, before: o.before, after: o.after, to: o.to }); },
   remove(path) { return __call("trash", { doc: path }); },
   pin(path, on = true) { return __call(on ? "pin" : "unpin", { doc: path }); },
+  lock(path, on = true) { return __call(on ? "lock" : "unlock", { doc: path }); },
   duplicate(path, title) { return __call("duplicate", { doc: path, title }); },
   info(path) { return __call("info", { doc: path }); },
   // every page's open (or o.status: solved, all) comments in a folder, the library's without one
   comments(folder, o = {}) { if (typeof folder === "object" && folder) { o = folder; folder = o.folder; } return __call("comments", { folder, status: o.status }).documents; },
-  settings(s = {}) { return __call("settings", { folder: s.folder ?? s.in, trash_days: s.trashDays, history_limit: s.historyLimit }); },
+  settings(s = {}) { return __call("settings", { folder: s.folder ?? s.in, trash_days: s.trashDays, history_limit: s.historyLimit, pictures: s.pictures }); },
   unusedAssets() { return __call("assets").unused; },
   call: __call,
 };

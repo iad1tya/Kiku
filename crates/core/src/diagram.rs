@@ -207,7 +207,7 @@ pub fn only_header(source: &str) -> bool {
 
 /// Emoji sequences that a colour emoji font draws as one glyph, taken apart: resvg's font
 /// fallback gives up on the rest of a line when the fallback font makes fewer glyphs than
-/// the code points it replaces, so `🖥️` drew as five boxes. Variation selectors, skin
+/// the code points it replaces, so `🖥️ 服务器` drew as five boxes. Variation selectors, skin
 /// tones, keycaps and tags go, a ZWJ family shows its people side by side and a flag its two
 /// letters (🇨🇳 → CN). Nothing else changes.
 pub fn one_glyph_emoji(source: &str) -> std::borrow::Cow<'_, str> {

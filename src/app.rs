@@ -7,7 +7,7 @@ use crate::docinfo::DocInfo;
 use crate::docmenu::DocSub;
 use crate::editor::view::{Editor, EditorEvent};
 use crate::input::{TextField, TextFieldEvent};
-use crate::settings::display_title;
+use crate::l10n::display_title;
 use crate::shared_store::SharedStore;
 use crate::theme::{self, Theme, craft};
 use crate::ui::{TipExt, TipSide, TitleBarExt, ToastKind, icon, ui_text};
@@ -17,6 +17,50 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
 use web_time::Instant;
+// The window's sides of the features (their `impl Workspace`), one file each beside the feature's own.
+#[cfg(target_family = "wasm")]
+pub(crate) mod web_state;
+pub(crate) mod agent_panel;
+pub(crate) mod loading;
+pub(crate) mod disk_poll;
+#[cfg(feature = "devtools")]
+pub(crate) mod devtools;
+/// Release builds drive no scripts (see `crate::devtools`'s stand-in).
+#[cfg(not(feature = "devtools"))]
+pub(crate) mod devtools {
+    pub fn start(_: &mut gpui::Window, _: &mut gpui::App) {}
+    pub fn opened(_: &mut gpui::Window, _: &mut gpui::App) {}
+    pub fn frame_probe() -> Option<gpui::AnyElement> { None }
+}
+#[cfg(target_os = "android")]
+pub(crate) mod android;
+pub(crate) mod settings;
+pub(crate) mod cloud;
+pub(crate) mod reminders;
+pub(crate) mod tray;
+pub(crate) mod update;
+pub(crate) mod quick_note;
+pub(crate) mod local_files;
+pub(crate) mod tabs;
+pub(crate) mod docmenu;
+pub(crate) mod versions;
+pub(crate) mod restore;
+pub(crate) mod confirm;
+pub(crate) mod nav_history;
+pub(crate) mod page_keys;
+pub(crate) mod sidebar_slide;
+pub(crate) mod page;
+pub(crate) mod session;
+pub(crate) mod focus;
+pub(crate) mod regions;
+pub(crate) mod on_top;
+pub(crate) mod zoom;
+pub(crate) mod phone;
+pub(crate) mod autosave;
+// The window's shared words and sizes live at the bottom, in `shell` and `design`.
+use crate::shell::{Ask, View, SaveStatus, RowMenu, DropImport, NewDoc, OpenFile, OpenFolder, ImportDoc, ImportFolder, ImportFromApps, ToggleSidebar, RevealInSidebar, FocusSearch, FindInDoc, ReplaceInDoc, OpenSettings, OpenAbout, CheckForUpdates, CloseWindow, Quit, HideApp, HideOthers, ShowAll, Minimize, Zoom, ToggleFullScreen, ToggleDarkMode, ConfirmOk, ConfirmCancel};
+use crate::design::{HEADER_H, DOC_MIN_W};
+use crate::design::{HEADER_ACTIONS_H, HEADER_INSET_L, HEADER_ACTIONS_GAP};
 
 /// Autosave waits for this pause in editing, but never longer than
 /// SAVE_MAX_DELAY after the oldest change not yet on disk.
@@ -25,21 +69,18 @@ const SAVE_DELAY: Duration = Duration::from_millis(500);
 const SAVE_DELAY_WATCHED: Duration = Duration::from_millis(300);
 const SAVE_MAX_DELAY: Duration = Duration::from_secs(2);
 
-actions!(workspace, [NewDoc, OpenFile, OpenFolder, ImportDoc, ImportFolder, ImportFromApps, ToggleSidebar, RevealInSidebar, FocusSearch, FindInDoc, ReplaceInDoc, OpenSettings, OpenAbout, CheckForUpdates, CloseWindow, Quit,
-    HideApp, HideOthers, ShowAll, Minimize, Zoom, ToggleFullScreen, ToggleDarkMode]);
-// A confirmation dialog's keys, in its own key context: ↩ is the action button, Esc.
-actions!(confirm, [ConfirmOk, ConfirmCancel]);
+
 
 thread_local! {
-    /// The menu bar is for a Markdown file:/leave out what it can't hold.
+    /// The menu bar is for a Markdown file: 插入 / 格式 leave out what it can't hold.
     static MENU_MARKDOWN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    ////as the menu names them: what the folders' next step is while the keys are on the
-    /// sidebar or a folder's page (「, as macOS's own apps say); else plain.
+    /// 撤销 / 重做 as the menu names them: what the folders' next step is while the keys are on the
+    /// sidebar or a folder's page (「撤销移动「阅读清单」」, as macOS's own apps say); else plain.
     static MENU_UNDO: std::cell::RefCell<(Option<String>, Option<String>)> = const { std::cell::RefCell::new((None, None)) };
 }
 
 /// The menu bar follows the document in the window in front; rebuilt only
-/// when that changes between a Markdown file and anything else, or/name another step.
+/// when that changes between a Markdown file and anything else, or 撤销 / 重做 name another step.
 pub fn menus_follow(markdown: bool, undo: (Option<String>, Option<String>), cx: &mut App) {
     let new_undo = MENU_UNDO.with(|u| if *u.borrow() != undo { *u.borrow_mut() = undo; true } else { false });
     if (MENU_MARKDOWN.replace(markdown) != markdown) | new_undo { set_menus(cx); }
@@ -48,9 +89,9 @@ pub fn menus_follow(markdown: bool, undo: (Option<String>, Option<String>), cx: 
 /// The menu bar, in the interface language.
 pub fn set_menus(cx: &mut App) { cx.set_menus(menu_bar(MENU_MARKDOWN.get())); }
 
-/// The menus; for a Markdown file without,and, which it can't keep.
+/// The menus; for a Markdown file without 提醒, 下划线 and 对齐, which it can't keep.
 fn menu_bar(markdown: bool) -> Vec<Menu> {
-    use crate::settings::tr;
+    use crate::l10n::tr;
     vec![
         Menu {
             name: "Kiku".into(),
@@ -77,7 +118,7 @@ fn menu_bar(markdown: bool) -> Vec<Menu> {
                 MenuItem::action(tr("新建笔记窗口", "New Note Window"), crate::quick_note::QuickNew),
                 MenuItem::action(tr("打开 Markdown 文件…", "Open Markdown File…"), OpenFile),
                 MenuItem::action(tr("添加文件夹…", "Add Folder…"), OpenFolder),
-                //uses things where they are;copies them in: two groups.
+                // 打开 uses things where they are; 导入 copies them in: two groups.
                 MenuItem::separator(),
                 MenuItem::action(tr("导入为文档…", "Import as Document…"), ImportDoc),
                 MenuItem::action(tr("导入文件夹…", "Import Folder…"), ImportFolder),
@@ -92,7 +133,7 @@ fn menu_bar(markdown: bool) -> Vec<Menu> {
             disabled: false,
         },
         // The standard Edit menu: its items act on the focused editor, and
-        // macOS addsandto it.
+        // macOS adds 听写 and 表情与符号 to it.
         Menu {
             name: tr("编辑", "Edit").into(),
             items: {
@@ -114,7 +155,7 @@ fn menu_bar(markdown: bool) -> Vec<Menu> {
             },
             disabled: false,
         },
-        //and: the menu-bar home of everything the page's
+        // 插入 and 格式: the menu-bar home of everything the page's
         // right-click menu offers, so no action is reachable only by shortcut.
         Menu {
             name: tr("插入", "Insert").into(),
@@ -171,17 +212,17 @@ fn menu_bar(markdown: bool) -> Vec<Menu> {
             },
             disabled: false,
         },
-        //(View). Its name per language, not through `tr`: the keyis the verb
+        // 显示 (View). Its name per language, not through `tr`: the key 显示 is the verb
         // "show" in the tables (Mostrar, Afficher…); these are the system's View menus.
         Menu {
             name: {
-                use crate::settings::Lang as L;
-                match crate::settings::lang() { L::Zh => "显示", L::ZhTw => "顯示", L::En => "View", L::Ja => "表示", L::Ko => "보기", L::Fr => "Présentation", L::Es => "Visualización", L::Ar => "عرض", L::Tr => "Görüntü", L::Vi => "Xem" }.into()
+                use crate::l10n::Lang as L;
+                match crate::l10n::lang() { L::Zh => "显示", L::ZhTw => "顯示", L::En => "View", L::Ja => "表示", L::Ko => "보기", L::Fr => "Présentation", L::Es => "Visualización", L::Ar => "عرض", L::Tr => "Görüntü", L::Vi => "Xem" }.into()
             },
             items: vec![
-                MenuItem::action(tr("放大", "Zoom In"), crate::zoom::ZoomInText),
-                MenuItem::action(tr("缩小", "Zoom Out"), crate::zoom::ZoomOutText),
-                MenuItem::action(tr("实际大小", "Actual Size"), crate::zoom::ResetTextZoom),
+                MenuItem::action(tr("放大", "Zoom In"), crate::shell::ZoomInText),
+                MenuItem::action(tr("缩小", "Zoom Out"), crate::shell::ZoomOutText),
+                MenuItem::action(tr("实际大小", "Actual Size"), crate::shell::ResetTextZoom),
                 MenuItem::separator(),
                 MenuItem::action(tr("切换深色 / 浅色", "Toggle Dark Mode"), ToggleDarkMode),
                 MenuItem::separator(),
@@ -222,8 +263,8 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("cmd-alt-b", ToggleSidebar, None),
         KeyBinding::new("cmd-\\", ToggleSidebar, None),
         KeyBinding::new("cmd-shift-b", RevealInSidebar, None),
-        KeyBinding::new(crate::copy_path::KEYS[0], crate::copy_path::CopyPath, None),
-        KeyBinding::new(crate::copy_path::KEYS[1], crate::copy_path::CopyRelativePath, None),
+        KeyBinding::new(crate::shell::COPY_PATH_KEYS[0], crate::shell::CopyPath, None),
+        KeyBinding::new(crate::shell::COPY_PATH_KEYS[1], crate::shell::CopyRelativePath, None),
         KeyBinding::new("cmd-j", FocusSearch, None),
         KeyBinding::new("cmd-f", FindInDoc, None),
         KeyBinding::new("cmd-shift-h", ReplaceInDoc, None),
@@ -243,18 +284,18 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("cmd-shift-w", CloseWindow, None),
         KeyBinding::new("cmd-q", Quit, None),
     ]);
-    // macOS app and window keys. ⌥⌘H stays with the editor's
-    //, the Feishu shortcut;is in the menu. On Windows
+    // macOS app and window keys. ⌥⌘H (隐藏其他) stays with the editor's
+    // 应用上次的颜色, the Feishu shortcut; 隐藏其他 is in the menu. On Windows
     // the system handles these (Win+↓, Alt+F4), and F11 is full screen.
     #[cfg(target_os = "macos")]
     cx.bind_keys([
         KeyBinding::new("cmd-h", HideApp, None),
         KeyBinding::new("cmd-m", Minimize, None),
         KeyBinding::new("ctrl-cmd-f", ToggleFullScreen, None),
-        // ⌥⌘D is the system's Dock hiding; ⌃⌘D is free in the app (Cocoa'sdoesn't reach GPUI)
+        // ⌥⌘D is the system's Dock hiding; ⌃⌘D is free in the app (Cocoa's 查询 doesn't reach GPUI)
         KeyBinding::new("ctrl-cmd-d", ToggleDarkMode, None),
     ]);
-    // Windows: F11 for full screen, and Ctrl+H foras in Office
+    // Windows: F11 for full screen, and Ctrl+H for 查找和替换 as in Office
     // and Notepad (written cmd-h: `shortcuts::pc_binding` maps cmd to
     // ctrl and drops a literal ctrl-h, Cocoa's backspace).
     #[cfg(not(target_os = "macos"))]
@@ -266,7 +307,7 @@ pub fn bind_keys(cx: &mut App) {
     cx.on_action(|_: &HideOthers, cx| cx.hide_other_apps());
     cx.on_action(|_: &ShowAll, cx| cx.unhide_other_apps());
     cx.on_action(|_: &CloseWindow, cx| {
-        if let Some(handle) = cx.active_window().and_then(|w| w.downcast::<Workspace>()) {
+        if let Some(handle) = cx.active_window().and_then(|w| crate::app::Win::of(w, cx)) {
             // Key dispatch already borrows this window; close after it returns.
             cx.defer(move |cx| {
                 if let Err(e) = handle.update(cx, |ws, window, cx| ws.close_window(window, cx)) { eprintln!("无法关闭笔记窗口：{e}"); }
@@ -274,11 +315,11 @@ pub fn bind_keys(cx: &mut App) {
         }
     });
     cx.on_action(|_: &Quit, cx| cx.defer(quit));
-    ///: the other of the two, kept as thepreference; under
+    // 切换深色 / 浅色: the other of the two, kept as the 外观 preference; under 跟随系统
     // the look is the system's, so this is the opposite of the system's. After the
     // key's dispatch, which borrows the window.
     cx.on_action(|_: &ToggleDarkMode, cx| cx.defer(|cx| {
-        let Some(h) = cx.windows().into_iter().find_map(|w| w.downcast::<Workspace>()) else { return };
+        let Some(h) = cx.windows().into_iter().find_map(|w| crate::app::Win::of(w, cx)) else { return };
         let to = if crate::theme::dark() { "light" } else { "dark" };
         let _ = h.update(cx, |ws, _, cx| ws.set_pref(|p| p.appearance = to.into(), cx));
     }));
@@ -287,132 +328,95 @@ pub fn bind_keys(cx: &mut App) {
     crate::editor::vim::bind_keys(cx);
     crate::zoom::bind_keys(cx);
     crate::focus::bind_keys(cx);
-    crate::nav_history::bind_keys(cx);
+    crate::app::nav_history::bind_keys(cx);
     crate::tabs::bind_keys(cx);
 }
 
-///: the open document is saved first; when that fails its dialog asks
-//// and quits afterwards. Call it outside any window update
+/// 退出: the open document is saved first; when that fails its dialog asks
+/// (重试 / 放弃修改) and quits afterwards. Call it outside any window update
 /// (`cx.defer`): a window on the update stack cannot be asked to save.
 pub fn quit(cx: &mut App) {
     crate::devtools::mark("quit");
     let ready = cx
         .windows()
         .into_iter()
-        .filter_map(|w| w.downcast::<Workspace>())
+        .filter_map(|w| crate::app::Win::of(w, cx)).collect::<Vec<_>>().into_iter()
         .map(|w| w.update(cx, |ws, _, cx| { ws.save_tabs(); ws.save_before(cx, |_, _, cx| cx.defer(quit)) }).unwrap_or(false))
         .fold(true, |ready, saved| ready & saved);
     if ready {
+        crate::usage::quitting();
         crate::devtools::mark("quitting");
         cx.quit();
     }
 }
 
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum SaveStatus {
-    /// Freshly opened, nothing saved this session: show the modification time.
-    Idle,
-    Saved,
-    Saving,
-    Failed(String),
-}
 
-/// Right-click / "…" menu on a sidebar row.
-#[derive(Clone, Debug)]
-pub struct RowMenu {
-    pub id: String,
-    pub pos: Point<Pixels>,
-    /// Which corner of the menu sits at `pos`.
-    pub corner: Anchor,
-    ///submenu open.
-    pub sub: bool,
-    /// Themenu for the checked rows.
-    pub batch: bool,
-    /// The "…" button it hangs from (`design::hang`), by its bounds' slot; None: a right-click, at the pointer.
-    pub from: Option<String>,
-}
 
-/// What the main pane shows: the open document, a folder's page,or.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum View {
-    Doc,
-    /// No page picked (a start, what was open went away): the default folder's page
-    /// (`Workspace::default_folder`), or the empty state when no folder is open.
-    Default,
-    Folder,
-    Trash,
-    Settings,
-    Graph,
-    Pdf,
-}
 
 /// A confirmation dialog and the pages it is about.
 #[derive(Clone, Debug)]
 pub enum Confirm {
-    ///(to the; `batch` for theselection.
+    /// 删除 (to the 回收站); `batch` for the 批量操作 selection.
     Delete { ids: Vec<String>, batch: bool },
-    ///→.
+    /// 回收站 → 恢复.
     Restore(String),
-    ///→.
+    /// 回收站 → 彻底删除.
     Purge(String),
-    ///→: every trashed page, permanently.
+    /// 回收站 → 清空回收站: every trashed page, permanently.
     EmptyTrash,
-    /// A folder's ⋯› →: the folder and the sweep's file names and sizes (#237).
+    /// A folder's ⋯ (设置 › 同步) → 检查未使用资源: the folder and the sweep's file names and sizes (#237).
     RemoveUnused(std::path::PathBuf, Vec<(String, u64)>),
-    ///(with /.
+    /// 隐藏引用列表 (with 不再提示) / 显示引用列表.
     Refs { show: bool, no_ask: bool },
     /// The open document could not be written before it was to be replaced
-    /// (another document,,:/, then carry on.
+    /// (another document, 新建, 退出): 重试 / 放弃修改, then carry on.
     SaveFailed,
     /// The library should move to real folders, and the user is asked first
-    /// (it is synced, or used from another computer):/.
+    /// (it is synced, or used from another computer): 改用文件夹 / 稍后.
     Migrate(crate::store::ConsentReason),
-    ///a top-level folder (key, name): the folder and its files stay.
+    /// 从侧栏移除 a top-level folder (key, name): the folder and its files stay.
     RemoveFolder(String, String),
-    /// Cloud sync'sfor a top-level folder (key, name): its files here stay.
+    /// Cloud sync's 从云端删除 for a top-level folder (key, name): its files here stay.
     RemoveFromCloud(String, String),
-    ///'sfor one top-level folder (key, name, how many items), thenthere.
+    /// 管理空间's 清空回收站 for one top-level folder (key, name, how many items), then 检查未使用资源 there.
     EmptyTrashOf(String, String, usize),
-    ///'s asksby time or file,,: words and action in `cloud::ui::space`.
+    /// 云端空间's asks (清除历史版本 by time or file, 从云端删除, 永久删除): words and action in `cloud::ui::space`.
     Space(crate::cloud::ui::space::Ask),
-    /// A folder's→for the change selected there (`history_folder`).
+    /// A folder's 版本历史 → 恢复到此版本 for the change selected there (`history_folder`).
     #[cfg_attr(target_family = "wasm", allow(dead_code))]
     RestoreFolder,
     /// The web client's session ended (signed out elsewhere, run out, the account deleted) with
-    /// these files not in the cloud://this browser's copies.
+    /// these files not in the cloud: 重新登录 / 下载这些文件 / 清除 this browser's copies.
     #[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
     ClearBrowser(Vec<String>),
-    /// Settings › Sync's(the account's email): everything in the cloud is deleted.
+    /// Settings › Sync's 注销账号 (the account's email): everything in the cloud is deleted.
     DeleteAccount(String),
-    /// Settings › Sync'sfor a server of one's own: the old link stops working.
+    /// Settings › Sync's 更换密钥 for a server of one's own: the old link stops working.
     RotateKey,
-    ///Markdown /Quietwhen the other format drops something.
+    /// 转换为 Markdown / 转换为 Kiku 文档 when the other format drops something.
     Convert { id: String, markdown: bool, losses: Vec<crate::markdown::Loss> },
     /// Dropped on the sidebar from outside: import it into the library there?
     Import { what: DropImport, target: crate::sidebar_drop::SidebarDropAt },
-    ///on a very big folder: add it? The first one is asked about.
+    /// 添加文件夹… on a very big folder: add it? The first one is asked about.
     AddFolder(Vec<(std::path::PathBuf, fdl_core::shown::Survey)>),
-    ///›'sturned off (#611): what that means, then off.
+    /// 设置 › 版本历史's 保存本机历史版本 turned off (#611): what that means, then off.
     HistoryOff,
-    /// A link to a file that would run a program (`local_files::runs_program`)://.
+    /// A link to a file that would run a program (`local_files::runs_program`): 运行 / 在访达中显示 / 取消.
     RunFile(std::path::PathBuf),
-    /// Another app's link (`external_link`), its scheme not allowed yet:, with.
+    /// Another app's link (`external_link`), its scheme not allowed yet: 打开, with 始终允许.
     OpenApp { url: String, scheme: String, always: bool },
-    ///›'s: how many versions and bytes go.
+    /// 设置 › 版本历史's 清除本机历史版本: how many versions and bytes go.
     ClearHistory(usize, u64),
-    /// The web's(its: the name typed.
-    NewFolder(Entity<crate::input::TextField>),
-    ///›'s: the version.
+    /// The web's 新建文件夹 (its 添加文件夹…): the name typed.
+    NewFolder(Entity<crate::design::Input>),
+    /// 设置 › 更新日志's 回滚到此版本: the version.
     Rollback(String),
-    /// First launch couldn't make the library in Documents (#660: Windows'or an antivirus
-    /// refusing the write): where, why, and whether it was refused./.
+    /// First launch couldn't make the library in Documents (#660: Windows' 受控文件夹访问 or an antivirus
+    /// refusing the write): where, why, and whether it was refused. 选择其他位置… / 稍后.
     LibraryFailed { at: std::path::PathBuf, why: String, denied: bool },
 }
 
-/// What a sidebar drop would import: files and folders from the Finder.
-#[derive(Clone, Debug)]
-pub enum DropImport { Files(Vec<std::path::PathBuf>) }
 
 /// What to do once the open document is safely on disk (or its changes given up).
 pub type AfterSave = Box<dyn FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>)>;
@@ -422,64 +426,85 @@ pub type AfterSave = Box<dyn FnOnce(&mut Workspace, &mut Window, &mut Context<Wo
 struct ListedDocs { root: String, entries: crate::shared_store::Rows, trash: Vec<crate::store::TrashEntry>, warnings: Vec<String> }
 struct DeletedDocs { deleted: Vec<String>, errors: Vec<String>, changes: Vec<crate::store::FileDelta> }
 
-/// Inlineof a sidebar row.
+/// Inline 重命名 of a sidebar row.
 pub struct Rename {
     pub id: String,
     pub field: Entity<TextField>,
     _subs: Vec<Subscription>,
 }
 
+/// A feature's dialog over the window: its entity, which holds its own state, and the window
+/// listening to what it asks (`Workspace::layer`).
+pub struct Layer<T> { pub view: Entity<T>, _sub: Subscription }
+
+/// A feature's callback that calls the window back (`f` with it), for a feature drawn by a function.
+pub(crate) fn hook(cx: &Context<Workspace>, f: impl Fn(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static) -> Rc<dyn Fn(&mut Window, &mut App)> {
+    let ws = cx.entity().downgrade();
+    Rc::new(move |window, cx| { let _ = ws.update(cx, |w, cx| f(w, window, cx)); })
+}
+
+/// A window that shows a `Workspace`, under GPUI Kit's root (`design::kit::open`): what a
+/// `crate::app::Win` was before the root was GPUI Kit's, with the same `update` / `read` /
+/// `entity`.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Win(AnyWindowHandle);
+
+impl Win {
+    /// `handle` if it shows a `Workspace`.
+    pub fn of(handle: AnyWindowHandle, _: &App) -> Option<Win> { crate::design::kit::shows::<Workspace>(handle).then_some(Win(handle)) }
+    pub fn update<C: AppContext, R>(&self, cx: &mut C, f: impl FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>) -> R) -> anyhow::Result<R> {
+        self.0.update(cx, move |root, window, cx| {
+            let ws = ws_in(&root, cx).map_err(|_| anyhow::anyhow!("no workspace in the window"))?;
+            Ok(ws.update(cx, |w, cx| f(w, window, cx)))
+        })?
+    }
+    pub fn read<'a>(&self, cx: &'a App) -> anyhow::Result<&'a Workspace> { Ok(self.entity(cx)?.read(cx)) }
+    pub fn read_with<C: AppContext, R>(&self, cx: &C, f: impl FnOnce(&Workspace, &App) -> R) -> anyhow::Result<R> {
+        let h = self.0;
+        self.0.read(cx, move |_: Entity<crate::design::kit::Root>, cx| {
+            let ws = crate::design::kit::content::<Workspace>(h, cx).ok_or_else(|| anyhow::anyhow!("no workspace in the window"))?;
+            Ok(f(ws.read(cx), cx))
+        })?
+    }
+    pub fn entity(&self, cx: &App) -> anyhow::Result<Entity<Workspace>> { crate::design::kit::content::<Workspace>(self.0, cx).ok_or_else(|| anyhow::anyhow!("no workspace in the window")) }
+    pub fn is_active(&self, cx: &mut App) -> Option<bool> { self.0.downcast::<crate::design::kit::Root>()?.is_active(cx) }
+    pub fn handle(&self) -> AnyWindowHandle { self.0 }
+}
+
+
+/// The windows that show a `Workspace`, in the app's order.
+pub fn workspaces(cx: &App) -> Vec<Win> { cx.windows().into_iter().filter_map(|w| Win::of(w, cx)).collect() }
+
+/// The `Workspace` under a window's root view (the `AnyView` a window's `update` hands over).
+pub fn ws_in(root: &AnyView, cx: &App) -> Result<Entity<Workspace>, ()> { crate::design::kit::inner::<Workspace>(root, cx).ok_or(()) }
+
+/// Opens a window showing the `Workspace` `build` makes, under GPUI Kit's root.
+pub fn open_workspace(options: WindowOptions, build: impl FnOnce(&mut Window, &mut App) -> Entity<Workspace> + 'static, cx: &mut App) -> Task<anyhow::Result<Win>> {
+    let open = crate::design::kit::open(options, build, cx);
+    cx.spawn(async move |cx| {
+        let h: AnyWindowHandle = open.await.map(Into::into)?;
+        cx.update(|cx| Win::of(h, cx)).ok_or_else(|| anyhow::anyhow!("no workspace in the window"))
+    })
+}
+
 pub struct Workspace {
+    /// The files a feature's change writes, while `Ask::WhenSaved` runs it (`session`).
+    pub(crate) tracking: Option<(crate::store::FileChanges, &'static str)>,
     pub quick_note: bool,
     /// Whose size this window's frame is written down as.
     pub frame: crate::quick_note::Frame,
-    /// The note thiswindow made, and the title it was given: closed
-    /// as it was made, it goes to the›.
+    /// The note this 快速笔记 window made, and the title it was given: closed
+    /// as it was made, it goes to the 回收站 (设置 › 关闭时删除空白笔记).
     quick_made: Option<(String, String)>,
-    pub shortcut_recording: Option<String>,
-    pub shortcut_strokes: Vec<String>,
-    /// The failed change: (action, message); an empty action is page-wide.
-    pub shortcut_error: Option<(String, String)>,
-    pub settings_page: crate::settings::Page,
-    /// The pagewas opened from, wheregoes back to.
+    /// The page 设置 was opened from, where 返回 goes back to.
     pub settings_from: View,
     /// A phone's way back (「‹」 and the edge swipe).
     pub phone_nav: crate::phone_nav::PhoneNav,
     pub phone: crate::phone::Phone,
-    /// A phone'sshows its list of sections (iOS's Settings) until one is picked.
-    pub settings_index: bool,
-    ///was opened from a phone'slist, so itsgoes back there.
+    /// 回收站 was opened from a phone's 设置 list, so its 返回 goes back there.
     pub trash_from_settings: bool,
-    /// Whetherwas last drawn at a phone's width (itsgoes to the list first).
-    pub settings_phone: std::cell::Cell<bool>,
-    ///: snapshots kept per document (1–30), cached for the settings page.
-    pub history_limit: u32,
-    ///'s theme dropdown while open: the theme its preview shows.
-    pub theme_menu: Option<String>,
-    /// Where the theme dropdown's button was drawn last frame.
-    pub theme_anchor: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>,
-    ///'s language dropdown while open: the highlighted language.
-    pub lang_menu: Option<crate::settings::Lang>,
-    pub lang_anchor: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>,
-    ///'s other dropdowns,,: the open one, and
-    /// where each button was drawn last frame.
-    pub pref_menu: Option<crate::settings::PrefMenu>,
-    pub pref_anchors: std::rc::Rc<std::cell::RefCell<std::collections::HashMap<SharedString, Bounds<Pixels>>>>,
-    ///'s font list while open (its search field lives in here), and
-    /// where each of its two buttons was drawn last frame.
-    pub font_menu: Option<crate::settings::FontMenu>,
-    pub font_anchors: std::rc::Rc<std::cell::RefCell<std::collections::HashMap<&'static str, Bounds<Pixels>>>>,
-    ///'s filter field.
-    pub settings_filter: Entity<TextField>,
-    ///›'sand, saved as they are typed.
-    pub quick_path_field: Entity<TextField>,
-    pub quick_name_field: Entity<TextField>,
-    ///››, saved as typed once it reads as a proxy's address.
-    pub sync_proxy_field: Entity<TextField>,
-    ///››.
-    pub profile_name_field: Entity<TextField>,
-    ///›: the picture being cut (`settings::AvatarCrop`).
-    pub avatar_crop: Option<crate::profile_ui::AvatarCrop>,
+    /// 设置's pages and their menus.
+    pub(crate) settings: Entity<crate::settings::view::SettingsView>,
     native_sidebar: crate::native_header::NativeSidebar,
     pub store: SharedStore,
     /// Changed only through `set` / `edit` / `take`, which move its `generation` (entries.rs).
@@ -487,8 +512,8 @@ pub struct Workspace {
     pub current: Option<String>,
     pub editor: Option<Entity<Editor>>,
     pub search: Entity<TextField>,
-    /// Keyboard highlight inside search results.
-    pub search_sel: Option<usize>,
+    /// 搜索's dialog, its selection, menu and scroll with it.
+    pub(crate) search_dlg: Entity<crate::search::SearchDialog>,
     pub sidebar_open: bool,
     /// The sidebar sliding open or shut (`sidebar_slide`); None at rest.
     pub(crate) slide: Option<crate::sidebar_slide::Slide>,
@@ -509,18 +534,14 @@ pub struct Workspace {
     /// the sidebar fits shows it again.
     pub(crate) sidebar_auto_hidden: bool,
     pub folder_current: Option<String>,
-    /// Themenu open: the folder it creates in, where it hangs, and the "+" it hangs from (its
-    /// key), which shows open by that key rather than by matching where it now sits.
-    pub create_menu: Option<(Option<String>, Point<Pixels>, SharedString)>,
-    /// Themenu's keyboard andsubmenu.
-    pub create_nav: crate::folders::CreateNav,
+    /// The 新建 menu every "+" opens.
+    pub(crate) create: Entity<crate::folders::CreateMenu>,
     /// The account row's menu (web client, iOS), open: the row's bounds when it was pressed (`hang` places the menu).
     pub account_menu: Option<Bounds<Pixels>>,
     /// A breadcrumb's "…" open: the crumbs it folds, where its menu hangs.
     pub crumb_menu: Option<(Vec<crate::folders::Crumb>, Point<Pixels>, Anchor)>,
-    pub folder_drag: crate::sidebar_drag::SidebarDrag,
     /// Moves and renames shown before they are on disk (`tree_writes.rs`).
-    pub(crate) tree_writes: crate::tree_writes::TreeWrites,
+    pub(crate) tree_writes: crate::app::session::TreeWrites,
     /// This window, for what comes back from the background and needs it.
     pub(crate) window: AnyWindowHandle,
     /// The search dialog (command-center style) is open.
@@ -539,30 +560,95 @@ pub struct Workspace {
     pub(crate) tab_pending: Option<String>,
     pub status: SaveStatus,
     pub row_menu: Option<RowMenu>,
-    /// Cloud sync: the sidebar's amber dot explaining itself (folder key, where it hangs).
-    pub cloud_pop: Option<(String, Point<Pixels>)>,
     /// The document and its folder's count of conflict records the editor's bars were read for.
     pub conflicts_for: Option<(String, usize)>,
     pub rename: Option<Rename>,
     pub(crate) file_history: crate::file_history::FileHistory,
-    ///›/.
+    /// 前往 › 后退 / 前进.
     pub(crate) nav: crate::nav_history::NavHistory,
     /// Last-frame bounds of each row's "…" button, to hang its menu from.
     pub more_bounds: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
     /// Header "…" menu and its open submenu.
     pub doc_menu: bool,
     pub doc_sub: Option<DocSub>,
-    ///(the "…" menu): this window floats above other apps'; not remembered.
+    /// 窗口保持在最前 (the "…" menu): this window floats above other apps'; not remembered.
     pub on_top: bool,
-    ///(the 「…」 menu, ⌘.): the document alone in the window; not remembered.
+    /// 专注模式 (the 「…」 menu, ⌘.): the document alone in the window; not remembered.
     pub focus_mode: crate::focus::Focus,
     /// Last-frame bounds of the open submenu (clicks there keep the menu open).
     pub doc_sub_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
-    pub doc_info: Option<DocInfo>,
-    ///(`comments_page.rs`).
-    pub comments_page: Option<crate::comments_page::CommentsPage>,
-    ///of a top-level folder (`assets_page.rs`, #586).
-    pub assets_page: Option<crate::assets_page::AssetsPage>,
+    pub doc_info: Option<Layer<DocInfo>>,
+    /// 所有评论 (`comments_page.rs`).
+    pub comments_page: Option<Layer<crate::comments_page::CommentsPage>>,
+    /// 图片与附件 of a top-level folder (`assets_page.rs`, #586).
+    pub assets_page: Option<Layer<crate::assets_page::AssetsPage>>,
+    /// 用邮箱登录 under way (`cloud::ui::email`).
+    pub email_login: Option<Layer<crate::cloud::ui::email::EmailLogin>>,
+    /// 输入恢复码 for a folder still end-to-end encrypted, while its dialog is open (`cloud::ui::e2ee`).
+    pub e2ee_recover: Option<Layer<crate::cloud::ui::e2ee::Form>>,
+    /// The tab in front's 版本历史: its drawer, the version in the page's place (`app::versions`).
+    pub versions: Entity<crate::history::Versions>,
+    /// Which `versions` the window follows (`watch_versions`).
+    pub(crate) versions_watched: Option<(EntityId, Subscription)>,
+    pub(crate) synced_note_generation: u64,
+    /// 批量操作: the rows checked, the sidebar's and the folder page's.
+    pub(crate) batch: Entity<crate::sidebar_batch::Batch>,
+    /// The open confirmation dialog.
+    pub confirm: Option<Confirm>,
+    /// The dialog's focus while it is up, and where focus was before it
+    /// opened (given back when it closes); `None` while no dialog has it.
+    pub confirm_focus: FocusHandle,
+    pub confirm_return: Option<Option<WeakFocusHandle>>,
+    /// The keyboard while 导出 Markdown or 文档信息 dialog (the confirmation has its own, `confirm_focus`) is open.
+    pub dialog_focus: crate::design::DialogFocus,
+    /// The sidebar, the header and the page, for F6 and Esc (`regions.rs`).
+    pub(crate) parts: crate::regions::Parts,
+    /// A folder page's items from the keyboard (`page_keys`).
+    pub(crate) page_nav: crate::page_keys::PageNav,
+    pub view: View,
+    pub folder_page: Entity<crate::folder_page::FolderPage>,
+    /// The sidebar's tree (`sidebar_tree::Sidebar`).
+    pub(crate) sidebar: Entity<crate::sidebar_tree::Sidebar>,
+    /// 回收站 rows, refreshed when the page opens or changes.
+    pub trash: Vec<crate::store::TrashEntry>,
+    /// 回收站's page, its menus with it.
+    pub(crate) trash_page: Entity<crate::trash::TrashPage>,
+    /// 表格 (文件夹表): the folder pages' tables open.
+    pub(crate) folder_tables: Entity<crate::folder_table::FolderTables>,
+    pub move_dlg: Option<Layer<crate::move_dialog::MoveDialog>>,
+    /// 导出 Markdown 设置.
+    pub export_md: Option<Layer<crate::export::ExportMd>>,
+    /// 从其他应用导入… while open.
+    pub import_apps: Option<Layer<crate::import_apps::ImportApps>>,
+    /// 编辑 / 阅读 dropdown, and the mode button's last-frame bounds.
+    pub mode_menu: bool,
+    pub mode_btn_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
+    /// The header "…" button, which the doc menu hangs from.
+    pub more_btn_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
+    /// The 快捷键 drawer, and the help button's menu (open while hovered).
+    pub shortcuts: bool,
+    pub(crate) focus: FocusHandle,
+    pub(crate) save_task: Option<Task<()>>,
+    /// The open page's saves written on other threads (autosave.rs).
+    pub(crate) autosave: crate::app::autosave::Autosave,
+    /// Writes 最近打开 and 阅读位置 once switching documents stops (#324).
+    view_state_task: Option<Task<()>>,
+    /// 原位恢复 (restore.rs): the place in front as last seen, and its write waiting for it to stand still.
+    pub(crate) place_seen: Option<u64>,
+    pub(crate) place_task: Option<Task<()>>,
+    /// When the oldest edit not yet on disk was made: a save waits for a
+    /// pause in typing, but never longer than `SAVE_MAX_DELAY` after it.
+    pub(crate) dirty_since: Option<Instant>,
+    /// The open document has changes not yet on disk (cleared only by a
+    /// successful save or by 放弃修改).
+    pub(crate) unsaved: bool,
+    /// Held back by a failed save: runs after 重试 succeeds or 放弃修改.
+    pub(crate) after_save: Option<AfterSave>,
+    pub(crate) editor_sub: Option<Subscription>,
+    /// Opened while the first listing runs: the start document opens once it is done.
+    start_later: bool,
+    /// The loading layer covered the note area when the listing came back: it fades out there.
+    load_cover: bool,
     pub inspector: crate::inspector::InspectorState,
     pub graph: crate::graph::GraphState,
     pub pdf_view: Option<crate::pdf_pane::PdfPaneState>,
@@ -570,103 +656,13 @@ pub struct Workspace {
     pub ai_chat: Option<crate::ai::AiChatState>,
     pub ai_fields: Option<crate::ai::AiSettingsFields>,
     pub voice_rec: Option<crate::ai::VoiceRecState>,
-    ///under way (`cloud::ui::email`).
-    pub email_login: Option<crate::cloud::ui::email::EmailLogin>,
-    ///or, while its dialog is open (`cloud::ui::e2ee`).
-    pub e2ee_recover: Option<crate::cloud::ui::e2ee::Form>,
-    ///drawer, open for `HistoryView::id`.
-    pub history: Option<crate::history::HistoryView>,
-    /// A snapshot is on screen: the editor state to put back, and which one.
-    pub preview: Option<crate::history::Preview>,
-    ///: the row's name being typed.
-    pub version_rename: Option<crate::history::VersionRename>,
-    pub(crate) synced_note_generation: u64,
-    pub list_scroll: ScrollHandle,
-    pub search_scroll: ScrollHandle,
-    /// Lowercased titles and bodies and the last query's hits, see [`crate::search::SearchCache`].
-    pub search_cache: std::cell::RefCell<crate::search::SearchCache>,
-    /// Last-frame bounds of the row menu'ssubmenu.
-    pub row_sub_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
-    ///mode: the checked docs of, in check order.
-    pub batch: Option<Vec<String>>,
-    /// The top-level folderwas entered from (its heading's "…"): only its rows check.
-    /// None: every row (a folder page's, Shift-click outside any).
-    pub batch_top: Option<String>,
-    /// The open confirmation dialog.
-    pub confirm: Option<Confirm>,
-    /// The dialog's focus while it is up, and where focus was before it
-    /// opened (given back when it closes); `None` while no dialog has it.
-    pub confirm_focus: FocusHandle,
-    pub confirm_return: Option<Option<WeakFocusHandle>>,
-    /// The keyboard whileMarkdown ordialog (the confirmation has its own, `confirm_focus`) is open.
-    pub dialog_focus: crate::design::DialogFocus,
-    /// The sidebar, the header and the page, for F6 and Esc (`regions.rs`).
-    pub(crate) parts: crate::regions::Parts,
-    /// The sidebar tree's keyboard cursor (`tree_keys`), and the row its ring is on this frame.
-    pub(crate) tree_cursor: Option<String>,
-    pub(crate) tree_lit: Option<String>,
-    /// A folder page's items from the keyboard (`page_keys`).
-    pub(crate) page_nav: crate::page_keys::PageNav,
-    pub view: View,
-    pub folder_page: crate::folder_page::FolderPage,
-    pub settings_scroll: ScrollHandle,
-    ///rows, refreshed when the page opens or changes.
-    pub trash: Vec<crate::store::TrashEntry>,
-    /// Arow's menu: the page and where it opens.
-    pub trash_menu: Option<(String, Point<Pixels>, Anchor)>,
-    ///'sdropdown is open.
-    pub trash_days_menu: bool,
-    /// Folded sidebar sections:, then two unusednever folds, #421;is gone).
-    pub folded: [bool; 3],
-    /// Top-level folder folders folded shut in the sidebar, by key.
-    pub folded_tops: std::collections::HashSet<String>,
-    /// Expanded pages of thetree.
-    pub expanded: HashSet<String>,
-    /// The folded folder the sidebar marks for an open page hidden in it (`here_row`), worked out
-    /// once a frame, and what it was worked out from.
-    pub(crate) sidebar_here: Option<String>,
-    pub(crate) here_from: Option<(View, Option<String>, Option<String>, u64, HashSet<String>)>,
-    /// Where a drag from the Finder would land in the sidebar.
-    pub sidebar_drop: Option<crate::sidebar_drop::SidebarDropAt>,
-    pub move_dlg: Option<crate::tree::MoveDialog>,
-    ///Markdown.
-    pub export_md: Option<crate::transfer::ExportMd>,
-    ///while open.
-    pub import_apps: Option<crate::transfer::ImportApps>,
-    ////dropdown, and the mode button's last-frame bounds.
-    pub mode_menu: bool,
-    pub mode_btn_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
-    /// The header "…" button, which the doc menu hangs from.
-    pub more_btn_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
-    /// Thedrawer, and the help button's menu (open while hovered).
-    pub shortcuts: bool,
-    pub(crate) focus: FocusHandle,
-    pub(crate) save_task: Option<Task<()>>,
-    /// Writesandonce switching documents stops (#324).
-    view_state_task: Option<Task<()>>,
-    ///(restore.rs): the place in front as last seen, and its write waiting for it to stand still.
-    pub(crate) place_seen: Option<u64>,
-    pub(crate) place_task: Option<Task<()>>,
-    /// When the oldest edit not yet on disk was made: a save waits for a
-    /// pause in typing, but never longer than `SAVE_MAX_DELAY` after it.
-    pub(crate) dirty_since: Option<Instant>,
-    /// The open document has changes not yet on disk (cleared only by a
-    /// successful save or by.
-    pub(crate) unsaved: bool,
-    /// Held back by a failed save: runs aftersucceeds or.
-    pub(crate) after_save: Option<AfterSave>,
-    pub(crate) editor_sub: Option<Subscription>,
-    /// Opened while the first listing runs: the start document opens once it is done.
-    start_later: bool,
-    /// The loading layer covered the note area when the listing came back: it fades out there.
-    load_cover: bool,
     _subs: Vec<Subscription>,
 }
 
 
 /// The system's notification (only logged when scripted): macOS's through osascript, a toast on
 /// Windows (toast.rs), the desktop's on Linux (GPUI's, over D-Bus). Until 0.2.11 only macOS had one:
-/// elsewherecame due without a word.
+/// elsewhere 日期提醒 came due without a word.
 pub(crate) fn notify_system(title: &str, body: &str, cx: &mut App) {
     if crate::devtools::scripted() || cfg!(any(target_family = "wasm", target_os = "ios", target_os = "android")) {
         return eprintln!("notification: {title} / {body}");
@@ -693,11 +689,11 @@ impl Workspace {
     /// only when that write touched it.
     pub(crate) fn sync_peers(&self, cx: &mut Context<Self>, entries: &crate::shared_store::Rows, trash: Option<&[crate::store::TrashEntry]>) {
         let me = cx.entity_id();
-        for handle in cx.windows().into_iter().filter_map(|w| w.downcast::<Workspace>()) {
+        for handle in crate::app::workspaces(cx).into_iter() {
             if !handle.is_active(cx).is_some_and(|yes| yes) || handle.entity(cx).is_ok_and(|e| e.entity_id() == me) { continue }
             let (entries, trash) = (entries.clone(), trash.map(<[_]>::to_vec));
             let _ = handle.update(cx, |ws, _, cx| {
-                ws.entries.set(entries); if let Some(trash) = trash { ws.trash = trash; } ws.sort();
+                ws.entries.set(entries); if let Some(trash) = trash { ws.trash = trash; } ws.sort(cx);
                 cx.notify();
             });
         }
@@ -708,7 +704,7 @@ impl Workspace {
     }
 
     pub fn new_window(quick: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        Self::build_window(quick, None, None, window, cx)
+        fdl_core::perf::timed("workspace", || Self::build_window(quick, None, None, window, cx))
     }
 
     /// A window of its own for `document` (`None`: a new quick note); its sidebar as `opener`'s.
@@ -719,17 +715,16 @@ impl Workspace {
     fn build_window(quick: bool, document: Option<String>, opener: Option<crate::quick_note::Opener>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         use crate::quick_note::Frame;
         let frame = if !quick { Frame::Main } else if document.is_some() { Frame::Document } else { Frame::Quick };
-        crate::settings::load();
+        crate::prefs::load();
         crate::settings::check_fonts(cx);
-        //'s download list shows progress and what arrived.
-        cx.observe_global::<crate::font_downloads::Tick>(|ws, cx| if ws.font_menu.is_some() { cx.notify() }).detach();
+        // 文档字体's download list shows progress and what arrived.
         cx.observe_global::<crate::font_downloads::Changed>(|_, cx| cx.notify()).detach();
         // cloud sync: Settings › Sync, the sidebar's marks and the conflict bars follow its status
         if cx.has_global::<crate::cloud::Cloud>() { cx.observe_global::<crate::cloud::Cloud>(|_, cx| cx.notify()).detach(); }
         if !cx.has_global::<SharedStore>() { cx.set_global(SharedStore::open()); }
         let mut store = cx.global::<SharedStore>().clone();
         // A big library's first listing goes on in the background (`loading`).
-        let listed = crate::loading::begin(&mut store, cx);
+        let listed = fdl_core::perf::timed("listing", || crate::app::loading::begin(&mut store, cx));
         let start_later = listed.is_none();
         let entries = listed.unwrap_or_default();
         let search = cx.new(|cx| {
@@ -739,30 +734,10 @@ impl Workspace {
             f.tab_events = true;
             f
         });
-        let settings_filter = cx.new(|cx| {
-            let mut f = TextField::new(crate::settings::tr("搜索快捷键", "Search shortcuts"), cx);
-            f.placeholder_color = Theme::text_disabled();
-            f
-        });
-        let quick_field = |placeholder: &'static str, text: &str, cx: &mut Context<Self>| cx.new(|cx| {
-            let mut f = TextField::new(placeholder, cx);
-            f.placeholder_color = Theme::text_disabled();
-            f.set_text(text, cx);
-            f
-        });
-        let p = crate::settings::prefs();
-        let (quick_path_field, quick_name_field) = (quick_field("YYYY/MM", &p.quick_note_path, cx), quick_field("YYYYMMDD", &p.quick_note_name, cx));
-        let sync_proxy_field = quick_field(crate::settings::tr("跟随系统", "System"), &p.sync_proxy, cx);
-        let profile_name_field = quick_field(Box::leak(fdl_core::comments::system_author().into_boxed_str()), &p.profile_name, cx);
         crate::profile::sync_person();
         // #497: the disk is looked at again at once when a window can be seen again (`disk_poll`).
-        let subs = vec![
+        let mut subs = vec![
             cx.observe_window_visibility(window, |_, v, _, _| if v.is_visible() { crate::disk_poll::poke() }),
-            cx.subscribe(&settings_filter, |_, _, ev: &TextFieldEvent, cx| if matches!(ev, TextFieldEvent::Changed) { cx.notify(); }),
-            cx.subscribe(&quick_path_field, |w, f, ev: &TextFieldEvent, cx| if matches!(ev, TextFieldEvent::Changed) { let t = f.read(cx).text.clone(); w.set_pref(|p| p.quick_note_path = t, cx); }),
-            cx.subscribe(&quick_name_field, |w, f, ev: &TextFieldEvent, cx| if matches!(ev, TextFieldEvent::Changed) { let t = f.read(cx).text.clone(); w.set_pref(|p| p.quick_note_name = t, cx); }),
-            cx.subscribe(&profile_name_field, |w, f, ev: &TextFieldEvent, cx| if matches!(ev, TextFieldEvent::Changed) { let t = f.read(cx).text.trim().to_string(); w.set_pref(|p| p.profile_name = t, cx); crate::profile::sync_person(); }),
-            cx.subscribe(&sync_proxy_field, |w, f, ev: &TextFieldEvent, cx| if matches!(ev, TextFieldEvent::Changed) { w.proxy_typed(f.read(cx).text.trim().to_string(), cx) }),
             cx.observe_window_bounds(window, |this, window, cx| crate::quick_note::remember(window, this.frame, cx)),
             // What had the keys is gone (a menu closed under them): back to whoever had them before it,
             // else the nearest thing around it, else the window's own keys (`sidebar_keys`).
@@ -773,17 +748,15 @@ impl Workspace {
                 window.focus(if quiet { &this.focus } else { &f }, cx);
             }),
             // The system switched between light and dark (or the app's own look changed).
-            cx.observe_window_appearance(window, |this, _, cx| if crate::settings::sync_dark(cx) { crate::settings::refresh_all(this, cx); }),
+            cx.observe_window_appearance(window, |this, _, cx| if crate::settings::sync_dark(cx) { crate::app::settings::refresh_all(this, cx); }),
             cx.observe_window_activation(window, |this, window, cx| {
                 let _s = crate::devtools::span("activate");
-                #[cfg(not(target_family = "wasm"))]
-                crate::cloud::e2ee::FRONT.store(window.is_window_active(), std::sync::atomic::Ordering::Relaxed);
                 if window.is_window_active() {
-                    crate::settings::reread(this, cx);
+                    crate::app::settings::reread(this, cx);
                     if let Some(id) = &this.current { crate::quick_note::used(id, cx); }
                     // Several windows share one top-level folder in front: the one coming forward
                     // puts its own back (its pasted images, its look).
-                    if let Some(id) = this.current.clone().or_else(|| this.folder_current.clone()) && this.store.set_active(&id) { cx.defer(crate::settings::top_switched); }
+                    if let Some(id) = this.current.clone().or_else(|| this.folder_current.clone()) && this.store.set_active(&id) { cx.defer(crate::app::settings::top_switched); }
                     // A write of the tree on its way holds the library's lock, and lists it when it lands.
                     // Listed off the main thread, as the 2 s look lists (`relist`): listing here took 40 ms
                     // in a library of 15,000 notes, the first frames after coming forward dropped.
@@ -794,38 +767,21 @@ impl Workspace {
                     }
                     // An attachment another program wrote meanwhile: its card says so.
                     if let Some(ed) = this.editor.clone() { ed.update(cx, |e, cx| e.files_changed(cx)); }
-                    crate::update::check_if_stale(cx); crate::cloud::Cloud::focused(cx); cx.notify();
+                    crate::update::check_if_stale(cx); crate::usage::opened(); crate::cloud::Cloud::focused(cx); cx.notify();
                 }
                 else if !this.store.file_task_busy() { this.cancel_card_drag(cx); this.end_folder_drag(true, cx); this.cancel_shortcut_recording(cx); if !this.tree_writes_pending() {
-                    // (a computer's window comes back to the cell being edited, which its blur keeps; a phone's app may not come back)
-                    if cfg!(any(target_os = "ios", target_os = "android")) { this.flush(cx); } else { this.flush_in_use(cx); }
+                    // (a computer's window comes back to the cell being edited, which its blur keeps, and writes it
+                    // off the main thread, no key to wait for: a 1M-character page held it 54–83 ms; a phone's app may not come back)
+                    if cfg!(any(target_os = "ios", target_os = "android")) { this.flush(cx); } else { this.autosave_copying(true, cx); }
                 } }
-            }),
-            cx.subscribe_in(&search, window, |this, _, ev: &TextFieldEvent, window, cx| {
-                match ev {
-                    TextFieldEvent::Changed => {
-                        this.search_sel = this.default_search_sel(cx);
-                        this.search_scroll.set_offset(point(px(0.), px(0.)));
-                    }
-                    TextFieldEvent::Tab => this.search_tab(window, cx),
-                    TextFieldEvent::Up => this.move_search_sel(-1, cx),
-                    TextFieldEvent::Down => this.move_search_sel(1, cx),
-                    TextFieldEvent::Submit => {
-                        if let Some(ix) = this.search_sel {
-                            this.pick_search(ix, window, cx)
-                        }
-                    }
-                    TextFieldEvent::Cancel => this.close_search(window, cx),
-                    _ => {}
-                }
-                cx.notify();
             }),
             // Last resort (the system logging out): ⌘Q and the close button
             // go through `save_before` and ask when the save fails.
             cx.on_app_quit(|this, cx| {
                 crate::quick_note::persist(cx);
                 this.remember_scrolls(cx); this.flush_view_state(); this.save_tabs(); this.save_place(cx);
-                // A rename or move still on its way is made before the app goes.
+                // A save on another thread lands, and a rename or move still on its way is made, before the app goes.
+                this.finish_save_job(cx);
                 if !this.store.file_task_busy() { this.settle_tree_writes(cx); }
                 if !this.store.file_task_busy() && !this.flush(cx) && let Some(ed) = &this.editor
                     && let Err(error) = this.store.recover_later(&ed.read(cx).core.doc) {
@@ -846,62 +802,59 @@ impl Workspace {
                 saved
             }).unwrap_or(true)
         });
-        if !quick { crate::settings::watch_themes(cx); }
+        if !quick { crate::app::settings::watch_themes(cx); }
         // iOS: a tap on the status bar takes the page shown back to its top.
         #[cfg(target_os = "ios")]
         {
             let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();
             let shake = tx.clone();
-            gpui_ios::ios::on_status_bar_tap(move || { crate::phone::TO_TOP.store(true, std::sync::atomic::Ordering::Relaxed); tx.unbounded_send(()).ok(); });
+            gpui_platform_ios::ios::on_status_bar_tap(move || { crate::platform::TO_TOP.store(true, std::sync::atomic::Ordering::Relaxed); tx.unbounded_send(()).ok(); });
             // And a shake undoes, as it does in every iOS text view.
-            gpui_ios::ios::on_shake(move || { crate::phone::SHAKEN.store(true, std::sync::atomic::Ordering::Relaxed); shake.unbounded_send(()).ok(); });
+            gpui_platform_ios::ios::on_shake(move || { crate::platform::SHAKEN.store(true, std::sync::atomic::Ordering::Relaxed); shake.unbounded_send(()).ok(); });
             cx.spawn(async move |this, cx| {
                 use futures::StreamExt;
                 while rx.next().await.is_some() { if this.update(cx, |_, cx| cx.notify()).is_err() { break } }
             }).detach();
         }
         // Files written from outside: one look at the disk for all windows (`disk_poll`).
-        crate::disk_poll::start(cx);
-        //: one look for all windows, each reminder posted once.
-        crate::reminders::start(cx);
+        crate::app::disk_poll::start(cx);
+        // 日期提醒: one look for all windows, each reminder posted once.
+        crate::app::reminders::start(cx);
         let settings = store.settings();
-        let (sidebar_open, sidebar_width) = if quick { crate::quick_note::new_window_sidebar(opener, settings.sidebar_width.unwrap_or(theme::SIDEBAR_WIDTH)) } else { (!crate::settings::prefs().sidebar_closed, settings.sidebar_width.unwrap_or(theme::SIDEBAR_WIDTH)) };
-        let history_limit = store.history_limit();
+        let (sidebar_open, sidebar_width) = if quick { crate::quick_note::new_window_sidebar(opener, settings.sidebar_width.unwrap_or(theme::SIDEBAR_WIDTH)) } else { (!crate::prefs::prefs().sidebar_closed, settings.sidebar_width.unwrap_or(theme::SIDEBAR_WIDTH)) };
+        let focus = cx.focus_handle();
+        let folder_page = crate::folder_page::FolderPage::default();
+        let (settings_view, settings_sub) = Self::settings_view(store.clone(), focus.clone(), folder_page.tracker(), window, cx);
+        subs.push(settings_sub);
+        let (trash_page, trash_sub) = Self::trash_page(store.clone(), folder_page.anchors(), window, cx);
+        subs.push(trash_sub);
+        let (search_dlg, search_sub) = Self::search_dialog(search.clone(), store.clone(), window, cx);
+        subs.push(search_sub);
+        let (folder_tables, tables_subs) = Self::folder_tables(window, cx);
+        let (create, create_subs) = Self::create_menu(store.clone(), folder_page.anchors(), window, cx);
+        subs.extend(create_subs);
+        subs.extend(tables_subs);
+        let folder_page = cx.new(|_| folder_page);
+        subs.push(cx.observe(&folder_page, |_, _, cx| cx.notify()));
+        let sidebar = cx.new(|_| crate::sidebar_tree::Sidebar::default());
+        subs.push(cx.observe(&sidebar, |_, _, cx| cx.notify()));
+        crate::app::versions::give_cloud_reads(cx);
         let mut ws = Workspace {
+            tracking: None,
             quick_note: quick,
             frame,
             quick_made: None,
-            shortcut_recording: None,
-            shortcut_strokes: vec![],
-            shortcut_error: None,
-            settings_page: Default::default(),
             settings_from: View::Default,
             phone_nav: Default::default(),
             phone: Default::default(),
-            settings_index: true,
             trash_from_settings: false,
-            settings_phone: std::cell::Cell::new(false),
-            history_limit,
-            theme_menu: None,
-            theme_anchor: Default::default(),
-            lang_menu: None,
-            lang_anchor: Default::default(),
-            pref_menu: None,
-            pref_anchors: Default::default(),
-            font_menu: None,
-            font_anchors: Default::default(),
-            settings_filter,
-            quick_path_field,
-            quick_name_field,
-            sync_proxy_field,
-            profile_name_field,
-            avatar_crop: None,
+            settings: settings_view,
             store,
             entries: entries.into(),
             current: None,
             editor: None,
             search,
-            search_sel: None,
+            search_dlg,
             // A phone starts on its page; the sidebar is a drawer it opens.
             sidebar_open: sidebar_open && !theme::compact(f32::from(window.viewport_size().width)),
             slide: None,
@@ -914,11 +867,9 @@ impl Workspace {
             sidebar_auto_hidden: false,
             sidebar_drag: false,
             folder_current: None,
-            create_menu: None,
-            create_nav: Default::default(),
+            create,
             account_menu: None,
             crumb_menu: None,
-            folder_drag: Default::default(),
             tree_writes: Default::default(),
             window: window.window_handle(),
             search_open: false,
@@ -927,7 +878,6 @@ impl Workspace {
             preloaded: None,
             status: SaveStatus::Idle,
             row_menu: None,
-            cloud_pop: None,
             conflicts_for: None,
             rename: None,
             file_history: Default::default(),
@@ -941,57 +891,37 @@ impl Workspace {
             doc_info: None,
             comments_page: None,
             assets_page: None,
-            inspector: Default::default(),
-            graph: crate::graph::GraphState::new(window, cx),
-            pdf_view: None,
-            publish_dlg: None,
-            ai_chat: None,
-            ai_fields: None,
-            voice_rec: None,
             email_login: None,
             e2ee_recover: None,
-            history: None,
-            preview: None,
-            version_rename: None,
+            versions: cx.new(|_| crate::history::Versions::default()),
+            versions_watched: None,
             synced_note_generation: 0,
-            list_scroll: ScrollHandle::new(),
-            search_scroll: ScrollHandle::new(),
-            search_cache: Default::default(),
-            row_sub_bounds: Rc::new(Cell::new(None)),
-            batch: None,
-            batch_top: None,
+            batch: cx.new(|_| crate::sidebar_batch::Batch::default()),
             confirm: None,
             confirm_focus: cx.focus_handle(),
             confirm_return: None,
             dialog_focus: crate::design::DialogFocus::new(cx),
             parts: crate::regions::Parts::new(cx),
-            tree_cursor: None,
-            tree_lit: None,
             page_nav: crate::page_keys::PageNav::new(cx),
             view: View::Doc,
-            folder_page: Default::default(),
+            folder_page,
+            sidebar,
             tabs: Default::default(),
             tab_pending: None,
-            settings_scroll: ScrollHandle::new(),
             trash: vec![],
-            trash_menu: None,
-            trash_days_menu: false,
+            trash_page,
+            folder_tables,
             mode_menu: false,
             mode_btn_bounds: Rc::new(Cell::new(None)),
             more_btn_bounds: Rc::new(Cell::new(None)),
             native_sidebar: Default::default(),
             shortcuts: false,
-            folded: [false; 3],
-            folded_tops: Default::default(),
-            expanded: HashSet::new(),
-            sidebar_here: None,
-            here_from: None,
-            sidebar_drop: None,
             move_dlg: None,
             export_md: None,
             import_apps: None,
-            focus: cx.focus_handle(),
+            focus,
             save_task: None,
+            autosave: Default::default(),
             view_state_task: None,
             place_seen: None,
             place_task: None,
@@ -1001,17 +931,24 @@ impl Workspace {
             editor_sub: None,
             start_later: start_later && document.is_none() && !quick,
             load_cover: false,
+            inspector: Default::default(),
+            graph: crate::graph::GraphState::new(window, cx),
+            pdf_view: None,
+            publish_dlg: None,
+            ai_chat: None,
+            ai_fields: None,
+            voice_rec: None,
             _subs: subs,
         };
-        ws.sort();
-        ws.load_page_view();
+        ws.sort(cx);
+        ws.load_page_view(cx);
         // With no folder open the window shows the empty state; only a quick note
         // window starts a document of its own. The main window returns to the
         // document read last (#234), or the default folder's page when that is set; the
         // site's live demo always starts on the default folder, so visitors see the whole
         // notebook first.
         match document {
-            Some(id) => { ws.reveal_in_tree(&id); ws.open(&id, window, cx); }
+            Some(id) => { ws.reveal_in_tree(&id, cx); ws.open(&id, window, cx); }
             None if quick => ws.new_quick_note(window, cx),
             // Still listing: the default page (under the loading layer) until it is done; the
             // window's keys work meanwhile (⌘N and search say it is still loading).
@@ -1031,19 +968,19 @@ impl Workspace {
     fn open_start(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // iOS starts on a top-level folder's page (`start_top`, picked as the window draws: its folders may still be coming).
         // the sidebar's folders as they were left (restore.rs); a first launch's are unfolded below
-        let tree = !crate::cloud::sync_first() && self.restore_tree();
-        if crate::settings::prefs().start_folder || cfg!(target_family = "wasm") || crate::cloud::sync_first() { self.view = View::Default; return }
+        let tree = !crate::cloud::sync_first() && self.restore_tree(cx);
+        if crate::prefs::prefs().start_folder || cfg!(target_family = "wasm") || crate::cloud::sync_first() { self.view = View::Default; return }
         // the tabs and panes the window had when it closed (tabs.rs)
         if self.restore_tabs(!tree, window, cx) { return }
         // Nothing read yet (a first launch, the guides all at `opened == 0`): the default folder's
-        // first document in the sidebar's order — theguide — opened and picked out in
+        // first document in the sidebar's order — the 欢迎使用 guide — opened and picked out in
         // the tree; else the document read last.
         let id = self.entries.iter().filter(|e| e.meta.opened > 0).max_by_key(|e| e.meta.opened).map(|e| e.id.clone())
-            .or_else(|| self.default_folder().and_then(|row| self.level_entries(Some(&row)).iter().find(|e| e.meta.folder.is_none()).map(|e| e.id.clone())))
+            .or_else(|| self.default_folder().and_then(|row| self.level_entries(Some(&row), cx).iter().find(|e| e.meta.folder.is_none()).map(|e| e.id.clone())))
             .or_else(|| self.entries.iter().find(|e| e.meta.folder.is_none()).map(|e| e.id.clone()));
         match id {
             // The tree as it was left, else the way to its page unfolded.
-            Some(id) => { if !tree { self.reveal_in_tree(&id); } self.open(&id, window, cx); }
+            Some(id) => { if !tree { self.reveal_in_tree(&id, cx); } self.open(&id, window, cx); }
             None => self.view = View::Default,
         }
     }
@@ -1052,7 +989,7 @@ impl Workspace {
     fn show_warnings(&mut self, cx: &mut Context<Self>) {
         let warnings = self.store.take_warnings();
         if !warnings.is_empty() {
-            let msg = warnings.iter().map(|s| crate::settings::diagnostic(s)).collect::<Vec<_>>().join(crate::settings::tr("；", "; "));
+            let msg = warnings.iter().map(|s| crate::l10n::diagnostic(s)).collect::<Vec<_>>().join(crate::l10n::tr("；", "; "));
             self.show_toast_kind(ToastKind::Error, &msg, cx);
             self.status = SaveStatus::Failed(msg);
         }
@@ -1063,8 +1000,8 @@ impl Workspace {
     /// layer fades out over whatever the note area shows then.
     pub(crate) fn loaded(&mut self, entries: crate::shared_store::Rows, window: &mut Window, cx: &mut Context<Self>) {
         self.entries.set(entries);
-        self.sort();
-        self.load_page_view();
+        self.sort(cx);
+        self.load_page_view(cx);
         self.load_cover = matches!(self.view, View::Default | View::Folder);
         if std::mem::take(&mut self.start_later) && self.current.is_none() && self.view == View::Default { self.open_start(window, cx); }
         self.show_warnings(cx);
@@ -1096,14 +1033,14 @@ impl Workspace {
                 if self.view == View::Folder { self.view = View::Default; }
             }
             self.entries.set(self.store.listed_rows());
-            self.sort();
-            cx.defer(crate::settings::top_switched);
+            self.sort(cx);
+            cx.defer(crate::app::settings::top_switched);
         }
         // back: listed as a folder just opened is (here when quick, else in the background)
         for k in back {
-            if let Some(entries) = crate::loading::begin_added(&mut self.store, k, cx) { self.entries.set(entries); self.sort(); crate::entries::share_with_all(cx, self.entries.shared()); }
+            if let Some(entries) = crate::app::loading::begin_added(&mut self.store, k, cx) { self.entries.set(entries); self.sort(cx); crate::app::session::share_with_all(cx, self.entries.shared()); }
         }
-        if !back.is_empty() { cx.defer(crate::settings::top_switched); }
+        if !back.is_empty() { cx.defer(crate::app::settings::top_switched); }
         cx.notify();
     }
 
@@ -1124,9 +1061,9 @@ impl Workspace {
                 // Not mid-rename: the row under the field would be rebuilt; the next look brings it.
                 if w.rename.is_some() || w.move_dlg.is_some() { return }
                 w.entries.set(entries);
-                w.sort();
+                w.sort(cx);
                 // one listing for every window (`disk_poll`)
-                crate::entries::share_with_all(cx, w.entries.shared());
+                crate::app::session::share_with_all(cx, w.entries.shared());
                 cx.notify();
             });
         }).detach();
@@ -1134,15 +1071,15 @@ impl Workspace {
     }
 
     /// While the first listing runs, what needs the whole library (search,
-    ///, imports) says so and does nothing.
+    /// 新建, imports) says so and does nothing.
     pub(crate) fn still_loading(&mut self, cx: &mut Context<Self>) -> bool {
         if !crate::loading::active(cx) { return false }
-        self.show_toast_kind(ToastKind::Info, crate::settings::tr("文档库还在载入，稍后再试", "The library is still loading; try again in a moment"), cx);
+        self.show_toast_kind(ToastKind::Info, crate::l10n::tr("文档库还在载入，稍后再试", "The library is still loading; try again in a moment"), cx);
         true
     }
 
     /// Most recently modified first.
-    pub(crate) fn sort(&mut self) {
+    pub(crate) fn sort(&mut self, cx: &mut App) {
         let _s = crate::devtools::span("sort");
         self.reapply_pending_tree_writes();
         // The places sorted, then the entries moved once: sorting 15,000 entries in place moved
@@ -1164,12 +1101,12 @@ impl Workspace {
             }
         }
         self.sync_note_rows();
-        self.open_fresh_guides();
+        self.open_fresh_guides(cx);
     }
 
     /// The guides just put into a new library (`guides::fresh`): their folders, and the library's
     /// own row, open the first time they are listed.
-    fn open_fresh_guides(&mut self) {
+    fn open_fresh_guides(&mut self, cx: &mut App) {
         // the same folder however written (/var and /private/var); a browser's paths are only ever its own
         #[cfg(not(target_family = "wasm"))]
         let same = |a: &std::path::Path, b: &std::path::Path| a == b || std::fs::canonicalize(a).ok().zip(std::fs::canonicalize(b).ok()).is_some_and(|(a, b)| a == b);
@@ -1179,19 +1116,16 @@ impl Workspace {
             let key = self.store.shown_tops().into_iter().find(|t| same(&t.2, &root)).map(|t| t.0);
             let parents: Vec<String> = key.map(|k| self.entries.iter().filter(|e| e.top == k).filter_map(|e| e.meta.parent.clone()).collect()).unwrap_or_default();
             if parents.is_empty() { crate::guides::keep_fresh(root); continue }
-            self.expanded.extend(parents);
+            self.sidebar.update(cx, |s, _| s.expanded.extend(parents));
         }
     }
 
-    pub fn query(&self, cx: &App) -> String {
-        self.search.read(cx).text.trim().to_lowercase()
-    }
-
+    /// A page asked for, in the tab in front (a pinned one keeps its page: `open_in`).
     pub fn open(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_here(id, window, cx);
+        self.open_in(id, crate::shell::OpenIn::Here, window, cx);
     }
 
-    /// `open` after an operation on the sidebar or a folder's page,: with the keys there
+    /// `open` after an operation on the sidebar or a folder's page (创建副本, 删除): with the keys there
     /// (`sidebar_keys`), they stay, as in VS Code's Explorer: ⌘Z undoes that operation until the page is clicked.
     pub(crate) fn open_beside(&mut self, id: &str, sidebar_keys: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.open(id, window, cx);
@@ -1199,18 +1133,18 @@ impl Workspace {
     }
 
     /// The keys are on the sidebar or a folder's page (the window itself), not in a page or a field.
-    /// Under a confirmation, where they were before it.
+    /// Under a confirmation (删除), where they were before it.
     pub(crate) fn sidebar_keys(&self, window: &Window, cx: &App) -> bool {
         self.focus.is_focused(window)
             || (self.confirm_focus.contains_focused(window, cx) && matches!(&self.confirm_return, Some(Some(f)) if f.upgrade().is_some_and(|f| f == self.focus)))
     }
 
-    /// ShowsiCloud, reads `path` in the background (the system
+    /// Shows 正在从 iCloud 下载, reads `path` in the background (the system
     /// downloads it to answer) and opens `id` once it is here, unless another
     /// document was opened meanwhile. No retry when the read fails.
     fn download_then_open(&mut self, id: &str, path: std::path::PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         self.downloading = Some(id.to_string());
-        self.show_toast(crate::settings::tr("正在从 iCloud 下载…", "Downloading from iCloud…"), cx);
+        self.show_toast(crate::l10n::tr("正在从 iCloud 下载…", "Downloading from iCloud…"), cx);
         let target = id.to_string();
         let read = cx.background_spawn(async move { std::fs::read(&path).map(|_| ()) });
         cx.spawn_in(window, async move |this, cx| {
@@ -1220,9 +1154,9 @@ impl Workspace {
                 w.downloading = None;
                 match r {
                     // Listed by its name until now: its title and words come with it.
-                    Ok(()) if w.store.cloud_only(&target).is_none() => { w.entries.set(w.store.list()); w.sort(); w.open(&target, window, cx); }
-                    Ok(()) => w.show_toast_kind(ToastKind::Error, crate::settings::tr("这篇文档仍在从 iCloud 下载", "This document is still downloading from iCloud"), cx),
-                    Err(e) => w.show_toast_with(crate::design::Toast::new(ToastKind::Error, crate::settings::tr("从 iCloud 下载失败", "Downloading from iCloud failed")).description(e.to_string()), cx),
+                    Ok(()) if w.store.cloud_only(&target).is_none() => { w.entries.set(w.store.list()); w.sort(cx); w.open(&target, window, cx); }
+                    Ok(()) => w.show_toast_kind(ToastKind::Error, crate::l10n::tr("这篇文档仍在从 iCloud 下载", "This document is still downloading from iCloud"), cx),
+                    Err(e) => w.show_toast_with(crate::design::Toast::new(ToastKind::Error, crate::l10n::tr("从 iCloud 下载失败", "Downloading from iCloud failed")).description(e.to_string()), cx),
                 }
                 cx.notify();
             });
@@ -1235,8 +1169,8 @@ impl Workspace {
         let id = self.opening.as_deref()?;
         let title = self.entries.iter().find(|e| e.id == id).map(|e| e.title.to_string()).filter(|t| !t.is_empty()).unwrap_or_default();
         let g = crate::design::geo();
-        let text = if title.is_empty() { crate::settings::tr("正在打开…", "Opening…").to_string() }
-            else { format!("{} {title}…", crate::settings::tr("正在打开", "Opening")) };
+        let text = if title.is_empty() { crate::l10n::tr("正在打开…", "Opening…").to_string() }
+            else { format!("{} {title}…", crate::l10n::tr("正在打开", "Opening")) };
         Some(div().absolute().inset_0().flex().items_center().justify_center()
             .text_size(px(g.text)).text_color(crate::design::color::muted_foreground()).child(text).into_any_element())
     }
@@ -1261,13 +1195,13 @@ impl Workspace {
         cx.notify();
     }
 
-    /// An editor's word about the library, whichever tab it is in: a'scells
+    /// An editor's word about the library, whichever tab it is in: a 数据库's 笔记 cells
     /// (`table::notes`) work on the library directly, and the lists follow.
     fn library_event(&mut self, ev: &EditorEvent, cx: &mut Context<Self>) {
         match ev {
             EditorEvent::LibraryChanged => {
                 self.entries.set(self.store.list());
-                self.sort();
+                self.sort(cx);
                 self.sync_sub_pages(cx);
                 self.trash = self.store.list_trash();
                 self.sync_peers(cx, &self.entries.shared(), Some(&self.trash));
@@ -1277,7 +1211,7 @@ impl Workspace {
                     (e.title, e.icon, e.body) = (n.title.clone(), n.icon.clone(), n.body.clone());
                     e.meta = self.store.as_row(&n.id, n.meta.clone());
                 }
-                self.sort();
+                self.sort(cx);
             }
             _ => return,
         }
@@ -1293,11 +1227,11 @@ impl Workspace {
         if self.opening.as_deref().is_some_and(|o| o != id) { self.opening = None; self.preloaded = None; cx.notify(); }
         // A snapshot is on screen: back to the live document before anything
         // else touches the editor.
-        if self.history.is_some() { self.close_history(cx); }
-        //: remember where the document being left was, before the
+        if self.history_open(cx) { self.close_history(cx); }
+        // 阅读位置: remember where the document being left was, before the
         // editor is swapped out.
         self.remember_scroll(cx);
-        // A folder with aopens as that document (#357).
+        // A folder with a 正文 opens as that document (#357).
         if let Some(note) = self.entries.iter().find(|e| e.id == id).and_then(|e| e.note.clone()) { return self.try_open(&note, window, cx); }
         if self.entries.iter().any(|e| e.id == id && e.meta.folder.is_some()) { return self.open_folder(id, window, cx); }
         if self.view != View::Doc {
@@ -1316,9 +1250,9 @@ impl Workspace {
         }) {
             return false;
         }
-        //of a(written as it is edited): the file as it is left and as it is
+        // 版本历史 of a 数据库 (written as it is edited): the file as it is left and as it is
         // opened is kept as a version; a file unchanged since the newest version adds nothing
-        let table = |w: &Self, i: &str| w.entries.iter().any(|e| e.id == i && e.meta.kind == crate::store::DocKind::Table);
+        let table = |w: &Self, i: &str| w.entries.iter().any(|e| e.id == i && e.meta.kind == crate::doc_kind::DocKind::Table);
         if let Some(cur) = self.current.clone() && table(self, &cur) { let _ = self.store.snapshot_table(&cur, true); }
         if table(self, id) { let _ = self.store.snapshot_table(id, true); }
         // Still only in iCloud (#406): reading it downloads it, which can take
@@ -1336,15 +1270,15 @@ impl Workspace {
         }
         self.opening = None;
         // The baseline is the library's, by id: a twin through a nested top-level folder (another library) sets its own.
-        let shared = cx.windows().into_iter().filter(|w| w.window_id() != window.window_handle().window_id()).filter_map(|w| w.downcast::<Workspace>())
+        let shared = cx.windows().into_iter().filter(|w| w.window_id() != window.window_handle().window_id()).filter_map(|w| crate::app::Win::of(w, cx)).collect::<Vec<_>>().into_iter()
             .any(|w| w.update(cx, |ws, _, _| ws.current.as_deref() == Some(id) || !ws.parked_editors(id).is_empty()).unwrap_or(false))
             || !self.parked_editors(id).is_empty()
-            || !crate::table::note_editors(id, None).is_empty();
+            || !crate::editor::linked::editors(id, None).is_empty();
         let loaded = match preloaded { Some(r) => r.and_then(|read| self.store.finish_markdown_load(id, read, shared)), None => self.store.load_for_edit(id, shared) };
         let doc = match loaded {
             Ok(d) => d,
             Err(e) => {
-                self.show_toast_with(crate::design::Toast::new(ToastKind::Error, crate::settings::tr("打开文档失败", "Opening the document failed")).description(crate::settings::diagnostic(&e.to_string())), cx);
+                self.show_toast_with(crate::design::Toast::new(ToastKind::Error, crate::l10n::tr("打开文档失败", "Opening the document failed")).description(crate::l10n::diagnostic(&e.to_string())), cx);
                 cx.notify();
                 return false;
             }
@@ -1354,21 +1288,25 @@ impl Workspace {
         let width = meta.as_ref().and_then(|m| m.width);
         let pinned = meta.as_ref().is_some_and(|m| !m.catalogue_closed);
         let html_path = meta.as_ref().filter(|m| m.html()).and_then(|_| self.store.file_path(id));
+        // 锁定 (lock_ui.rs): read-only whatever the mode, its board in view mode, its table taking no edits
+        let locked = self.store.lock_of(id).is_some();
         let editor = cx.new(|cx| {
             let mut e = Editor::new(doc, modified, width, window, cx);
             e.cat_pinned = pinned;
             e.markdown = meta.as_ref().is_some_and(|m| m.markdown);
             e.core.markdown = e.markdown;
-            e.board_file = meta.as_ref().is_some_and(|m| m.kind == crate::store::DocKind::Board);
+            e.board_file = meta.as_ref().is_some_and(|m| m.kind == crate::doc_kind::DocKind::Board);
             e.doc_id = id.to_string();
-            // an Obsidian `.base` is a table of its folder's pages, over the pane as afile is
-            e.table_file = meta.as_ref().is_some_and(|m| m.kind == crate::store::DocKind::Table || m.obsidian_base());
+            // an Obsidian `.base` is a table of its folder's pages, over the pane as a 数据表 file is
+            e.table_file = meta.as_ref().is_some_and(|m| m.kind == crate::doc_kind::DocKind::Table || m.obsidian_base());
             e.html_file = html_path;
+            if e.html_file.is_some() { e.html_source = self.store.loaded_html(id); }
             if let Some(m) = &meta {
                 e.created = m.created;
                 e.info = m.info;
-                if !e.board_file && !e.table_file { e.set_read_only(m.reading || m.html(), cx); }
-                // a build withoutshows a table file's page as a placeholder, not to be edited
+                if locked { e.set_locked(true, m.reading || m.html(), cx); }
+                else if !e.board_file && !e.table_file { e.set_read_only(m.reading || m.html(), cx); }
+                // a build without 数据库 shows a table file's page as a placeholder, not to be edited
             }
             e
         });
@@ -1377,7 +1315,7 @@ impl Workspace {
             let core = peer.read(cx).core.clone();
             editor.update(cx, |e, cx| e.receive_document(&core, cx));
         }
-        //: back to where this document was left, on its first frame.
+        // 阅读位置: back to where this document was left, on its first frame.
         let top = self.store.scroll_top(id);
         let caret = self.saved_caret(id);
         editor.update(cx, |e, _| { e.restore_top = top; if let Some(c) = caret { e.put_caret(c) } });
@@ -1386,7 +1324,7 @@ impl Workspace {
             EditorEvent::LibraryChanged | EditorEvent::NoteSaved(_) => this.library_event(ev, cx),
             _ if this.editor.as_ref() != Some(ed) => {}
             EditorEvent::Changed => {
-                //put the document back: nothing to save.
+                // 阅读模式 put the document back: nothing to save.
                 let rejected = this.editor.clone().is_some_and(|ed| ed.update(cx, |e, cx| e.reject_read_only_edit(cx)));
                 if !rejected {
                     this.sync_document(window, cx);
@@ -1394,6 +1332,7 @@ impl Workspace {
                 }
             }
             EditorEvent::Mode(reading) => this.set_mode(*reading, window, cx),
+            EditorEvent::Unlock => if let Some(id) = this.current.clone() { if this.store.lock_of(&id) == Some(crate::store::LockedBy::Own) { this.set_locked(&id, false, window, cx) } else { crate::lock_ui::refuse(&this.store, &id, this.window, cx); } },
             EditorEvent::Info(info) => this.set_info_row(*info),
             EditorEvent::Save => {
                 if !this.flush(cx) { this.confirm = Some(Confirm::SaveFailed); cx.notify(); }
@@ -1401,14 +1340,14 @@ impl Workspace {
             EditorEvent::Search(q) => {
                 this.open_search(window, cx);
                 this.search.update(cx, |s, cx| s.set_text(q, cx));
-                this.search_sel = this.default_search_sel(cx);
             }
-            EditorEvent::OpenRelative(url) => this.open_relative(url, window, cx),
+            EditorEvent::OpenRelative(url, how) => this.open_relative(url, *how, window, cx),
+            EditorEvent::FollowLink(url, how) => this.follow_link(url, *how, window, cx),
             EditorEvent::OpenFile(path) => this.open_attachment(path, window, cx),
-            EditorEvent::OpenPath(path) => this.open_local_path(path, "", window, cx),
+            EditorEvent::OpenPath(path) => this.open_local_path(path, "", crate::shell::OpenIn::Here, window, cx),
             EditorEvent::FolderOps(dir, state, ops) => this.base_table_ops(dir, state, ops.clone(), window, cx),
-            EditorEvent::OpenDoc(id) => this.open(id, window, cx),
-            EditorEvent::OpenDocAt(id, ordinal) => this.open_at(id, *ordinal, window, cx),
+            EditorEvent::OpenDoc(id, how) => { this.open_in(id, *how, window, cx); }
+            EditorEvent::OpenDocAt(id, ordinal, how) => this.open_at(id, *ordinal, *how, window, cx),
             EditorEvent::HideRefs => this.ask_refs(false, cx),
             // from inside the editor's own update: leave once that finishes
             EditorEvent::FocusEscape => cx.defer_in(window, |w, window, cx| w.leave_focus(window, cx)),
@@ -1418,7 +1357,7 @@ impl Workspace {
                 let this = cx.entity();
                 cx.defer(move |cx| {
                     this.update(cx, |w, cx| {
-                        if w.preview.is_some() { w.exit_preview(cx) } else { w.close_history(cx) }
+                        if w.previewing(cx) { w.exit_preview(cx) } else { w.close_history(cx) }
                     });
                 });
             }
@@ -1443,9 +1382,9 @@ impl Workspace {
         if !self.search_open && !cfg!(mobile) {
             { let f = editor.read(cx).focus.clone(); window.focus(&f, cx); }
         }
-        // Aopens straight into its board, over the whole window.
+        // A 画板 opens straight into its board, over the whole window.
         editor.update(cx, |e, cx| { e.open_board_file(window, cx); e.open_table_file(window, cx); });
-        self.hold_visit(id);
+        self.hold_visit(id, cx);
         if let Some(m) = self.store.touch(id) && self.entries.iter().any(|e| e.id == id) {
             self.edit_rows_everywhere(cx, |rows| if let Some(e) = rows.iter_mut().find(|e| e.id == id) { e.meta.opened = m.opened; });
         }
@@ -1458,8 +1397,8 @@ impl Workspace {
         // been written meanwhile, its change reported while another was open), and follows its folder
         // if it is outside the top-level folders.
         crate::disk_watch::look_again();
-        // Pasted images,andbelong to this document's top-level folder, and it has its own look.
-        if self.store.set_active(id) { cx.defer(crate::settings::top_switched); }
+        // Pasted images, 数据库 and 画板 belong to this document's top-level folder, and it has its own look.
+        if self.store.set_active(id) { cx.defer(crate::app::settings::top_switched); }
         // Web images pasted earlier whose download landed after it closed (#220).
         if let Some(e) = self.editor.clone() { e.update(cx, |e, cx| e.adopt_remote(cx)); }
         crate::quick_note::used(id, cx);
@@ -1475,17 +1414,17 @@ impl Workspace {
         true
     }
 
-    /// ⌘N / themenu: create thetype (a fixed one, or the last
-    /// one made from themenu) in the current place.
+    /// ⌘N / the 文件 menu: create the 快捷新建 type (a fixed one, or the last
+    /// one made from the 新建 menu) in the current place.
     pub fn new_doc(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let parent = self.creation_parent();
         self.create_doc(self.quick_markdown(parent.as_deref()), parent, window, cx);
     }
 
-    /// Awindow's own note: in the top-level folder Settings ›picks (2.8),
-    /// else the first open top-level folder; there in its, named by the.
+    /// A 快速笔记 window's own note: in the top-level folder Settings › 文档库 picks (2.8),
+    /// else the first open top-level folder; there in its 子文件夹, named by the 名称格式.
     fn new_quick_note(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let p = crate::settings::prefs();
+        let p = crate::prefs::prefs();
         let now = crate::time::now();
         let top = self.store.quick_note_folder().map(|k| crate::shared_store::top_row(&k));
         let path: Vec<String> = p.quick_note_path.split(['/', '\\']).map(str::trim).filter(|s| !matches!(*s, "" | "." | "..")).map(|s| crate::time::expand_date(s, now)).collect();
@@ -1500,7 +1439,7 @@ impl Workspace {
         self.quick_made = self.current.clone().map(|id| (id, title));
     }
 
-    /// ⌘W: the window goes once its note is saved (an emptyto thefirst).
+    /// ⌘W: the window goes once its note is saved (an empty 快速笔记 to the 回收站 first).
     pub(crate) fn close_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         crate::quick_note::persist(cx);
         if self.save_before(cx, |w, window, cx| { w.drop_blank_quick_note(cx); w.forget_on_close(window, cx); window.remove_window() }) { self.drop_blank_quick_note(cx); self.forget_on_close(window, cx); window.remove_window(); }
@@ -1518,10 +1457,10 @@ impl Workspace {
         for id in parked { if self.document_peers(&id, window, cx).is_empty() { self.store.forget_loaded(&id); } }
     }
 
-    /// The note thiswindow made, still as it was made, to the(when
+    /// The note this 快速笔记 window made, still as it was made, to the 回收站 (when
     /// that is set): the window is closing.
     fn drop_blank_quick_note(&mut self, cx: &mut Context<Self>) {
-        if !crate::settings::prefs().quick_note_drop_empty { return }
+        if !crate::prefs::prefs().quick_note_drop_empty { return }
         let Some((id, title)) = self.quick_made.take() else { return };
         let Some(ed) = self.editor.clone().filter(|_| self.current.as_ref() == Some(&id)) else { return };
         let mut doc = ed.read(cx).core.doc.clone();
@@ -1533,12 +1472,15 @@ impl Workspace {
         }
     }
 
-    /// Ask before: a confirmation, then the.
+    /// Ask before 删除: a confirmation, then the 回收站.
     pub fn ask_delete(&mut self, id: &str, cx: &mut Context<Self>) {
-        crate::phone::haptic(crate::phone::Haptic::Warning);
         self.row_menu = None;
         self.doc_menu = false;
         self.doc_sub = None;
+        // 锁定: kept (and so is a folder holding something locked)
+        let row = self.row_of(id);
+        if crate::lock_ui::refuse_delete(&self.store, &row, self.window, cx) { return cx.notify() }
+        crate::platform::haptic(crate::platform::Haptic::Warning);
         // A document with children goes with them, folder and all.
         self.confirm = Some(Confirm::Delete { ids: vec![self.row_of(id)], batch: false });
         cx.notify();
@@ -1549,7 +1491,7 @@ impl Workspace {
         if self.store.file_task_busy() || self.file_history.busy { return; }
         let later = ids.to_vec();
         if self.after_tree_writes(move |w, window, cx| w.delete_docs(&later, window, cx)) { return; }
-        // A top-level folder's row is never deleted this way: it leaves the sidebar.
+        // A top-level folder's row is never deleted this way: it leaves the sidebar (从侧栏移除).
         let ids: Vec<String> = ids.iter().filter(|id| crate::shared_store::top_of_row(id).is_none()).cloned().collect();
         let ids = &ids[..];
         // A page goes with its child pages: each topmost page is
@@ -1571,14 +1513,14 @@ impl Workspace {
         let inner: Vec<String> = self.store.tops_within(&dirs).into_iter().map(|(k, _)| k).collect();
         let going = |ws: &Workspace, id: &String| all.contains(id) || ws.store.top_of(id).is_some_and(|k| inner.contains(&k)) || all.iter().any(|a| ws.store.same_file(a, id));
         for handle in cx.windows().into_iter().filter(|w| w.window_id() != window.window_handle().window_id()) {
-            if let Some(handle) = handle.downcast::<Workspace>()
+            if let Some(handle) = crate::app::Win::of(handle, cx)
                 && handle.update(cx, |ws, _, _| ws.current.as_ref().is_some_and(|id| going(ws, id))).unwrap_or(false)
             {
-                self.show_toast_kind(ToastKind::Error, crate::settings::text("请先关闭正在编辑这些文档的其他窗口，再删除"), cx);
+                self.show_toast_kind(ToastKind::Error, crate::l10n::text("请先关闭正在编辑这些文档的其他窗口，再删除"), cx);
                 return;
             }
         }
-        // The page in front going: its folder's page comes after, as when it is left by.
+        // The page in front going: its folder's page comes after, as when it is left by 返回.
         // (Or the view may have let it go already, its file gone: the folder's page all the same.)
         let back_to = self.current.as_ref().filter(|c| going(self, c)).map(|c| self.row_of(c))
             .and_then(|r| self.entries.iter().find(|e| e.id == r).and_then(|e| e.meta.parent.clone()).or_else(|| self.store.top_of(&r).map(|k| crate::shared_store::top_row(&k))));
@@ -1596,7 +1538,7 @@ impl Workspace {
             }
         }
         let Some(task_guard) = self.store.begin_file_task() else { return };
-        // Off the sidebar before its folder goes (nothing is written there afterwards); back with.
+        // Off the sidebar before its folder goes (nothing is written there afterwards); back with 撤销.
         let taken = if inner.is_empty() { vec![] } else { self.store.take_tops_within(&dirs) };
         if !taken.is_empty() {
             if self.current.as_ref().is_some_and(|c| self.store.top_of(c).is_none()) { self.save_task = None; self.unsaved = false; self.current = None; self.editor = None; self.editor_sub = None; }
@@ -1619,7 +1561,7 @@ impl Workspace {
                 // One write for all of them: each index write waits for the disk.
                 let (deleted, result) = writer.delete_many(&groups);
                 done.deleted.extend(deleted);
-                done.errors.extend(result.err().map(|e| crate::localized_format!("删除失败：{}", "Could not delete document: {}", crate::settings::diagnostic(&e.to_string()))));
+                done.errors.extend(result.err().map(|e| crate::localized_format!("删除失败：{}", "Could not delete document: {}", crate::l10n::diagnostic(&e.to_string()))));
                 let warnings = writer.take_warnings();
                 listed.push(ListedDocs { root: key, entries: writer.list().into(), trash: writer.list_trash(), warnings });
                 done.changes.extend(journal.take());
@@ -1630,7 +1572,7 @@ impl Workspace {
         // replaces this, bringing back anything that could not go.
         let all: std::collections::HashSet<String> = all.into_iter().collect();
         self.entries.edit().retain(|e| !all.contains(&e.id));
-        self.batch = None;
+        self.batch.update(cx, |b, _| b.ids = None);
         self.row_menu = None;
         cx.notify();
         cx.spawn_in(window, async move |this, cx| {
@@ -1667,15 +1609,15 @@ impl Workspace {
                         None => w.view = if view == View::Doc { View::Default } else { view },
                     }
                 }
-                let token = w.remember_file_changes(done.changes, crate::settings::tr("删除", "Delete"));
+                let token = w.remember_file_changes(done.changes, crate::l10n::tr("删除", "Delete"));
                 // One whose folder could not go stays on the sidebar.
                 let (stayed, taken): (Vec<_>, Vec<_>) = taken.into_iter().partition(|t| fdl_core::vfs::PathExt::fs_is_dir(t.path.as_path()));
                 if !stayed.is_empty() { w.store.put_back(stayed); w.tops_changed(cx); }
                 if !taken.is_empty() { w.file_change_took_tops(token, taken); }
                 w.sync_sub_pages(cx);
                 let mut errors = done.errors;
-                errors.extend(listed.warnings.iter().map(|s| crate::settings::diagnostic(s)));
-                if errors.is_empty() { w.show_toast(crate::settings::text("删除成功"), cx); }
+                errors.extend(listed.warnings.iter().map(|s| crate::l10n::diagnostic(s)));
+                if errors.is_empty() { w.show_toast(crate::l10n::text("删除成功"), cx); }
                 else {
                     let msg = errors.join("；");
                     w.show_toast_kind(ToastKind::Error, &msg, cx);
@@ -1688,7 +1630,7 @@ impl Workspace {
 
     pub fn toggle_pin(&mut self, id: &str, cx: &mut Context<Self>) {
         let mut on = false;
-        // A new pin goes on top of(`fdl_core::pins`).
+        // A new pin goes on top of 置顶 (`fdl_core::pins`).
         let key = fdl_core::pins::top_key(&fdl_core::pins::sorted(self.entries.iter()));
         if let Some(e) = self.entries.edit().iter_mut().find(|e| e.id == id) {
             e.meta.pinned = !e.meta.pinned;
@@ -1696,13 +1638,27 @@ impl Workspace {
             e.meta.pin_order = on.then_some(key);
             let _ = self.store.set_pin(id, on.then(|| e.meta.pin_order.clone()));
         }
-        self.sort();
+        self.sort(cx);
         self.row_menu = None;
-        self.show_toast(if on { crate::settings::text("已添加到“置顶”") } else { crate::settings::text("已从“置顶”移除") }, cx);
+        self.show_toast(if on { crate::l10n::text("已添加到“置顶”") } else { crate::l10n::text("已从“置顶”移除") }, cx);
         cx.notify();
     }
 
-    ///on a standalone: save it, close it, and show the folder it
+    /// 在文件夹内置顶 on or off (#735): the row goes first in its folder's page and the sidebar.
+    pub fn toggle_folder_pin(&mut self, id: &str, cx: &mut Context<Self>) {
+        let mut on = false;
+        if let Some(e) = self.entries.edit().iter_mut().find(|e| e.id == id) {
+            e.meta.folder_pinned = !e.meta.folder_pinned;
+            on = e.meta.folder_pinned;
+            let _ = self.store.set_folder_pinned(id, on);
+        }
+        self.sort(cx);
+        self.row_menu = None;
+        self.show_toast(if on { crate::l10n::tr("已在文件夹内置顶", "Pinned in its folder") } else { crate::l10n::tr("已取消在文件夹内置顶", "Unpinned in its folder") }, cx);
+        cx.notify();
+    }
+
+    /// 退出 on a standalone 画板: save it, close it, and show the folder it
     /// is in (the default page at the top).
     fn leave_board(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.flush(cx) { return; }
@@ -1717,29 +1673,25 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Switch the main pane to a page (the default one,, or back to the document.
+    /// Switch the main pane to a page (the default one, 回收站, 设置) or back to the document.
     pub fn show_view(&mut self, view: View, cx: &mut Context<Self>) {
         self.cancel_shortcut_recording(cx);
         self.close_history(cx);
-        //: leaving the document with ⌘H oralso counts.
+        // 阅读位置: leaving the document with ⌘H or 回收站 also counts.
         if view != View::Doc { self.remember_scroll(cx) }
-        //'sgoes back here.sits in's sidebar: going there and back keeps it.
-        if matches!(view, View::Settings | View::Trash) && !matches!(self.view, View::Settings | View::Trash) { self.settings_from = self.view; self.settings_index = true; self.trash_from_settings = false; }
+        // 设置's 返回 goes back here. 回收站 sits in 设置's sidebar: going there and back keeps it.
+        if matches!(view, View::Settings | View::Trash) && !matches!(self.view, View::Settings | View::Trash) { self.settings_from = self.view; self.settings.update(cx, |s, _| s.settings_index = true); self.trash_from_settings = false; }
         if view == View::Trash {
             self.trash = self.store.list_trash();
         }
         self.view = view;
         self.row_menu = None;
-        self.trash_menu = None;
-        self.trash_days_menu = false;
-        self.theme_menu = None;
-        self.lang_menu = None;
-        self.pref_menu = None;
-        self.close_font_menu(cx);
+        self.trash_page.update(cx, |p, _| p.close_menus());
+        self.settings.update(cx, |s, cx| s.close_menus(cx));
         cx.notify();
     }
 
-    /// A success toast,.
+    /// A success toast (删除成功, 移动成功 …).
     pub fn show_toast(&mut self, msg: &str, cx: &mut Context<Self>) {
         self.show_toast_kind(ToastKind::Success, msg, cx);
     }
@@ -1748,7 +1700,7 @@ impl Workspace {
         self.show_toast_with(crate::design::Toast::new(kind, msg.to_string()), cx);
     }
 
-    /// The work an Info toast said was under way is done: that toast goes.
+    /// The work an Info toast said was under way (正在导入…) is done: that toast goes.
     pub fn dismiss_progress(&mut self, title: &str, cx: &mut Context<Self>) {
         crate::design::toast::dismiss_where(self.window, |tone, t| tone == ToastKind::Info && t == title, cx);
     }
@@ -1758,10 +1710,12 @@ impl Workspace {
         crate::design::toast::show(self.window, t, cx);
     }
 
-    ///: the row's title turns into an input; Enter or clicking away saves, Esc cancels.
+    /// 重命名: the row's title turns into an input; Enter or clicking away saves, Esc cancels.
     pub fn start_rename(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         // A top-level folder's row renames its folder on disk (2.11), where that is allowed.
         if crate::shared_store::top_of_row(id).is_some_and(|k| !self.store.can_rename_folder_top(k)) { return; }
+        // 锁定: keeps its name (a page with children, its folder's too)
+        if crate::lock_ui::refuse(&self.store, id, self.window, cx) || crate::lock_ui::refuse(&self.store, &self.note_or(id), self.window, cx) { self.row_menu = None; return cx.notify() }
         let Some(title) = self.entries.iter().find(|e| e.id == id).map(|e| e.title.trim().to_string()) else { return };
         let field = cx.new(|cx| {
             let mut f = TextField::new(crate::model::UNTITLED, cx);
@@ -1782,7 +1736,7 @@ impl Workspace {
         self.rename = Some(Rename { id: id.to_string(), field, _subs: subs });
         // The row may be hidden: show it in the sidebar.
         self.sidebar_open = true;
-        self.reveal_in_tree(id);
+        self.reveal_in_tree(id, cx);
         self.row_menu = None;
         cx.notify();
     }
@@ -1797,7 +1751,7 @@ impl Workspace {
             cx.notify();
             return;
         }
-        // A document with children is renamed through its, which renames the folder too.
+        // A document with children is renamed through its 正文, which renames the folder too.
         let row = r.id.clone();
         let r = Rename { id: self.note_or(&r.id), ..r };
         if commit && old.is_some_and(|o| o != title) {
@@ -1818,32 +1772,47 @@ impl Workspace {
 
     pub(crate) fn document_peers(&self, id: &str, window: &Window, cx: &mut Context<Self>) -> Vec<Entity<Editor>> {
         cx.windows().into_iter().filter(|w| w.window_id() != window.window_handle().window_id())
-            .filter_map(|w| w.downcast::<Workspace>())
-            .filter_map(|w| w.update(cx, |ws, _, _| {
+            .filter_map(|w| crate::app::Win::of(w, cx)).collect::<Vec<_>>().into_iter()
+            .filter_map(|w| w.update(cx, |ws, _, cx| {
                 // The same file listed through two nested top-level folders is one document (workspaces.md 2.6).
-                let front = ws.current.as_deref().is_some_and(|c| ws.preview.is_none() && ws.store.same_file(c, id)).then(|| ws.editor.clone()).flatten();
+                let front = ws.current.as_deref().is_some_and(|c| !ws.previewing(cx) && ws.store.same_file(c, id)).then(|| ws.editor.clone()).flatten();
                 Some(front.into_iter().chain(ws.parked_editors(id)).collect::<Vec<_>>())
             }).ok().flatten())
             .flatten()
             // this window's tabs behind, and its other panes (tabs.rs)
             .chain(self.parked_editors(id))
-            // A'sshowing it as a note is one document with this page too (#488).
-            .chain(crate::table::note_editors(id, None)).collect()
+            // A 数据库's 记录详情 or a 嵌入 showing it is one document with this page too (#488).
+            .chain(crate::editor::linked::editors(id, None)).collect()
     }
 
     /// The windows (but one being updated now) whose page is `id`'s file, with their editors: a note
-    /// open in a'sis one document with them, as two windows on one page are (#488).
+    /// open in a 数据库's 记录详情 is one document with them, as two windows on one page are (#488).
+    /// What the views ask of the windows they are in (`editor::HOST`, `editor::linked::HOST`).
+    pub(crate) fn host_views() {
+        let _ = crate::editor::HOST.set(crate::editor::Host {
+            open_link: |handle, url, cx| {
+                let Some(h) = crate::app::Win::of(handle, cx) else { return };
+                let _ = h.update(cx, |ws, window, cx| if url.to_ascii_lowercase().starts_with(&format!("{}:", fdl_core::app_url::SCHEME)) { ws.open_link(&url, window, cx) } else { ws.open_relative(&url, crate::shell::OpenIn::Here, window, cx) });
+            },
+            current: |handle, cx| crate::app::Win::of(handle, cx)?.read(cx).ok()?.current.clone(),
+        });
+        let _ = crate::editor::linked::HOST.set(crate::editor::linked::Host {
+            showing: |id, cx| Self::showing(id, cx).into_iter().map(|(_, e)| e).collect(),
+            mirror: Self::mirror_note,
+        });
+    }
+
     pub(crate) fn showing(id: &str, cx: &mut App) -> Vec<(Entity<Self>, Entity<Editor>)> {
-        cx.windows().into_iter().filter_map(|h| h.downcast::<Workspace>()).filter_map(|h| h.update(cx, |ws, _, cx| {
-            let ed = ws.editor.clone().filter(|_| ws.preview.is_none() && ws.current.as_deref().is_some_and(|c| ws.store.same_file(c, id)))?;
+        crate::app::workspaces(cx).into_iter().filter_map(|h| h.update(cx, |ws, _, cx| {
+            let ed = ws.editor.clone().filter(|_| !ws.previewing(cx) && ws.current.as_deref().is_some_and(|c| ws.store.same_file(c, id)))?;
             Some((cx.entity(), ed))
         }).ok().flatten()).collect()
     }
 
-    /// A note edited in: each window showing it as a page takes the edit, as from a
+    /// A note edited in 记录详情: each window showing it as a page takes the edit, as from a
     /// sibling window (`sync_document`), and can save it if the note's panel closes first.
-    pub(crate) fn mirror_note(id: &str, core: &crate::editor::core::Core, cx: &mut App) {
-        for h in cx.windows().into_iter().filter_map(|h| h.downcast::<Workspace>()) {
+    pub(crate) fn mirror_note(id: &str, core: &fdl_core::editor::core::Core, cx: &mut App) {
+        for h in crate::app::workspaces(cx).into_iter() {
             let parked = h.update(cx, |ws, _, _| { ws.parked_unsaved(id, &[], true); ws.parked_editors(id) }).unwrap_or_default();
             for ed in parked { ed.update(cx, |e, cx| e.receive_document(core, cx)); }
         }
@@ -1857,7 +1826,7 @@ impl Workspace {
         }
     }
 
-    ///: hand the open document's scroll offset to the library, so
+    /// 阅读位置: hand the open document's scroll offset to the library, so
     /// coming back to it lands where it was left.
     pub(crate) fn remember_scroll(&mut self, cx: &mut Context<Self>) {
         let (Some(id), Some(editor)) = (self.current.clone(), self.editor.clone()) else { return };
@@ -1866,14 +1835,14 @@ impl Workspace {
         self.schedule_view_state(cx);
     }
 
-    ///as the app quits or the window closes, with no page left first (#680): the page in
+    /// 阅读位置 as the app quits or the window closes, with no page left first (#680): the page in
     /// front's, and the tabs' behind it (a split's other pane scrolls without coming forward).
     fn remember_scrolls(&mut self, cx: &mut Context<Self>) {
         for (id, ed) in self.parked_pages_open() { self.store.remember_scroll(&id, ed.read(cx).scroll_top()); }
         self.remember_scroll(cx);
     }
 
-    ///andgo to disk once documents stop changing for a
+    /// 最近打开 and 阅读位置 go to disk once documents stop changing for a
     /// moment: each write syncs fully, which made quick switching stall (#324).
     pub(crate) fn schedule_view_state(&mut self, cx: &mut Context<Self>) {
         self.view_state_task = Some(cx.spawn(async move |this, cx| {
@@ -1890,14 +1859,14 @@ impl Workspace {
     pub(crate) fn sync_document(&mut self, window: &Window, cx: &mut Context<Self>) {
         // The previewed snapshot is not the live document: never hand it to a
         // sibling window.
-        if self.preview.is_some() { return }
+        if self.previewing(cx) { return }
         let (Some(id), Some(editor)) = (self.current.clone(), self.editor.clone()) else { return };
         let peers = self.document_peers(&id, window, cx);
         if peers.is_empty() { return; }
         let core = editor.read(cx).core.clone();
         let twins = self.store.twin_ids(&id);
         for peer in peers { peer.update(cx, |e, cx| e.receive_document(&core, cx)); }
-        for handle in cx.windows().into_iter().filter(|w| w.window_id() != window.window_handle().window_id()).filter_map(|w| w.downcast::<Workspace>()) {
+        for handle in cx.windows().into_iter().filter(|w| w.window_id() != window.window_handle().window_id()).filter_map(|w| crate::app::Win::of(w, cx)).collect::<Vec<_>>().into_iter() {
             let _ = handle.update(cx, |ws, _, cx| {
                 for entry in ws.entries.edit().iter_mut().filter(|e| e.id == id || twins.contains(&e.id)) {
                     entry.title = core.doc.title.text.clone();
@@ -1913,7 +1882,7 @@ impl Workspace {
     }
 
     pub(crate) fn schedule_save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.preview.is_some() { return }
+        if self.previewing(cx) { return }
         self.status = SaveStatus::Saving;
         if !self.unsaved || self.dirty_since.is_none() {
             self.dirty_since = Some(Instant::now());
@@ -1935,7 +1904,7 @@ impl Workspace {
         self.save_task = Some(cx.spawn_in(window, async move |this, cx| {
             cx.background_executor().timer(delay).await;
             Self::tree_writes_landed(&this, cx).await;
-            let _ = this.update(cx, |w, cx| w.flush_in_use(cx));
+            let _ = this.update(cx, |w, cx| { let _s = crate::devtools::span("autosave"); w.autosave(cx) });
         }));
         cx.notify();
     }
@@ -1961,7 +1930,8 @@ impl Workspace {
                 _ => &e.reminders,
             };
             for r in rs.iter().filter(|r| r.should_notify && from < r.notify && r.notify <= to) {
-                due.push((e.id.clone(), display_title(&e.title).to_string(), r.notify, crate::editor::reminder::notification(r)));
+                let text = if r.countdown { crate::l10n::text("倒计时已结束").to_string() } else { crate::editor::reminder::notification(r) };
+                due.push((e.id.clone(), display_title(&e.title).to_string(), r.notify, text));
             }
         }
         due
@@ -1971,28 +1941,28 @@ impl Workspace {
     /// skips windows on the stack, whereas reading their top-level folder would panic.
     pub(crate) fn other_workspaces(cx: &mut Context<Self>) -> Vec<Entity<Self>> {
         let me = cx.entity_id();
-        cx.windows().into_iter().filter_map(|h| h.update(cx, |root, _, _| root.downcast::<Self>().ok()).ok().flatten())
+        cx.windows().into_iter().filter_map(|h| h.update(cx, |root, _, cx| ws_in(&root, cx).ok()).ok().flatten())
             .filter(|peer| peer.entity_id() != me).collect()
     }
 
     /// `on_stack`: the window being updated, if any (it can't be read now; it is this one).
-    /// False when the file wasn't settled (unreadable or half written, a
+    /// False when the file wasn't settled (unreadable or half written, a 画板
     /// mid-gesture): the 2 s poll looks again even if the file stays as it is.
     /// Edits here go first, as a save: one that finds the file changed refuses
-    /// to write over it:,,, a document and aalike.
+    /// to write over it (保存失败: 重试, 另存副本, 重新载入), a document and a 画板 alike.
     pub(crate) fn refresh_external(&mut self, on_stack: Option<gpui::WindowId>, cx: &mut Context<Self>) -> bool {
-        if self.preview.is_some() || self.store.file_task_busy() || self.tree_writes_pending() || matches!(self.confirm, Some(Confirm::SaveFailed)) { return false }
+        if self.previewing(cx) || self.store.file_task_busy() || self.tree_writes_pending() || matches!(self.confirm, Some(Confirm::SaveFailed)) { return false }
         let Some(id) = self.current.clone() else { return true };
         if !self.unsaved { self.follow_moved_links(cx); }
-        if self.store.kind(&id) == crate::store::DocKind::Table { return true }
+        if self.store.kind(&id) == crate::doc_kind::DocKind::Table { return true }
         if self.unsaved {
-            self.flush_in_use(cx);
+            self.autosave(cx);
             return true
         }
-        // Ain the middle of a drag or a text: its file is looked at again once it ends.
+        // A 画板 in the middle of a drag or a text: its file is looked at again once it ends.
         if self.editor.as_ref().is_some_and(|e| e.read(cx).board_busy(cx)) { return false }
         // A newly opened sibling can be clean while its source view still has a pending edit.
-        if cx.windows().into_iter().filter(|h| Some(h.window_id()) != on_stack).filter_map(|h| h.downcast::<Workspace>()?.entity(cx).ok())
+        if cx.windows().into_iter().filter(|h| Some(h.window_id()) != on_stack).filter_map(|h| crate::app::Win::of(h, cx)?.entity(cx).ok())
             .filter(|p| p.entity_id() != cx.entity_id())
             .any(|p| { let w = p.read(cx); w.unsaved && w.current.as_ref().is_some_and(|c| self.store.same_file(c, &id)) }) { return true }
         match self.store.with(Some(&id), |s| s.refresh_external(&id)) {
@@ -2006,7 +1976,7 @@ impl Workspace {
     /// (`Store::follow_moved_links`): every window showing it follows, so no
     /// save writes the old paths back. Each link as it was → as it is now.
     pub(crate) fn follow_moved_links(&mut self, cx: &mut Context<Self>) -> Option<HashMap<String, String>> {
-        let id = self.current.clone().filter(|_| self.preview.is_none())?;
+        let id = self.current.clone().filter(|_| !self.previewing(cx))?;
         let map = self.store.with(Some(&id), |s| Ok(s.follow_moved_links(&id))).ok().flatten()?;
         let relink = |w: &mut Self, cx: &mut Context<Self>| if let Some(ed) = &w.editor {
             ed.update(cx, |e, cx| if e.core.relink_files(&|l| map.get(l).cloned()) { cx.notify(); });
@@ -2023,10 +1993,16 @@ impl Workspace {
     fn adopt_external(&mut self, id: &str, doc: crate::model::Document, cx: &mut Context<Self>) {
         #[cfg(target_family = "wasm")]
         let before = self.editor.as_ref().map(|e| e.read(cx).core.doc.clone());
-        let core = crate::editor::core::Core::new(doc);
+        let core = fdl_core::editor::core::Core::new(doc);
+        let html = self.store.loaded_html(id);
+        let receive = |e: &mut Editor, cx: &mut Context<Editor>| {
+            if e.html_file.is_some() { e.refresh_html(html.clone(), cx); }
+            e.receive_markdown(&core, cx);
+        };
         let install = |w: &mut Self, cx: &mut Context<Self>| {
-            if let Some(p) = &mut w.preview { p.core = core.clone(); }
-            else if let Some(ed) = &w.editor { ed.update(cx, |e, cx| e.receive_markdown(&core, cx)); }
+            let shown = w.versions.update(cx, |v, _| v.preview.as_mut().map(|p| p.core = core.clone()).is_some());
+            // a version on screen: the live text it goes back to is what changed
+            if !shown && let Some(ed) = &w.editor { ed.update(cx, receive); }
             w.save_task = None;
             w.unsaved = false;
             w.dirty_since = None;
@@ -2051,8 +2027,8 @@ impl Workspace {
         let mut parked = self.parked_editors(id);
         self.parked_unsaved(id, &[], false);
         for peer in Self::other_workspaces(cx) { parked.extend(peer.read(cx).parked_editors(id)); peer.update(cx, |w, _| w.parked_unsaved(id, &[], false)); }
-        for ed in parked { ed.update(cx, |e, cx| e.receive_markdown(&core, cx)); }
-        for ed in crate::table::note_editors(id, None) { ed.update(cx, |e, cx| e.receive_markdown(&core, cx)); }
+        for ed in parked { ed.update(cx, receive); }
+        for ed in crate::editor::linked::editors(id, None) { ed.update(cx, receive); }
         #[cfg(target_family = "wasm")]
         if let Some(before) = before { self.offer_undo_external(id, before, cx); }
     }
@@ -2061,7 +2037,7 @@ impl Workspace {
     /// that failed: the changes stay pending (a later save retries them) and
     /// the top bar shows the error.
     pub fn flush(&mut self, cx: &mut Context<Self>) -> bool {
-        //write their own files; a cell still being edited goes in first (leaving the page drops its view)
+        // 数据库 write their own files; a cell still being edited goes in first (leaving the page drops its view)
         if let Some(ed) = self.editor.clone() { ed.update(cx, |e, cx| e.commit_tables(cx)); }
         self.flush_in_use(cx)
     }
@@ -2069,29 +2045,47 @@ impl Workspace {
     /// `flush` under someone still at work in the page (the autosave, a round of sync): a cell being
     /// edited stays open and is kept when it is done, never shut halfway through a word.
     pub(crate) fn flush_in_use(&mut self, cx: &mut Context<Self>) -> bool {
+        // One on another thread lands first: this save then starts from what it wrote.
+        self.finish_save_job(cx);
+        let Some((id, ed)) = self.save_target(true, cx) else { return true };
+        let doc = &ed.read(cx).core.doc;
+        let row = crate::store::SavedRow::of(doc);
+        // When the oldest unsaved edit was made: a change on disk from before it was never taken in.
+        let since = self.dirty_since.and_then(|t| web_time::SystemTime::now().checked_sub(t.elapsed()));
+        let r = self.store.with(Some(&id), |s| s.save_editor_naming_later_since(&id, doc, since));
+        self.after_saving(&id, &ed, row, r, true, cx)
+    }
+
+    /// What a save of the open page writes, when it has one to write (`unsaved`): the table
+    /// cells being edited go in first, and a rename or move on its way lands (`links`: and the
+    /// links a move rewrote on disk are followed).
+    pub(crate) fn save_target(&mut self, links: bool, cx: &mut Context<Self>) -> Option<(String, Entity<Editor>)> {
         self.save_task = None;
         if let Some(ed) = self.editor.clone() { ed.update(cx, |e, cx| e.save_table_notes(cx)); }
         crate::table::flush_all(cx);
-        //preview: the editor holds an older snapshot, so writing it
+        // 版本历史 preview: the editor holds an older snapshot, so writing it
         // would overwrite the live document with history.
-        if self.preview.is_some() { return true }
-        if !self.unsaved {
-            return true;
-        }
+        if self.previewing(cx) || !self.unsaved { return None }
         let (Some(id), Some(ed)) = (self.current.clone(), self.editor.clone()) else {
             self.unsaved = false;
-            return true;
+            return None;
         };
         // A rename or move on its way lands first: this save then goes where the file is.
         self.settle_tree_writes(cx);
-        self.follow_moved_links(cx);
-        let doc = &ed.read(cx).core.doc;
-        let (title, icon, body, reminders, links, tags, aliases) = (doc.title.text.clone(), doc.icon.clone(), doc.plain_text(), doc.reminders(), doc.doc_links(), doc.tags(), doc.aliases());
-        // When the oldest unsaved edit was made: a change on disk from before it was never taken in.
-        let since = self.dirty_since.and_then(|t| web_time::SystemTime::now().checked_sub(t.elapsed()));
-        match self.store.with(Some(&id), |s| s.save_editor_naming_later_since(&id, doc, since)) {
+        if links { self.follow_moved_links(cx); }
+        Some((id, ed))
+    }
+
+    /// A save of `id` (shown in `ed`) done, here or on another thread: the lists, the other
+    /// windows and the top bar follow. `clean`: nothing was typed since what was written was
+    /// taken, so the page is saved; otherwise the autosave due already writes the rest.
+    pub(crate) fn after_saving(&mut self, id: &str, ed: &Entity<Editor>, row: crate::store::SavedRow, r: anyhow::Result<(crate::store::Meta, bool)>, clean: bool, cx: &mut Context<Self>) -> bool {
+        let id = id.to_string();
+        match &r {
             Ok((meta, name_due)) => {
-                // The file's name follows the new title off this thread (links to it are rewritten, a's folder moves).
+                let (meta, name_due) = (meta.clone(), *name_due);
+                let crate::store::SavedRow { title, icon, body, reminders, links, tags, aliases } = row;
+                // The file's name follows the new title off this thread (links to it are rewritten, a 正文's folder moves).
                 if name_due { self.queue_tree_write(crate::tree_writes::TreeWrite::Rename(crate::tree_writes::PendingRename { id: id.clone(), title: title.trim().to_string(), gesture: None }), cx); }
                 if let Some(e) = self.entries.edit().iter_mut().find(|e| e.id == id) {
                     e.title = title;
@@ -2112,7 +2106,7 @@ impl Workspace {
                 if meta.markdown || self.store.nests() {
                     for peer in Self::other_workspaces(cx) {
                         let w = peer.read(cx);
-                        if w.unsaved && w.current.as_ref().is_some_and(|c| self.store.same_file(c, &id)) && w.preview.is_none()
+                        if w.unsaved && w.current.as_ref().is_some_and(|c| self.store.same_file(c, &id)) && !w.previewing(cx)
                             && w.editor.as_ref().is_some_and(|e| e.read(cx).core.doc == ed.read(cx).core.doc) {
                             peer.update(cx, |w, cx| {
                                 w.unsaved = false;
@@ -2128,46 +2122,99 @@ impl Workspace {
                 self.parked_unsaved(&id, &[], false);
                 for peer in Self::other_workspaces(cx) { peer.update(cx, |w, _| w.parked_unsaved(&id, &[], false)); }
                 self.sync_links(cx);
-                // Amay be an attachment of a page open in another tab or window: its card follows (size, preview).
+                // A 本机文件 may be an attachment of a page open in another tab or window: its card follows (size, preview).
                 if meta.local() {
-                    let mut eds: Vec<_> = self.all_editors().into_iter().filter(|e| e != &ed).collect();
+                    let mut eds: Vec<_> = self.all_editors().into_iter().filter(|e| e != ed).collect();
                     for peer in Self::other_workspaces(cx) { eds.extend(peer.read(cx).all_editors()); }
                     for e in eds { e.update(cx, |e, cx| e.files_changed(cx)); }
                 }
-                // a renamed's file moved with its title
-                let moved = (meta.kind == crate::store::DocKind::Table).then(|| self.store.file_path(&id)).flatten();
+                // a renamed 数据库's file moved with its title
+                let moved = (meta.kind == crate::doc_kind::DocKind::Table).then(|| self.store.file_path(&id)).flatten();
                 ed.update(cx, |e, cx| {
                     e.modified = meta.modified;
                     if let Some(p) = &moved { e.table_file_at(p, cx); }
                     cx.notify();
                 });
-                self.status = SaveStatus::Saved;
-                self.unsaved = false;
-                self.sort();
+                if clean {
+                    self.status = SaveStatus::Saved;
+                    self.unsaved = false;
+                }
+                self.sort(cx);
                 self.take_outside_merge(&id, cx);
             }
-            Err(e) => self.status = SaveStatus::Failed(crate::localized_format!("保存失败：{}", "Could not save: {}", crate::settings::diagnostic(&e.to_string()))),
+            Err(e) => self.status = SaveStatus::Failed(crate::localized_format!("保存失败：{}", "Could not save: {}", crate::l10n::diagnostic(&e.to_string()))),
         }
-        // A failed save tries again SAVE_MAX_DELAY after this attempt, not on every keystroke.
-        self.dirty_since = self.unsaved.then(Instant::now);
+        // A failed save tries again SAVE_MAX_DELAY after this attempt, not on every keystroke
+        // (typed in while it was written: the edits since are as old as they are).
+        if clean || r.is_err() { self.dirty_since = self.unsaved.then(Instant::now); }
         cx.notify();
         !self.unsaved
     }
 
+    /// The autosave: the open page handed to other threads when it can be (autosave.rs), otherwise saved here.
+    pub(crate) fn autosave(&mut self, cx: &mut Context<Self>) { self.autosave_copying(false, cx) }
+
+    /// `autosave`; `slowly`: the page copied a slice a frame if it must be (`Autosave::copy`).
+    fn autosave_copying(&mut self, slowly: bool, cx: &mut Context<Self>) {
+        if cfg!(target_family = "wasm") || self.store.nests() { self.flush_in_use(cx); return }
+        // one on its way: what was typed since is saved once it lands
+        if self.autosave.busy() { self.save_task = None; return }
+        // (a link a move rewrote on disk: the job finds the file not as it was, and the save here follows it)
+        let Some((id, ed)) = self.save_target(false, cx) else { return };
+        let (copy, generation) = match self.autosave.copy(&ed, slowly, cx) {
+            crate::app::autosave::Copied::Copy(c, g) => (c, g),
+            crate::app::autosave::Copied::Later(after) => {
+                self.save_task = Some(cx.spawn(async move |this, cx| {
+                    cx.background_executor().timer(after).await;
+                    let _ = this.update(cx, |w, cx| { let _s = crate::devtools::span("autosave"); w.autosave_copying(true, cx) });
+                }));
+                return
+            }
+        };
+        let Some(job) = self.store.with(Some(&id), |s| Ok(s.save_job(&id, move || copy.make()))).ok().flatten() else { self.flush_in_use(cx); return };
+        let (ticket, made) = self.autosave.start(id, ed, generation, job, cx);
+        cx.spawn(async move |this, cx| {
+            made.await;
+            let _ = this.update(cx, |w, cx| if w.autosave.is(&ticket) {
+                let _s = crate::devtools::span("autosave-ready");
+                let Some(written) = w.autosave.ready(&w.store, cx) else { w.flush_in_use(cx); return };
+                cx.spawn(async move |this, cx| {
+                    written.await;
+                    let _ = this.update(cx, |w, cx| if w.autosave.is(&ticket) { let _s = crate::devtools::span("autosave-land"); w.land_save_job(true, cx) });
+                }).detach();
+            });
+        }).detach();
+    }
+
+    /// The save on another thread, if any, waited for and taken back (`flush_in_use`, 退出): the
+    /// caller saves what was typed meanwhile itself.
+    pub(crate) fn finish_save_job(&mut self, cx: &mut Context<Self>) { self.land_save_job(false, cx) }
+
+    /// `finish_save_job`; `again`: then a save of what was typed while it was on its way.
+    fn land_save_job(&mut self, again: bool, cx: &mut Context<Self>) {
+        let Some(l) = self.autosave.land(&self.store, self.current.as_deref(), self.editor.as_ref(), cx) else { return };
+        match l.done {
+            Some((row, r)) => { let failed = r.is_err(); self.after_saving(&l.id, &l.ed, row, r, l.clean && !failed, cx); }
+            // Not as it was when taken (changed outside, moved): saved here, which merges.
+            None => if l.here { self.unsaved = true; self.flush_in_use(cx); },
+        }
+        if again && l.here && self.unsaved && self.save_task.is_none() && !matches!(self.status, SaveStatus::Failed(_)) { self.autosave(cx); }
+    }
+
     /// Save the open document before something replaces it. When the save
-    /// fails nothing is replaced: thedialog offers/
+    /// fails nothing is replaced: the 保存失败 dialog offers 重试 / 放弃修改
     /// and runs `then` after either.
-    ///: move the library to real folders, then reopen the main
+    /// 改用文件夹: move the library to real folders, then reopen the main
     /// window on it at the same place (documents get new ids in the new layout).
     pub(crate) fn migrate_library(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.save_before(cx, |w, window, cx| w.migrate_library(window, cx)) { return }
         let root = crate::store::Store::active_dir();
         // Reopened under the same folder key: what this computer keeps about it stays.
-        let key = self.store.with(None, |s| Ok(s.key().to_string())).unwrap_or_else(|_| crate::store::library_key(&root));
+        let key = self.store.with(None, |s| Ok(s.key().to_string())).unwrap_or_else(|_| fdl_core::app_dirs::library_key(&root));
         let moved = crate::store::Store::migrate(&root).and_then(|r| Ok((r, crate::store::Store::open_at_as(root.clone(), &key)?)));
         match moved {
-            Err(e) => self.show_toast_with(crate::design::Toast::new(ToastKind::Error, crate::settings::tr("改为真实文件夹失败", "Moving to real folders failed"))
-                .description(crate::localized_format!("文档库保持原样：{}", "The library stays as it was: {}", crate::settings::diagnostic(&e.to_string()))), cx),
+            Err(e) => self.show_toast_with(crate::design::Toast::new(ToastKind::Error, crate::l10n::tr("改为真实文件夹失败", "Moving to real folders failed"))
+                .description(crate::localized_format!("文档库保持原样：{}", "The library stays as it was: {}", crate::l10n::diagnostic(&e.to_string()))), cx),
             Ok((report, store)) => {
                 let _ = self.store.with(None, |s| { *s = store; Ok(()) });
                 crate::changelog::migrated(&report);
@@ -2188,7 +2235,7 @@ impl Workspace {
         false
     }
 
-    /// Thedialog's choices: `retry` saves again, otherwise the
+    /// The 保存失败 dialog's choices: `retry` saves again, otherwise the
     /// changes are given up. Either way the held-back action runs once the
     /// document no longer needs saving.
     pub(crate) fn resolve_save_failed(&mut self, retry: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -2199,14 +2246,14 @@ impl Workspace {
             }
         } else {
             let Some(id) = self.current.clone() else { return };
-            // The edits given up stay in(#488): the file changed elsewhere meanwhile, say.
+            // The edits given up stay in 版本历史 (#488): the file changed elsewhere meanwhile, say.
             if self.unsaved && let Some(ed) = &self.editor { let _ = self.store.with(Some(&id), |s| { s.keep_unsaved(&id, &ed.read(cx).core.doc); Ok(()) }); }
             match self.store.load_for_edit(&id, false) {
                 Ok(doc) => {
                     if self.store.is_markdown(&id) { self.adopt_external(&id, doc, cx); }
                     else {
                         if let Some(ed) = &self.editor {
-                            ed.update(cx, |e, cx| e.receive_document(&crate::editor::core::Core::new(doc), cx));
+                            ed.update(cx, |e, cx| e.receive_document(&fdl_core::editor::core::Core::new(doc), cx));
                         }
                         self.sync_document(window, cx);
                     }
@@ -2215,7 +2262,7 @@ impl Workspace {
                     self.status = SaveStatus::Idle;
                     self.dirty_since = None;
                     self.entries.set(self.store.list());
-                    self.sort();
+                    self.sort(cx);
                 }
                 Err(e) => {
                     self.status = SaveStatus::Failed(e.to_string());
@@ -2233,11 +2280,11 @@ impl Workspace {
     pub(crate) fn save_failed_copy(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(ed) = &self.editor else { return };
         let mut doc = ed.read(cx).core.doc.clone();
-        doc.title = crate::model::RichText::plain(format!("{}{}", doc.title.text, crate::settings::tr("（恢复副本）", " (recovered copy)")));
+        doc.title = crate::model::RichText::plain(format!("{}{}", doc.title.text, crate::l10n::tr("（恢复副本）", " (recovered copy)")));
         match self.store.create_from(&doc) {
             Ok(_) => {
                 self.entries.set(self.store.list());
-                self.sort();
+                self.sort(cx);
                 self.confirm = None;
                 self.resolve_save_failed(false, window, cx);
             }
@@ -2249,16 +2296,16 @@ impl Workspace {
         }
     }
 
-    /// The error of the last failed save, for thedialog.
+    /// The error of the last failed save, for the 保存失败 dialog.
     pub(crate) fn save_error(&self) -> String {
         match &self.status {
             SaveStatus::Failed(e) => e.clone(),
-            _ => crate::settings::text("保存失败").to_string(),
+            _ => crate::l10n::text("保存失败").to_string(),
         }
     }
 
     /// Hand the open document the library's titles and the documents
-    /// linking to it.
+    /// linking to it (双向链接).
     pub(crate) fn sync_links(&mut self, cx: &mut Context<Self>) {
         let (Some(id), Some(ed)) = (self.current.clone(), self.editor.clone()) else { return };
         // A file in two nested top-level folders is offered once, as the open document's top-level folder has it.
@@ -2267,7 +2314,7 @@ impl Workspace {
             .entries
             .iter()
             .zip(&twins)
-            // A folder with ais mentioned as that document (#357).
+            // A folder with a 正文 is mentioned as that document (#357).
             .filter(|(e, twin)| e.note.is_none() && !**twin)
             .map(|(e, _)| e)
             .map(|e| crate::editor::links::DocRef { id: e.id.clone(), title: e.title.clone(), icon: e.icon.clone(), folder: e.meta.folder.is_some(), glyph: e.meta.named_by_file().then(|| crate::search::file_glyph(&e.meta)), modified: e.meta.modified, opened: e.meta.opened, aliases: e.aliases.clone(), path: crate::entries::path_line(&self.entries.folder_path(&e.id)), top: crate::shared_store::top_of_row(&e.id).is_some() || (e.meta.parent.is_none() && e.meta.folder.is_some()) })
@@ -2281,22 +2328,22 @@ impl Workspace {
                 (!lines.is_empty()).then(|| crate::editor::links::Backlink { id: e.id.clone(), lines })
             })
             .collect();
-        //: the pages under it, in the sidebar's order — only a folder'shas any (#357).
+        // 子文档: the pages under it, in the sidebar's order — only a folder's 正文 has any (#357).
         let children = if self.entries.iter().any(|e| e.note.as_deref() == Some(id.as_str())) {
-            crate::tree::Tree::with_overrides(&self.entries, Some(self.folder_page.order()), Some(self.folder_page.overrides())).doc_children(&id).iter().map(|e| crate::tree::child_ref(e)).collect()
+            crate::tree::Tree::with_overrides(&self.entries, Some(self.folder_page.read(cx).order()), Some(self.folder_page.read(cx).overrides())).doc_children(&id).iter().map(|e| crate::tree::child_ref(e)).collect()
         } else { vec![] };
         let hidden = self.entries.iter().find(|e| e.id == id).is_some_and(|e| e.meta.refs_hidden);
         ed.update(cx, |e, cx| e.set_links(id, docs, backlinks, children, hidden, cx));
     }
 
-    /// Aline: open that document at its `ordinal`th block.
-    fn open_at(&mut self, id: &str, ordinal: usize, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.try_open(id, window, cx) {
+    /// A 反向引用 line: open that document at its `ordinal`th block.
+    fn open_at(&mut self, id: &str, ordinal: usize, how: crate::shell::OpenIn, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.open_in(id, how, window, cx) {
             return;
         }
         let Some(ed) = self.editor.clone() else { return };
-        // a's record (itscell points here): the table, at that record
-        if self.entries.iter().any(|e| e.id == id && e.meta.kind == crate::store::DocKind::Table) { return ed.update(cx, |e, cx| e.reveal_record(ordinal, window, cx)); }
+        // a 数据库's record (its 笔记 cell points here): the table, at that record
+        if self.entries.iter().any(|e| e.id == id && e.meta.kind == crate::doc_kind::DocKind::Table) { return ed.update(cx, |e, cx| e.reveal_record(ordinal, window, cx)); }
         ed.update(cx, |e, cx| {
             let mut n = 0;
             let mut target = None;
@@ -2312,7 +2359,7 @@ impl Workspace {
         });
     }
 
-    ////: confirm first (hiding can skip it with.
+    /// 隐藏引用列表 / 显示引用列表: confirm first (hiding can skip it with 不再提示).
     pub(crate) fn ask_refs(&mut self, show: bool, cx: &mut Context<Self>) {
         if !show && self.store.settings().refs_hide_no_ask {
             return self.set_refs_hidden(true, cx);
@@ -2339,7 +2386,7 @@ impl Workspace {
             .as_ref()
             .map(|e| display_title(&e.read(cx).core.doc.title.text))
             .unwrap_or_default();
-        // ablock open in the document's place: the document becomes a
+        // a 画板 block open in the document's place: the document becomes a
         // crumb back to it, and the board is the page
         let board_block = self.editor.as_ref().is_some_and(|e| e.read(cx).board_block_open());
         let table_block = self.editor.as_ref().is_some_and(|e| e.read(cx).table_block_open());
@@ -2411,8 +2458,8 @@ impl Workspace {
                     .child(div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(ui_text(name.clone()).optical()))
                     // Touch: a carried card held on a folder of the path goes back up there (`folder_card.rs`).
                     .when(crate::design::touch() && self.view == View::Folder && self.entries.iter().any(|e| e.id == id && e.meta.folder.is_some() && e.note.is_none()), |d| d.relative()
-                        .when(self.up_lit(&id), |d| d.bg(crate::design::color::accent()))
-                        .child(self.up_target(&id))), 4.)
+                        .when(self.up_lit(&id, cx), |d| d.bg(crate::design::color::accent()))
+                        .child(self.up_target(&id, cx))), 4.)
                     .on_click(cx.listener(move |w, _, window, cx| w.open(&id, window, cx)))
                     .into_any_element(),
             );
@@ -2420,33 +2467,34 @@ impl Workspace {
         }
         if board_block {
             crumbs.push(
-                crate::design::focus::focusable(div().id("crumb-board-doc").no_drag().min_w(px(28.)).max_w(px(200.)).px(px(4.)).flex().items_center().rounded(px(4.)).cursor_control()
-                    .text_color(crate::ui::crumb_ink()).hover(|s| s.text_color(crate::ui::crumb_page()))
-                    .child(div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(ui_text(title.clone()).optical())), 4.)
+                crate::ui::document_crumb("crumb-board-doc", title.clone())
                     .on_click(cx.listener(|w, _, window, cx| if let Some(e) = w.editor.clone() { e.update(cx, |e, cx| e.close_open_board(window, cx)) }))
                     .into_any_element(),
             );
             crumbs.push(sep());
-            title = crate::settings::tr("画板", "Board").to_string();
+            title = crate::l10n::tr("画板", "Board").to_string();
         }
         if table_block {
             crumbs.push(
-                crate::design::focus::focusable(div().id("crumb-table-doc").no_drag().min_w(px(28.)).max_w(px(200.)).px(px(4.)).flex().items_center().rounded(px(4.)).cursor_control()
-                    .text_color(crate::ui::crumb_ink()).hover(|s| s.text_color(crate::ui::crumb_page()))
-                    .child(div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(ui_text(title.clone()).optical())), 4.)
+                crate::ui::document_crumb("crumb-table-doc", title.clone())
                     .on_click(cx.listener(|w, _, window, cx| if let Some(e) = w.editor.clone() { e.update(cx, |e, cx| e.close_open_table(window, cx)) }))
                     .into_any_element(),
             );
             crumbs.push(sep());
-            title = crate::settings::tr("数据库", "Database").to_string();
+            title = crate::l10n::tr("数据库", "Database").to_string();
         }
         // Too narrow for the path: it folds into one "…" (the path on hover),
         // and the title keeps the room. Left: the sidebar's buttons when it is
         // closed; right: the three actions.
         // The sidebar's update button (a downloaded update), by its button while it is hidden.
-        let pill = if !self.tabs.corner.get() { None } else { crate::settings::update_pill(cx) };
+        let pill = if !self.tabs.corner.get() { None } else { crate::app::settings::update_pill(cx) };
         let left = if !self.tabs.corner.get() { 18. } else { theme::traffic_lights_w() + 4. + 28. + 4. + 28. + 25. + if pill.is_some() { HEADER_ACTIONS_GAP + HEADER_ACTIONS_H } else { 0. } };
-        let room = pane_w - left - crate::ui::header_right_inset() - 4. * HEADER_ACTIONS_H - 8. - 16.;
+        let html = self.editor.as_ref().and_then(|ed| {
+            let e = ed.read(cx);
+            (!e.preview).then(|| e.html_file.clone().map(|p| (p, e.html_source.is_some(), e.html_code.is_some()))).flatten()
+        });
+        let extra = if html.is_some() { 2. * (HEADER_ACTIONS_H + HEADER_ACTIONS_GAP) } else { 0. };
+        let room = pane_w - left - crate::ui::header_right_inset() - 4. * HEADER_ACTIONS_H - 8. - 16. - extra;
         if room < 360. && !crumbs.is_empty() {
             let path: Vec<crate::folders::Crumb> = [(start.clone(), top_target.clone())].into_iter()
                 .chain(chain.iter().map(|c| (c.1.clone(), Some(c.0.clone())))).collect();
@@ -2456,7 +2504,7 @@ impl Workspace {
         let compact = theme::compact(pane_w);
         if compact {
             crumbs = match self.back_button(cx) {
-                // A pushed page, as iOS draws one: 「‹and no title (the page has its own).
+                // A pushed page, as iOS draws one: 「‹ 上一级」 and no title (the page has its own).
                 Some(back) => { title = String::new(); vec![back] }
                 // The drawer's way in from a document (the home page has its own).
                 None => vec![
@@ -2469,6 +2517,8 @@ impl Workspace {
         }
         let record_more = self.more_btn_bounds.clone();
         let doc_open = self.doc_menu;
+        // 锁定: the lock by the title, a click unlocking it (lock_ui.rs)
+        let lock = self.current.as_deref().and_then(|id| crate::lock_ui::lock_button(id, &self.store, self.window));
         div()
             .id("top-bar").relative()
             // A phone: a tap on the bar puts the keyboard away, as a drag down the page does.
@@ -2489,7 +2539,7 @@ impl Workspace {
                     crate::ui::sidebar_opener("open-sidebar")
                         .ml(px(4.))
                         .icon(crate::sidebar::toggle_glyph(false))
-                        .tip(crate::settings::tr("展开侧栏", "Show sidebar"), Some(crate::shortcuts::hint("workspace::ToggleSidebar", "⌘ + ⌥ + B")))
+                        .tip(crate::l10n::tr("展开侧栏", "Show sidebar"), Some(crate::shortcuts::hint("workspace::ToggleSidebar", "⌘ + ⌥ + B")))
                         .on_click(cx.listener(|w, _, _, cx| w.set_sidebar(true, cx))),
                 )
                 .when_some(pill, |d, p| d.child(div().ml(px(HEADER_ACTIONS_GAP)).flex().child(p)))
@@ -2526,11 +2576,12 @@ impl Workspace {
                                     .whitespace_nowrap()
                                     .text_ellipsis()
                                     .child(ui_text(title).optical())
-                                    // afile has no title in its page: double-click its name here to rename it
+                                    // a 数据库 file has no title in its page: double-click its name here to rename it
                                     .when(table_file, |d| d.no_drag().on_click(cx.listener(|w, ev: &ClickEvent, window, cx| if ev.click_count() >= 2 && let Some(id) = w.current.clone() { w.start_rename(&id, window, cx); }))),
                             ),
 
                     )
+                    .children(lock.map(|b| div().relative().flex_none().ml(px(-8.)).child(b).children(crate::devtools::anchor_probe("doc-lock"))))
                     .when_some(save_error, |d, error| d.child(
                         div().id("save-status-error").when(self.unsaved, |d| d.cursor_control().on_click(cx.listener(|w, _, _, cx| { w.confirm = Some(Confirm::SaveFailed); cx.notify(); }))).min_w_0().max_w(px(220.)).text_size(px(12.)).line_height(px(18.))
                             .text_color(theme::c(craft::R400)).overflow_hidden().whitespace_nowrap().text_ellipsis().child(error),
@@ -2538,23 +2589,32 @@ impl Workspace {
             )
             .child(div().flex_1().min_w(px(16.)))
             .child(
-                // + ·: "…" andsit where a folder page's do, "+" first as there
+                // + · 搜索 · …: "…" and 搜索 sit where a folder page's do, "+" first as there
                 div().gap(px(HEADER_ACTIONS_GAP))
                     .h(px(HEADER_ACTIONS_H)).flex_none()
                     .flex()
                     .items_center()
+                    .when_some(html, |d, (path, available, code)| d
+                        .child(seg("html-browser", "globe").tip(crate::l10n::tr("在浏览器中打开", "Open in Browser"), None)
+                            .on_click(move |_, _, cx| cx.open_with_system(&path)))
+                        .when(available, |d| d.child(seg("html-source", "code").selected(code)
+                            .tip(if code { crate::l10n::tr("返回预览", "Back to preview") } else { crate::l10n::tr("查看源码", "View source") }, None)
+                            .on_click(cx.listener(|w, _, window, cx| {
+                                if let Some(ed) = &w.editor { ed.update(cx, |e, cx| e.toggle_source(window, cx)); }
+                                cx.notify();
+                            })))))
                     // A phone: the outline opens from here (the page has no margin for its button).
                     .when_some(compact.then(|| self.editor.as_ref().and_then(|e| e.read(cx).outline())).flatten(), |d, open| d.child(
                         seg("doc-outline", "catalogue-tree").selected(open)
                             .on_click(cx.listener(|w, _, window, cx| if let Some(e) = w.editor.clone() { e.update(cx, |e, cx| e.toggle_outline(window, cx)); })),
                     ))
-                    // a phone makes documents from its pages'
-                    .when(!compact, |d| { let open = self.create_menu.as_ref().is_some_and(|m| m.2 == "doc-new"); d.child(
-                        // themenu a folder's "+" opens (andfirst), hung from this button's right edge
-                        seg("doc-new", "plus").relative().has_popup().selected(open).child(self.folder_page.track("doc-new"))
-                            .tip(crate::settings::tr("新建", "New"), None)
+                    // a phone makes documents from its pages' 新建
+                    .when(!compact, |d| { let open = self.create.read(cx).open_from("doc-new"); d.child(
+                        // the 新建 menu a folder's "+" opens (and 新标签页 first), hung from this button's right edge
+                        seg("doc-new", "plus").relative().has_popup().selected(open).child(self.folder_page.read(cx).track("doc-new"))
+                            .tip(crate::l10n::tr("新建", "New"), None)
                             .on_click(cx.listener(move |w, _, window, cx| {
-                                let Some(b) = w.folder_page.anchor("doc-new") else { return };
+                                let Some(b) = w.folder_page.read(cx).anchor("doc-new") else { return };
                                 let pos = crate::design::hang(b, crate::design::Align::End, None).0;
                                 let parent = w.creation_parent();
                                 w.set_create_menu(if open { None } else { Some((parent, pos, "doc-new".into())) }, window, cx);
@@ -2562,36 +2622,36 @@ impl Workspace {
                     ) })
                     .child(
                         seg("doc-search", "search").has_popup()
-                            .tip_label(crate::shortcuts::keys(crate::settings::text("搜索(⌘ + J)")).into(), TipSide::Below)
+                            .tip_label(crate::shortcuts::keys(crate::l10n::text("搜索(⌘ + J)")).into(), TipSide::Below)
                             // A phone opens it here, not through the action: with nothing focused (an app just opened on iOS) the action reaches no one.
                             .on_click(cx.listener(move |w, _, window, cx| if !compact { window.dispatch_action(Box::new(FocusSearch), cx) } else if w.search_open { w.close_search(window, cx); } else { w.open_search(window, cx); })),
                     )
                     .when(!compact, |d| d.child(
                         seg("doc-graph", "graph")
-                            .tip(crate::settings::tr("知识图谱", "Knowledge Graph"), None)
+                            .tip(crate::l10n::tr("知识图谱", "Knowledge Graph"), None)
                             .on_click(cx.listener(|w, _, window, cx| w.open_graph(window, cx))),
                     ))
                     .when(!compact, |d| d.child(
                         seg("doc-voice", "mic")
                             .selected(self.voice_rec.is_some())
-                            .tip(if self.voice_rec.is_some() { crate::settings::tr("停止录音并生成笔记", "Stop recording & create note") } else { crate::settings::tr("语音记笔记", "Voice Note") }, None)
+                            .tip(if self.voice_rec.is_some() { crate::l10n::tr("停止录音并生成笔记", "Stop recording & create note") } else { crate::l10n::tr("语音记笔记", "Voice Note") }, None)
                             .on_click(cx.listener(|w, _, window, cx| w.toggle_voice_recording(window, cx))),
                     ))
                     .when(!compact, |d| d.child(
                         seg("doc-ask", "chat")
                             .selected(self.ai_chat.is_some())
-                            .tip(crate::settings::tr("向笔记提问", "Ask Your Notes"), None)
+                            .tip(crate::l10n::tr("向笔记提问", "Ask Your Notes"), None)
                             .on_click(cx.listener(|w, _, window, cx| w.open_ai_chat(window, cx))),
                     ))
                     .when(!compact, |d| d.child(
                         seg("doc-split", "page-width")
-                            .tip(crate::settings::tr("向右分屏", "Split Right"), None)
+                            .tip(crate::l10n::tr("向右分屏", "Split Right"), None)
                             .on_click(cx.listener(|w, _, window, cx| w.split_pane(w.tabs.focus, crate::tabs::Zone::Right, None, window, cx))),
                     ))
                     .when(!compact, |d| d.child(
                         seg("doc-inspector", "link")
                             .selected(self.inspector.open)
-                            .tip(crate::settings::tr("反向链接与标签", "Backlinks & Tags"), None)
+                            .tip(crate::l10n::tr("反向链接与标签", "Backlinks & Tags"), None)
                             .on_click(cx.listener(|w, _, _, cx| w.toggle_inspector(cx))),
                     ))
                     .when(self.current.is_some(), |d| {
@@ -2601,7 +2661,7 @@ impl Workspace {
                             seg("doc-more", "ellipsis").children(crate::devtools::anchor_probe("doc-more"))
                                 .relative()
                                 .has_popup().selected(self.doc_menu)
-                                .when(!self.doc_menu, |d| d.tip(crate::settings::tr("更多", "More"), None))
+                                .when(!self.doc_menu, |d| d.tip(crate::l10n::tr("更多", "More"), None))
                                 .child(canvas(move |b, _, _| record_more.set(Some(b)), |_, _, _, _| {}).absolute().inset_0())
                                 // Toggle on mouse-down from the render-time state: the menu's outside-press
                                 // handler has already cleared `doc_menu` by the time a click would fire.
@@ -2618,28 +2678,165 @@ impl Workspace {
                                     w.doc_menu = !doc_open;
                                     w.doc_sub = None;
                                     cx.notify();
-                                }))),
+                                })))
+                                .on_key_down(crate::design::menu::arrows_open(cx.listener(|w, _, _, cx| { w.doc_menu = true; w.doc_sub = None; cx.notify(); }))),
                         )
                     }).into_any_element()
             )
+    }
+
+    /// The page in front: a document's, or a folder's page.
+    pub(crate) fn page_in_front(&self) -> Option<String> {
+        match self.view { View::Doc => self.current.clone(), View::Folder => self.folder_current.clone(), _ => None }
+    }
+
+    /// What closes the row menu, for an item a feature draws in it.
+    pub(crate) fn closes_row_menu(&self, cx: &Context<Self>) -> impl Fn(&mut App) + Clone + 'static {
+        let ws = cx.entity().downgrade();
+        move |cx: &mut App| { let _ = ws.update(cx, |w, cx| { w.row_menu = None; cx.notify() }); }
+    }
+
+    // ------------------------------------------------------------ the features' dialogs
+
+    /// `view` drawn over the window in `slot`: each thing it asks ends it, and goes to `ask`.
+    fn layer<T: EventEmitter<Ask> + 'static>(&mut self, view: Entity<T>, slot: fn(&mut Self) -> &mut Option<Layer<T>>, window: &mut Window, cx: &mut Context<Self>) -> Layer<T> {
+        self.layer_on(view, slot, Self::ask, window, cx)
+    }
+
+    /// `layer` for a dialog asking in words of its own (`E`), which `on` takes.
+    pub(crate) fn layer_on<T: EventEmitter<E> + 'static, E: 'static>(&mut self, view: Entity<T>, slot: fn(&mut Self) -> &mut Option<Layer<T>>, on: fn(&mut Self, &E, &mut Window, &mut Context<Self>), window: &mut Window, cx: &mut Context<Self>) -> Layer<T> {
+        let sub = cx.subscribe_in(&view, window, move |w, _, ev: &E, window, cx| {
+            *slot(w) = None;
+            on(w, ev, window, cx);
+            cx.notify();
+        });
+        Layer { view, _sub: sub }
+    }
+
+    /// What a feature asks the window (`shell::Ask`).
+    pub(crate) fn ask(&mut self, ask: &Ask, window: &mut Window, cx: &mut Context<Self>) {
+        match ask {
+            Ask::Close => {}
+            Ask::Open(id) => self.open(id, window, cx),
+            Ask::ShowComment { doc, thread } => {
+                self.open(doc, window, cx);
+                if self.current.as_deref() == Some(doc.as_str()) && let Some(ed) = self.editor.clone() {
+                    ed.update(cx, |e, cx| e.show_comment(thread, cx));
+                    let f = ed.read(cx).focus.clone();
+                    window.focus(&f, cx);
+                }
+            }
+            Ask::RemoveUnused(root, files) => self.confirm = Some(Confirm::RemoveUnused(root.clone(), files.clone())),
+            Ask::SetLocked { id, on } => self.set_locked(id, *on, window, cx),
+            Ask::WhenSaved { loaded, track, then } => self.when_saved(*loaded, track, then.clone(), window, cx),
+        }
+    }
+
+
+    pub fn open_doc_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.flush(cx);
+        let (Some(id), Some(ed)) = (self.current.clone(), self.editor.clone()) else { return };
+        let Some(meta) = self.entries.iter().find(|e| e.id == id).map(|e| e.meta.clone()) else { return };
+        let doc = &ed.read(cx).core.doc;
+        let text = crate::docinfo::doc_text(doc);
+        let info = DocInfo {
+            // as the row under the title says it (front matter first)
+            created: fdl_core::doc_stats::created(meta.created, doc.props.as_deref()),
+            modified: meta.modified,
+            words: crate::docinfo::word_count(&text),
+            chars: crate::docinfo::char_count(&text),
+            size: self.store.size_of(&id, doc),
+            path: self.store.file_path(&id).or_else(|| self.store.local_path(&id)),
+            local: meta.local(),
+            place: self.entries.iter().find(|e| e.id == id).map(|e| self.folder_name(&e.top)).unwrap_or_default(),
+            keys: self.dialog_focus.handle.clone(),
+        };
+        let view = cx.new(|_| info);
+        self.doc_info = Some(self.layer(view, |w| &mut w.doc_info, window, cx));
+        self.doc_menu = false;
+        self.doc_sub = None;
+        window.focus(&self.focus, cx);
+        cx.notify();
+    }
+
+    /// 所有评论 of the folder `scope` (a row id; `None`: everything open).
+    pub(crate) fn open_comments_page(&mut self, scope: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::comments_page::{CommentsPage, DocThreads, rows};
+        self.row_menu = None;
+        self.doc_menu = false;
+        self.flush(cx);
+        let mut ids = vec![];
+        self.store.each(|s| ids.extend(s.commented()));
+        // the open page as it is now, saved or not yet listed
+        let live = self.current.clone().zip(self.editor.as_ref().map(|e| e.read(cx).core.doc.clone()));
+        if let Some((id, d)) = &live && !d.comments.is_empty() { ids.push(id.clone()) }
+        ids.sort();
+        ids.dedup();
+        let name = match &scope {
+            Some(f) => {
+                // a top-level folder's row: what is in it; a folder: what is under it
+                let under: HashSet<String> = match crate::shared_store::top_of_row(f) {
+                    Some(k) => self.entries.iter().filter(|e| e.top == k).map(|e| e.id.clone()).collect(),
+                    None => crate::tree::Tree::new(&self.entries).subtree(f).into_iter().collect(),
+                };
+                ids.retain(|i| under.contains(i));
+                self.entries.iter().find(|e| &e.id == f).map(|e| crate::l10n::display_title(&e.title)).unwrap_or_else(|| self.folder_name(crate::shared_store::top_of_row(f).unwrap_or(f)))
+            }
+            None => String::new(),
+        };
+        let mut docs = vec![];
+        for id in ids {
+            let doc = match &live { Some((l, d)) if *l == id => d.clone(), _ => match self.store.load(&id) { Ok(d) => d, Err(_) => continue } };
+            let threads = rows(&doc);
+            if threads.is_empty() { continue }
+            let title = self.entries.iter().find(|e| e.id == id).map(|e| crate::l10n::display_title(&e.title)).unwrap_or_else(|| crate::l10n::display_title(&doc.title.text));
+            docs.push(DocThreads { id, title, threads });
+        }
+        docs.sort_by(|a, b| b.threads[0].touched.cmp(&a.threads[0].touched));
+        let keys = self.dialog_focus.handle.clone();
+        let view = cx.new(|_| CommentsPage { name, docs, filter: 0, scroll: ScrollHandle::new(), keys });
+        self.comments_page = Some(self.layer(view, |w| &mut w.comments_page, window, cx));
+        window.focus(&self.focus, cx);
+        cx.notify();
+    }
+
+    /// 图片与附件 of top-level folder `key` (its row's ⋯).
+    /// The 「…」 menus closed (a page's, a row's).
+    pub(crate) fn close_menus(&mut self) {
+        self.doc_menu = false;
+        self.doc_sub = None;
+        self.row_menu = None;
+    }
+
+    /// 下载为 → Markdown: the 导出 Markdown 设置 first.
+    pub(crate) fn open_export_md(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_menus();
+        cx.notify();
+        let Some((doc, subs)) = self.page_now(id, cx) else { return };
+        let keys = self.dialog_focus.handle.clone();
+        let view = cx.new(|_| crate::export::ExportMd::new(doc, subs, false, keys));
+        self.export_md = Some(self.layer(view, |w| &mut w.export_md, window, cx));
+    }
+
+    pub(crate) fn open_assets_page(&mut self, key: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.row_menu = None;
+        self.flush(cx);
+        let Some(root) = self.store.top_path(&key) else { return };
+        let name = self.folder_name(&key);
+        let known: Vec<(String, std::path::PathBuf, String)> = self.entries.iter().filter(|e| e.top == key)
+            .filter_map(|e| Some((e.id.clone(), self.store.file_path(&e.id)?, crate::l10n::display_title(&e.title)))).collect();
+        let sweep = self.sweep_inputs(cx);
+        let keys = self.dialog_focus.handle.clone();
+        let view = cx.new(|cx| crate::assets_page::AssetsPage::new(root, name, known, sweep, keys, cx));
+        self.assets_page = Some(self.layer(view, |w| &mut w.assets_page, window, cx));
+        window.focus(&self.focus, cx);
+        cx.notify();
     }
 }
 
 /// Whether a window at `at` has `by` more of `screen` to its right (no display known: it is taken to).
 fn widens(at: Bounds<Pixels>, by: f32, screen: Option<Bounds<Pixels>>) -> bool { screen.is_none_or(|s| at.right() + px(by) <= s.right() + px(1.)) }
 
-/// Header and action group share an 8px top/right inset.
-pub const HEADER_H: f32 = 48.;
-/// The narrowest the main pane (document, folder page, settings) gets and the
-/// window's minimum width: a narrower window hides the sidebar.
-pub const DOC_MIN_W: f32 = 480.;
-/// 44pt on touch (the HIG's smallest target).
-pub(crate) const HEADER_ACTIONS_H: f32 = if crate::design::touch() { 44. } else { 32. };
-/// The header's left inset beside the sidebar: where the breadcrumbs start, and the board's chrome under them (#526).
-pub(crate) const HEADER_INSET_L: f32 = 18.;
-/// Between the icon buttons of a header row: a folder page's"+") and the sidebar's
-///, the toggle). 2, the folder header's spacing since #421.
-pub(crate) const HEADER_ACTIONS_GAP: f32 = 2.;
 
 impl Workspace {
     /// No page picked: the default folder's page (iOS: the top-level folder read in last, `start_top`);
@@ -2648,7 +2845,7 @@ impl Workspace {
         if self.view == View::Default && let Some(row) = if crate::cloud::sync_first() { self.start_top(cx) } else { self.default_folder() } {
             self.folder_current = Some(row.clone());
             self.view = View::Folder;
-            self.expanded.insert(row);
+            self.sidebar.update(cx, |s, _| s.expanded.insert(row));
         }
     }
 
@@ -2661,7 +2858,7 @@ impl Workspace {
                 .h_full()
                 .flex()
                 .flex_col()
-                .child(if self.focus_mode.on() { self.focus_bar(cx) } else { crate::regions::part(div().flex_none(), &self.parts.header, &self.focus).child(self.top_bar(self.pane_w(window), cx)).into_any_element() })
+                .child(if self.focus_mode.on() { self.focus_bar(cx) } else { crate::app::regions::part(div().flex_none(), &self.parts.header, &self.focus).child(self.top_bar(self.pane_w(window), cx)).into_any_element() })
                 .children(self.render_history_banner(cx))
                 .child(
                     div()
@@ -2677,16 +2874,16 @@ impl Workspace {
                                 .children(self.editor.clone())
                                 .children(self.editor.is_none().then(|| self.opening_placeholder(cx)).flatten()),
                         )
-                        .children(self.render_shortcuts(cx))
+                        .children(self.shortcuts.then(|| { let close = hook(cx, |w, _, cx| { w.shortcuts = false; cx.notify(); }); crate::modes::shortcuts_drawer(move |window, cx| close(window, cx), cx) }))
                         .children(self.render_inspector(cx)),
                 )
                 .into_any_element(),
-            View::Default if crate::cloud::sync_first() => self.render_cloud_home(window, cx),
+            View::Default if crate::cloud::sync_first() => self.cloud_home(window, cx),
             View::Default => self.render_empty(cx),
-            View::Folder if self.phone_pages(window) => self.render_phone_list(window, cx),
+            View::Folder if self.phone_pages(window, cx) => self.render_phone_list(window, cx),
             View::Folder => self.render_folder(window, cx),
             View::Trash => self.render_trash(cx),
-            View::Settings => self.render_settings(window, cx),
+            View::Settings => self.settings.clone().into_any_element(),
             View::Graph => self.render_graph(window, cx),
             View::Pdf => self.render_pdf(cx),
         }
@@ -2703,9 +2900,11 @@ impl Render for Workspace {
 impl Workspace {
     fn render_whole(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         crate::devtools::frame_begin();
+        fdl_core::perf::first("render.first");
+        self.watch_versions(cx);
         // iOS, signed out: the sign-in page is the whole window (`cloud::ui::mobile`).
-        if let Some(gate) = self.sign_in_gate(cx) && (gate || !crate::cloud::Cloud::ready(cx)) {
-            return div().size_full().bg(crate::design::color::background()).child(self.render_sign_in(gate, window, cx)).into_any_element();
+        if let Some(gate) = crate::cloud::ui::mobile::sign_in_gate(cx) && (gate || !crate::cloud::Cloud::ready(cx)) {
+            return div().size_full().bg(crate::design::color::background()).child(crate::cloud::ui::mobile::sign_in_page(gate, crate::settings::about_icon(), self.email_login.as_ref().map(|l| l.view.clone().into()), crate::cloud::ui::act::on(), window, cx)).into_any_element();
         }
         // No page picked: the default folder's page (iOS: the top-level folder read in last, `start_top`);
         // with no folder open, the empty state. There is no page above the top-level folders.
@@ -2715,9 +2914,9 @@ impl Workspace {
         crate::design::menu::set_viewport(window);
         self.sync_note_rows();
         self.phone_tick(window);
-        if crate::phone::TO_TOP.swap(false, std::sync::atomic::Ordering::Relaxed) { self.scroll_to_top(window, cx); }
-        if crate::phone::SHAKEN.swap(false, std::sync::atomic::Ordering::Relaxed) && self.view == View::Doc {
-            crate::phone::haptic(crate::phone::Haptic::Light);
+        if crate::platform::TO_TOP.swap(false, std::sync::atomic::Ordering::Relaxed) { self.scroll_to_top(window, cx); }
+        if crate::platform::SHAKEN.swap(false, std::sync::atomic::Ordering::Relaxed) && self.view == View::Doc {
+            crate::platform::haptic(crate::platform::Haptic::Light);
             window.dispatch_action(Box::new(crate::editor::keymap::Undo), cx);
         }
         // iOS: the status bar's text is light over the dark look, dark over the light one.
@@ -2728,7 +2927,7 @@ impl Workspace {
             // The image viewer is a black room whatever the look.
             let dark = (theme::dark() || self.view == View::Doc && self.editor.as_ref().is_some_and(|e| e.read(cx).viewer_open())) as u8;
             if SHOWN.swap(dark, Ordering::Relaxed) != dark {
-                gpui_ios::ios::set_status_bar_style(if dark == 1 { gpui_ios::StatusBarContentStyle::Light } else { gpui_ios::StatusBarContentStyle::Dark });
+                gpui_platform_ios::ios::set_status_bar_style(if dark == 1 { gpui_platform_ios::StatusBarContentStyle::Light } else { gpui_platform_ios::StatusBarContentStyle::Dark });
             }
         }
         // Android: the same for the status and navigation bars' icons.
@@ -2739,7 +2938,7 @@ impl Workspace {
             let dark = (theme::dark() || self.view == View::Doc && self.editor.as_ref().is_some_and(|e| e.read(cx).viewer_open())) as u8;
             if SHOWN.swap(dark, Ordering::Relaxed) != dark { gpui_android::set_system_bars_light(dark == 0); }
         }
-        // The menu bar is the front window's: a Markdown file's/leave out what it can't hold.
+        // The menu bar is the front window's: a Markdown file's 插入 / 格式 leave out what it can't hold.
         if window.is_window_active() {
             let markdown = self.view == View::Doc && self.editor.as_ref().is_some_and(|e| e.read(cx).markdown);
             let undo = self.undo_menu_names(window, cx);
@@ -2749,11 +2948,15 @@ impl Workspace {
         // down), so leaving the document hands it back to the window's keys.
         if self.view != View::Doc && self.editor.as_ref().is_some_and(|e| e.read(cx).focus.is_focused(window)) { window.focus(&self.focus, cx); }
         self.sync_confirm_focus(window, cx);
-        crate::editor::image::frame_drawn(window, cx);
-        // afile renamed or moved (the sidebar,: its view writes where the file now is
+        crate::pictures::frame_drawn(window, cx);
+        // a 数据库 file renamed or moved (the sidebar, 移动到): its view writes where the file now is
         if let (Some(id), Some(ed)) = (&self.current, &self.editor) && ed.read(cx).table_file && let Some(p) = self.store.file_path(id) { ed.update(cx, |e, cx| e.table_file_at(&p, cx)); }
         // Full screen: the sidebar is solid (`Theme::window`) and the native glass stays hidden.
         crate::theme::set_fullscreen(window.is_fullscreen());
+        if self.view == View::Doc && let Some(ed) = &self.editor && ed.read(cx).html_full.is_some() {
+            self.native_sidebar.sync(0., window);
+            return div().size_full().bg(crate::design::color::background()).child(ed.clone()).into_any_element()
+        }
         // sliding (`sidebar_slide`): how much of it shows
         let slide = self.slide_out(window);
         self.native_sidebar.sync(if (self.sidebar_open || slide.is_some()) && !crate::theme::fullscreen() { self.sidebar_w(window) * slide.unwrap_or(1.) } else { 0. }, window);
@@ -2799,14 +3002,14 @@ impl Workspace {
         // The drawer opening (it remembers nothing yet): the note's keyboard and edit menu step aside.
         if drawer && self.sidebar_open && self.drawer_from.is_none() && let Some(e) = self.editor.clone() { e.update(cx, |e, cx| e.step_aside(window, cx)); }
         if !crate::sidebar::drawer_stays(&mut self.drawer_from, drawer && self.sidebar_open, &(self.view, self.current.clone())) && drawer { self.sidebar_open = false; }
-        // A phone's drawer is always the documents':lists its sections on its own page.
+        // A phone's drawer is always the documents': 设置 lists its sections on its own page.
         let slide = slide.map(|out| crate::sidebar_slide::shift(self.sidebar_open, out, self.sidebar_w(window)));
         let sidebar = if self.sidebar_open || slide.is_some() { Some(if matches!(self.view, View::Settings | View::Trash) && !drawer { self.render_settings_sidebar(window, cx) } else { self.render_sidebar(window, cx) }) } else { None };
         let sidebar = sidebar.map(|s| if inset_top + inset_bottom > 0. { div().flex_none().h_full().pt(px(inset_top)).pb(px(if keyboard > 0. { 0. } else { inset_bottom })).child(s).into_any_element() } else { s });
         // A phone: over the note instead of beside it.
         let (sidebar, drawer_el) = if drawer { (None, sidebar.map(|s| self.render_drawer(s, window, cx))) } else { (sidebar, None) };
         let mut row_menu = self.render_row_menu(window, cx);
-        row_menu.extend(self.render_cloud_pop(cx));
+        row_menu.extend(crate::cloud::ui::sidebar::pop_in(window, cx));
         if cx.has_global::<crate::cloud::Cloud>() { self.sync_conflicts(cx); }
         let phone_held = self.render_phone_held(window, cx);
         let sort_sheet = self.folder_sort_sheet(window, cx);
@@ -2815,21 +3018,19 @@ impl Workspace {
         let folder_drag_overlay = self.render_folder_drag_overlay(window, cx);
         let card_drag_overlay = self.render_card_drag_overlay(window, cx);
         let file_drop = self.render_file_drop(window, cx);
-        let create_menu = self.render_create_menu(window, cx);
+        let tabs_on = self.tabs_on();
+        let create_menu = self.create.update(cx, |m, cx| m.render_menu(&self.entries, tabs_on, window, cx));
         let crumb_menu = self.render_crumb_menu(cx);
-        let search = self.render_search(window, cx);
+        let search = self.render_search(cx);
         let doc_menu = self.render_doc_menu(window, cx);
-        let doc_info = self.render_doc_info(window, cx);
-        let comments_page = self.render_comments_page(window, cx);
-        let assets_page = self.render_assets_page(window, cx);
-        let publish_dlg = self.render_publish_dialog(cx);
-        let ai_chat = self.render_ai_chat(cx);
-        let voice_pill = self.render_voice_pill(cx);
-        let email_login = self.render_email_login(window, cx);
-        let e2ee_recover = self.render_e2ee_recover(window, cx);
+        let doc_info = self.doc_info.as_ref().map(|l| l.view.clone());
+        let comments_page = self.comments_page.as_ref().map(|l| l.view.clone());
+        let assets_page = self.assets_page.as_ref().map(|l| l.view.clone());
+        let email_login = self.email_login.as_ref().map(|l| l.view.clone());
+        let e2ee_recover = self.e2ee_recover.as_ref().map(|l| l.view.clone());
         let history = self.render_history(window, cx);
         // The mouse's back / forward side buttons (and on a Mac the system's swipe between pages,
-        // which GPUI reports as the same buttons): the same/as themenu and ⌘[ / ⌘].
+        // which GPUI reports as the same buttons): the same 后退 / 前进 as the 前往 menu and ⌘[ / ⌘].
         // A window listener rather than a mouse handler on the root, whose `is_hovered` a child over
         // the pointer (the board's canvas, a toolbar) would hide; its own hitbox, drawn over the page
         // and under the menus and dialogs, is hidden only by a layer that takes the pointer (a
@@ -2850,18 +3051,16 @@ impl Workspace {
             }
         }).absolute().inset_0();
         // a dialog holds the keyboard while open (Esc and ↩ go to it, not to the editor behind)
-        self.dialog_focus.sync(self.export_md.is_some() || self.doc_info.is_some() || self.import_apps.is_some() || self.comments_page.is_some() || self.assets_page.is_some() || self.publish_dlg.is_some(), window, cx);
+        self.dialog_focus.sync(self.export_md.is_some() || self.doc_info.is_some() || self.import_apps.is_some() || self.comments_page.is_some() || self.assets_page.is_some(), window, cx);
         let confirm = self.render_confirm(window, cx);
-        let avatar_crop = self.render_avatar_crop(cx);
-        let trash_menu = self.render_trash_menu(cx);
         let page_menus = self.render_page_menus(window, cx);
-        let theme_menu = self.render_theme_menu(window, cx);
-        let lang_menu = self.render_lang_menu(window, cx);
-        let pref_menu = self.render_pref_menu(window, cx);
-        let font_menu = self.render_font_menu(window, cx);
         let toast = crate::design::toast::toaster(window, cx);
-        let forced_update = crate::update::prompt(window, cx);
-        let mode_menu = self.render_mode_menu(cx);
+        let forced_update = crate::app::update::prompt(window, cx);
+        let mode_menu = (self.mode_menu && self.current.is_some()).then(|| {
+            let ws = cx.entity().downgrade();
+            crate::modes::mode_menu(self.mode_btn_bounds.clone(), self.reading(), Rc::new(move |r, window, cx| { let _ = ws.update(cx, |w, cx| w.set_mode(r, window, cx)); }),
+                hook(cx, |w, _, cx| { w.mode_menu = false; cx.notify(); }))
+        }).flatten();
         let tab_menu = self.render_tab_menu(cx);
         let divider_drag = self.render_divider_overlay(cx);
         // the tabs and panes (tabs.rs): the panes behind are drawn first, with their own pages
@@ -2869,9 +3068,9 @@ impl Workspace {
         let behind = self.begin_panes(tiled, window, cx);
         let main = self.render_main(window, cx);
         let main = self.end_panes(main, behind, window, cx);
-        let move_dlg = self.render_move_dialog(cx);
-        let export_md = self.render_export_md(cx);
-        let import_apps = self.render_import_apps(cx);
+        let move_dlg = self.move_dlg.as_ref().map(|l| l.view.clone());
+        let export_md = self.export_md.as_ref().map(|l| l.view.clone());
+        let import_apps = self.import_apps.as_ref().map(|l| l.view.clone());
         // Only the note stands out: a white plane flush with the window's top,
         // right and bottom edges. The sidebar sits sunken on the window
         // surface beside it; a faint shade along the plane's left edge parts
@@ -2884,7 +3083,7 @@ impl Workspace {
         // dragging the page down does (before anything under the finger
         // scrolls, so every page and list behaves alike).
         // A keyboard left up with nothing to type into (the note's caret went
-        // with its page, as on: put away.
+        // with its page, as on 设置): put away.
         #[cfg(mobile)]
         if keyboard > 0. {
             let stale = self.view != View::Doc && self.editor.as_ref().is_some_and(|e| e.read(cx).focus.is_focused(window));
@@ -2912,7 +3111,7 @@ impl Workspace {
         crate::loading::drawn(cx);
         // The web page's skeleton goes once the sidebar is drawn as it will stay (not its loading rows).
         #[cfg(target_family = "wasm")]
-        if !crate::loading::phase(cx).moving() || crate::loading::remote(cx) { crate::web::drawn(); }
+        if !crate::loading::phase(cx).moving() || crate::loading::remote(cx) { crate::web_boot::drawn(); }
         #[cfg(target_family = "wasm")] self.note_snap(window, cx);
         let load = crate::loading::phase(cx);
         if load.moving() { window.request_animation_frame(); }
@@ -2924,7 +3123,7 @@ impl Workspace {
             crate::loading::note_layer(load, cover, crate::loading::t(cx), counts, line)
                 .on_drop(cx.listener(|w, paths: &ExternalPaths, window, cx| w.file_drop_paths(paths.paths().to_vec(), window, cx)))
         });
-        let note = crate::regions::part(div().id("note"), &self.parts.page, &self.focus).relative().flex_1().min_w_0().h_full().pt(px(inset_top)).flex().bg(page).shadow(crate::design::shadow::plane()).child(main).children(ai_chat)
+        let note = crate::app::regions::part(div().id("note"), &self.parts.page, &self.focus).relative().flex_1().min_w_0().h_full().pt(px(inset_top)).flex().bg(page).shadow(crate::design::shadow::plane()).child(main)
             .when_some(swipe, |d, p| d.left(px(p * vw_now)))
             .when_some(slide, |d, x| d.left(px(x)))
             // A click on the page, the keys on the sidebar and nothing in the page taking them itself (its
@@ -2944,7 +3143,7 @@ impl Workspace {
         crate::design::focus::root(div()
             .id("workspace")
             // iOS's Bold Text: text that names no weight of its own is a step heavier.
-            .when(crate::phone::system().bold, |d| d.font_weight(FontWeight::MEDIUM))
+            .when(crate::platform::system().bold, |d| d.font_weight(FontWeight::MEDIUM))
             .key_context("Workspace"))
             .capture_action(cx.listener(|w, _: &crate::editor::keymap::Undo, window, cx| w.capture_file_history(false, window, cx)))
             .capture_action(cx.listener(|w, _: &crate::editor::keymap::Redo, window, cx| w.capture_file_history(true, window, cx)))
@@ -2991,9 +3190,9 @@ impl Workspace {
             .on_action(cx.listener(|w, _: &OpenSettings, _, cx| w.show_view(View::Settings, cx)))
             .on_action(cx.listener(|w, _: &OpenAbout, _, cx| w.open_settings(crate::settings::Page::About, cx)))
             .on_action(cx.listener(|w, _: &CheckForUpdates, _, cx| { w.open_settings(crate::settings::Page::About, cx); crate::update::check(true, cx); }))
-            .on_action(cx.listener(|w, _: &crate::nav_history::GoBack, window, cx| w.go(crate::nav_history::Dir::Back, window, cx)))
-            .on_action(cx.listener(|w, _: &crate::nav_history::GoForward, window, cx| w.go(crate::nav_history::Dir::Forward, window, cx)))
-            .on_action(cx.listener(|w, _: &crate::nav_history::GoUp, window, cx| w.go_up(window, cx)))
+            .on_action(cx.listener(|w, _: &crate::shell::GoBack, window, cx| w.go(crate::nav_history::Dir::Back, window, cx)))
+            .on_action(cx.listener(|w, _: &crate::shell::GoForward, window, cx| w.go(crate::nav_history::Dir::Forward, window, cx)))
+            .on_action(cx.listener(|w, _: &crate::shell::GoUp, window, cx| w.go_up(window, cx)))
             .on_action(cx.listener(|w, _: &NewDoc, window, cx| w.new_doc(window, cx)))
             .on_action(cx.listener(|w, _: &ImportDoc, window, cx| w.open_import(window, cx)))
             .on_action(cx.listener(|w, _: &OpenFile, window, cx| w.open_file_dialog(window, cx)))
@@ -3004,35 +3203,34 @@ impl Workspace {
             .on_action(cx.listener(|w, _: &crate::regions::FocusNextPart, window, cx| w.focus_part(true, window, cx)))
             .on_action(cx.listener(|w, _: &crate::regions::FocusPrevPart, window, cx| w.focus_part(false, window, cx)))
             .on_action(cx.listener(|w, _: &ToggleSidebar, window, cx| {
-                //has no sidebar: asking for it leaves, with the sidebar shown
+                // 专注模式 has no sidebar: asking for it leaves, with the sidebar shown
                 if w.focus_mode.on() { w.leave_focus(window, cx); w.set_sidebar(true, cx); return; }
                 let open = !w.sidebar_open;
                 w.set_sidebar(open, cx);
             }))
             .on_action(cx.listener(|w, _: &RevealInSidebar, window, cx| w.reveal_current(window, cx)))
-            .on_action(cx.listener(|w, _: &crate::copy_path::CopyPath, _, cx| w.copy_current_path(false, cx)))
-            .on_action(cx.listener(|w, _: &crate::copy_path::CopyRelativePath, _, cx| w.copy_current_path(true, cx)))
+            .on_action(cx.listener(|w, _: &crate::shell::CopyPath, window, cx| if let Some(id) = w.page_in_front() { crate::copy_path::copy(&id, false, window, cx) }))
+            .on_action(cx.listener(|w, _: &crate::shell::CopyRelativePath, window, cx| if let Some(id) = w.page_in_front() { crate::copy_path::copy(&id, true, window, cx) }))
             .on_action(cx.listener(|w, _: &FindInDoc, window, cx| w.find_in_doc(false, window, cx)))
             .on_action(cx.listener(|w, _: &ReplaceInDoc, window, cx| {
                 let replace = !w.reading();
                 w.find_in_doc(replace, window, cx)
             }))
-            .on_action(cx.listener(|w, _: &crate::modes::EditMode, window, cx| w.set_mode(false, window, cx)))
-            .on_action(cx.listener(|w, _: &crate::modes::ReadMode, window, cx| w.set_mode(true, window, cx)))
-            .on_action(cx.listener(|w, _: &crate::typewriter::ToggleTypewriter, _, cx| w.set_typewriter(!crate::settings::typewriter(), true, cx)))
-            .on_action(cx.listener(|w, _: &crate::editor::vim::ToggleVim, _, cx| w.toggle_vim(cx)))
-            .on_action(cx.listener(|w, _: &crate::zoom::ZoomInText, _, cx| w.zoom_text(Some(true), cx)))
-            .on_action(cx.listener(|w, _: &crate::zoom::ZoomOutText, _, cx| w.zoom_text(Some(false), cx)))
-            .on_action(cx.listener(|w, _: &crate::zoom::ResetTextZoom, _, cx| w.zoom_text(None, cx)))
-            .on_action(cx.listener(|w, _: &crate::typewriter::ToggleParagraphFocus, _, cx| w.set_paragraph_focus(!crate::settings::paragraph_focus(), true, cx)))
-            .on_action(cx.listener(|w, _: &crate::modes::ToggleShortcuts, _, cx| {
+            .on_action(cx.listener(|w, _: &crate::shell::EditMode, window, cx| w.set_mode(false, window, cx)))
+            .on_action(cx.listener(|w, _: &crate::shell::ReadMode, window, cx| w.set_mode(true, window, cx)))
+            .on_action(|_: &crate::typewriter::ToggleTypewriter, window, cx| crate::typewriter::set(!crate::prefs::typewriter(), true, window, cx))
+            .on_action(|_: &crate::editor::vim::ToggleVim, window, cx| crate::editor::vim::toggle(window, cx))
+            .on_action(cx.listener(|w, _: &crate::shell::ZoomInText, _, cx| w.zoom_text(Some(true), cx)))
+            .on_action(cx.listener(|w, _: &crate::shell::ZoomOutText, _, cx| w.zoom_text(Some(false), cx)))
+            .on_action(cx.listener(|w, _: &crate::shell::ResetTextZoom, _, cx| w.zoom_text(None, cx)))
+            .on_action(|_: &crate::typewriter::ToggleParagraphFocus, window, cx| crate::typewriter::set_paragraph_focus(!crate::prefs::paragraph_focus(), true, window, cx))
+            .on_action(cx.listener(|w, _: &crate::shell::ToggleShortcuts, _, cx| {
                 w.shortcuts = !w.shortcuts;
                 cx.notify();
             }))
             .on_key_down(cx.listener(|w, ev: &KeyDownEvent, window, cx| {
-                // The theme dropdown: ↑ ↓ preview, ↩ applies, Esc closes it (not.
-                if (w.theme_menu.is_some() && w.theme_menu_key(&ev.keystroke.key, cx)) || (w.lang_menu.is_some() && w.lang_menu_key(&ev.keystroke.key, cx))
-                    || (w.pref_menu.is_some() && w.pref_menu_key(&ev.keystroke.key, cx)) {
+                // A ⋯ actions menu in 设置: ↑ ↓, ↩ runs the row, Esc closes it (not 设置).
+                if w.settings.update(cx, |s, cx| s.menu_key(&ev.keystroke.key, cx)) {
                     // ↩ picked a row: its release doesn't click the focused trigger open again
                     crate::design::focus::eat_key_up();
                     cx.stop_propagation();
@@ -3043,20 +3241,20 @@ impl Workspace {
                     cx.stop_propagation();
                     return;
                 }
-                // Esc leaves(unless its filter field has the caret).
-                if ev.keystroke.key == "escape" && w.view == View::Settings && !w.settings_filter.read(cx).is_focused(window) {
+                // Esc leaves 设置 (unless its filter field has the caret).
+                if ev.keystroke.key == "escape" && w.view == View::Settings && !w.settings.read(cx).settings_filter.read(cx).is_focused(window) {
                     w.close_settings(cx);
                     cx.stop_propagation();
                     return;
                 }
                 // Esc in the sidebar or the header (nothing there took it): back to the document
-                if ev.keystroke.key == "escape" && !w.doc_menu && !w.mode_menu && w.doc_info.is_none() && w.history.is_none() && w.escape_to_page(window, cx) {
+                if ev.keystroke.key == "escape" && !w.doc_menu && !w.mode_menu && w.doc_info.is_none() && !w.history_open(cx) && w.escape_to_page(window, cx) {
                     cx.stop_propagation();
                     return;
                 }
-                if ev.keystroke.key == "escape" && (w.doc_info.is_some() || w.history.is_some() || w.doc_menu || w.mode_menu) {
+                if ev.keystroke.key == "escape" && (w.doc_info.is_some() || w.history_open(cx) || w.doc_menu || w.mode_menu) {
                     w.doc_info = None;
-                    if w.history.is_some() { w.close_history(cx); }
+                    if w.history_open(cx) { w.close_history(cx); }
                     w.mode_menu = false;
                     w.doc_menu = false;
                     w.doc_sub = None;
@@ -3064,13 +3262,13 @@ impl Workspace {
                     cx.notify();
                 }
             }))
-            // Esc leaves(closing its menu or confirmation first), even from the editor.
+            // Esc leaves 批量操作 (closing its menu or confirmation first), even from the editor.
             // Esc closes the document's menus first (Radix's DropdownMenu). The editor binds Esc to its
             // own action, which runs before any key listener, and spends it selecting the block: take
             // the action on its way down while a menu is open (a switch row keeps the menu open, so
             // Esc is how it goes).
             .capture_action(cx.listener(|w, _: &crate::editor::keymap::Escape, window, cx| {
-                // a row's menu (sidebar, folder page, right-click) or themenu: Esc shuts it first
+                // a row's menu (sidebar, folder page, right-click) or the 新建 menu: Esc shuts it first
                 if w.close_list_menus(window, cx) { cx.stop_propagation(); return; }
                 if w.doc_menu || w.mode_menu {
                     w.mode_menu = false;
@@ -3081,7 +3279,7 @@ impl Workspace {
                 }
             }))
             .capture_key_down(cx.listener(|w, ev: &KeyDownEvent, window, cx| {
-                // A required update waits for(↩): no key reaches the window beneath.
+                // A required update waits for 立即重启更新 (↩): no key reaches the window beneath.
                 if crate::update::blocking(cx) {
                     if ev.keystroke.key == "enter" { crate::update::install(cx); }
                     cx.stop_propagation();
@@ -3089,21 +3287,21 @@ impl Workspace {
                 }
                 let undo = ev.keystroke.modifiers.secondary(cx) && matches!(ev.keystroke.key.as_str(), "z" | "y");
                 if w.store.file_task_busy() || (w.file_history.busy && !undo) { cx.stop_propagation(); return; }
-                //: the editor keeps the caret, so Esc has to be taken
+                // 版本历史: the editor keeps the caret, so Esc has to be taken
                 // before it reaches the read-only key handler.
-                if ev.keystroke.key == "escape" && w.preview.is_some() {
+                if ev.keystroke.key == "escape" && w.previewing(cx) {
                     w.exit_preview(cx); cx.stop_propagation(); return;
                 }
-                if ev.keystroke.key == "escape" && w.history.is_some() {
+                if ev.keystroke.key == "escape" && w.history_open(cx) {
                     w.close_history(cx); cx.stop_propagation(); return;
                 }
-                if ev.keystroke.key == "escape" && w.has_card_drag() {
+                if ev.keystroke.key == "escape" && w.has_card_drag(cx) {
                     w.cancel_card_drag(cx); cx.stop_propagation(); return;
                 }
-                if ev.keystroke.key == "escape" && (w.folder_drag.active.is_some() || w.folder_drag.pins.active.is_some()) {
+                if ev.keystroke.key == "escape" && (w.sidebar.read(cx).drag.active.is_some() || w.sidebar.read(cx).drag.pins.active.is_some()) {
                     w.end_folder_drag(true, cx); cx.stop_propagation(); return;
                 }
-                if w.record_shortcut(ev, cx) { return; }
+                if w.settings.update(cx, |s, cx| s.record_shortcut(ev, cx)) { return; }
                 // Esc cancels a confirmation dialog.
                 if ev.keystroke.key == "escape" && (w.confirm.is_some() || w.export_md.is_some() || w.import_apps.is_some()) {
                     w.confirm = None;
@@ -3114,19 +3312,19 @@ impl Workspace {
                     cx.notify();
                     return;
                 }
-                //: Esc leaves (the editor, when it has the caret, after its own uses of Esc)
+                // 专注模式: Esc leaves (the editor, when it has the caret, after its own uses of Esc)
                 if ev.keystroke.key == "escape" && w.focus_mode.on() && !w.search_open && !w.editor.as_ref().is_some_and(|e| e.read(cx).focus.is_focused(window)) {
                     w.leave_focus(window, cx); cx.stop_propagation(); return;
                 }
-                // Esc shuts a row's menu or themenu (Radix's DropdownMenu), inor not
+                // Esc shuts a row's menu or the 新建 menu (Radix's DropdownMenu), in 批量操作 or not
                 if ev.keystroke.key == "escape" && !w.search_open && w.rename.is_none() && w.close_list_menus(window, cx) {
                     cx.stop_propagation();
                     return;
                 }
-                if ev.keystroke.key != "escape" || w.batch.is_none() || w.search_open || w.rename.is_some() {
+                if ev.keystroke.key != "escape" || !w.batch.read(cx).on() || w.search_open || w.rename.is_some() {
                     return;
                 }
-                w.batch = None;
+                w.batch.update(cx, |b, _| b.ids = None);
                 cx.stop_propagation();
                 cx.notify();
             }))
@@ -3138,7 +3336,7 @@ impl Workspace {
             .when(can_swipe, |d| d.on_back_gesture(cx.listener(|w, ev: &BackGestureEvent, window, cx| w.back_gesture(ev, window, cx))))
             .children(under_keyboard)
             .children(swipe_down)
-            .children(sidebar.map(|s| crate::regions::part(div().flex_none().h_full(), &self.parts.sidebar, &self.focus)
+            .children(sidebar.map(|s| crate::app::regions::part(div().flex_none().h_full(), &self.parts.sidebar, &self.focus)
                 // closing, it is out of the row already and goes with the page's edge
                 .when_some(slide, |d, x| if self.sidebar_open { d.relative().left(px(x)) } else { d.absolute().top_0().left(px(x - self.sidebar_w(window))) })
                 .child(s)))
@@ -3149,7 +3347,7 @@ impl Workspace {
             .child(nav_mouse)
             .children(drawer_el)
             .children(resize)
-            //: the caption buttons come and go with the top strip
+            // 专注模式: the caption buttons come and go with the top strip
             .children(crate::ui::window_controls(window).and_then(|c| if !self.focus_mode.on() { Some(c) } else { let o = self.focus_mode.opacity(); (o > 0.).then(|| c.opacity(o)) }))
             .children(row_menu)
             .children(phone_held)
@@ -3162,34 +3360,31 @@ impl Workspace {
             .children(doc_info)
             .children(comments_page)
             .children(assets_page)
-            .children(publish_dlg)
-            .children(voice_pill)
             .children(email_login)
             .children(e2ee_recover)
-            .children(trash_menu)
             .children(page_menus)
-            .children(theme_menu)
-            .children(lang_menu)
-            .children(pref_menu)
-            .children(font_menu)
             .children(confirm)
-            .children(avatar_crop)
             .children(move_dlg)
             .children(export_md)
             .children(import_apps)
+            .children(self.render_ai_chat(cx))
+            .children(self.render_voice_pill(cx))
+            .children(self.render_publish_dialog(cx))
             .children(search)
             .children(resize_overlay)
             .children(folder_drag_overlay)
             .when(self.file_history.busy || self.store.file_task_busy(), |d| d.child(deferred(div().id("file-history-pending").absolute().inset_0().occlude()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())).with_priority(20)))
+                .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())).with_priority(crate::design::layer::TOAST)))
             .children(card_drag_overlay)
             .children(create_menu)
             .children(crumb_menu)
             .children(forced_update)
+            // in an agent's panel: what is attached for Claude (agent_panel.rs)
+            .children(crate::agent_panel::attached_bar(window))
             .children(toast)
             .children(crate::ui::resize_edges(window))
-            .children(crate::devtools::frame_probe())
+            .children(crate::app::devtools::frame_probe())
             .into_any_element()
     }
 }
@@ -3197,25 +3392,25 @@ impl Workspace {
 /// Fault injection against real window/save code, available only in the harness build.
 #[cfg(feature = "devtools")]
 #[derive(Clone)]
-struct SaveSafetyQa(Vec<(WindowHandle<Workspace>, String)>);
+struct SaveSafetyQa(Vec<(crate::app::Win, String)>);
 #[cfg(feature = "devtools")]
 impl Global for SaveSafetyQa {}
 
 #[cfg(feature = "devtools")]
-pub(crate) fn check_save_safety(phase: &str, cx: &mut App) {
+pub(crate) async fn check_save_safety(phase: &str, cx: &mut AsyncApp) {
     use crate::model::{Document, RichText};
     let doc = |title: &str| Document { title: RichText::plain(title), ..Default::default() };
     if phase == "setup" {
-        let mut store = cx.global::<SharedStore>().clone();
+        let mut store = cx.update(|cx| cx.global::<SharedStore>().clone());
         let mut windows = vec![];
         for name in ["A", "B", "C"] {
             let id = store.create_from(&doc(name)).unwrap();
             let open_id = id.clone();
-            let handle = cx.open_window(crate::devtools::parked(WindowOptions { focus: false, ..Default::default() }, cx), |window, cx| {
+            let handle = cx.update(|cx| open_workspace(crate::devtools::parked(WindowOptions { focus: false, ..Default::default() }, cx), |window, cx| {
                 cx.new(|cx| Workspace::new_document_window(Some(open_id), None, window, cx))
-            }).unwrap();
+            }, cx)).await.unwrap();
             handle.update(cx, |ws, _, cx| {
-                ws.editor.as_ref().unwrap().update(cx, |e, cx| e.receive_document(&crate::editor::core::Core::new(doc(&format!("local-{name}"))), cx));
+                ws.editor.as_ref().unwrap().update(cx, |e, cx| e.receive_document(&fdl_core::editor::core::Core::new(doc(&format!("local-{name}"))), cx));
                 ws.unsaved = true;
             }).unwrap();
             if name != "C" {
@@ -3223,40 +3418,52 @@ pub(crate) fn check_save_safety(phase: &str, cx: &mut App) {
             }
             windows.push((handle, id));
         }
-        quit(cx);
-        for (handle, _) in &windows[..2] {
-            handle.update(cx, |ws, _, _| assert!(ws.unsaved && matches!(ws.confirm, Some(Confirm::SaveFailed)))).unwrap();
-        }
-        assert_eq!(store.load(&windows[2].1).unwrap().title.text, "local-C");
-        windows[0].0.update(cx, |ws, window, cx| {
-            ws.resolve_save_failed(true, window, cx);
-            assert!(ws.unsaved);
-            ws.confirm = None;
-            ws.resolve_save_failed(false, window, cx);
-            assert!(!ws.unsaved);
-            assert_eq!(ws.editor.as_ref().unwrap().read(cx).core.doc.title.text, "disk-A");
-        }).unwrap();
-        cx.set_global(SaveSafetyQa(windows));
-        eprintln!("save-safety: all windows checked; successful sibling saved; retry and reload checked");
+        cx.update(|cx| check_save_safety_setup(windows, store, cx));
     } else {
-        let windows = cx.global::<SaveSafetyQa>().0.clone();
-        windows[1].0.update(cx, |ws, window, cx| {
-            assert!(ws.unsaved && matches!(ws.confirm, Some(Confirm::SaveFailed)));
-            ws.after_save = None;
-            ws.save_failed_copy(window, cx);
-            assert!(!ws.unsaved);
-            assert_eq!(ws.editor.as_ref().unwrap().read(cx).core.doc.title.text, "disk-B");
-            assert!(ws.store.list().iter().any(|e| e.title.starts_with("local-B")));
-        }).unwrap();
-        windows[0].0.update(cx, |ws, _, cx| {
-            ws.editor.as_ref().unwrap().update(cx, |e, cx| e.receive_document(&crate::editor::core::Core::new(doc("after-reload")), cx));
-            ws.unsaved = true;
-            assert!(ws.flush(cx));
-            assert_eq!(ws.store.load(ws.current.as_ref().unwrap()).unwrap().title.text, "after-reload");
-        }).unwrap();
-        eprintln!("save-safety: PASS; remaining conflict blocked quit; copy preserved; edit after reload saved cleanly");
-        for (handle, _) in windows { handle.update(cx, |_, window, _| window.remove_window()).unwrap(); }
+        cx.update(check_save_safety_after);
     }
+}
+
+#[cfg(feature = "devtools")]
+fn check_save_safety_setup(windows: Vec<(crate::app::Win, String)>, store: SharedStore, cx: &mut App) {
+    quit(cx);
+    for (handle, _) in &windows[..2] {
+        handle.update(cx, |ws, _, _| assert!(ws.unsaved && matches!(ws.confirm, Some(Confirm::SaveFailed)))).unwrap();
+    }
+    assert_eq!(store.load(&windows[2].1).unwrap().title.text, "local-C");
+    windows[0].0.update(cx, |ws, window, cx| {
+        ws.resolve_save_failed(true, window, cx);
+        assert!(ws.unsaved);
+        ws.confirm = None;
+        ws.resolve_save_failed(false, window, cx);
+        assert!(!ws.unsaved);
+        assert_eq!(ws.editor.as_ref().unwrap().read(cx).core.doc.title.text, "disk-A");
+    }).unwrap();
+    cx.set_global(SaveSafetyQa(windows));
+    eprintln!("save-safety: all windows checked; successful sibling saved; retry and reload checked");
+}
+
+#[cfg(feature = "devtools")]
+fn check_save_safety_after(cx: &mut App) {
+    use crate::model::{Document, RichText};
+    let doc = |title: &str| Document { title: RichText::plain(title), ..Default::default() };
+    let windows = cx.global::<SaveSafetyQa>().0.clone();
+    windows[1].0.update(cx, |ws, window, cx| {
+        assert!(ws.unsaved && matches!(ws.confirm, Some(Confirm::SaveFailed)));
+        ws.after_save = None;
+        ws.save_failed_copy(window, cx);
+        assert!(!ws.unsaved);
+        assert_eq!(ws.editor.as_ref().unwrap().read(cx).core.doc.title.text, "disk-B");
+        assert!(ws.store.list().iter().any(|e| e.title.starts_with("local-B")));
+    }).unwrap();
+    windows[0].0.update(cx, |ws, _, cx| {
+        ws.editor.as_ref().unwrap().update(cx, |e, cx| e.receive_document(&fdl_core::editor::core::Core::new(doc("after-reload")), cx));
+        ws.unsaved = true;
+        assert!(ws.flush(cx));
+        assert_eq!(ws.store.load(ws.current.as_ref().unwrap()).unwrap().title.text, "after-reload");
+    }).unwrap();
+    eprintln!("save-safety: PASS; remaining conflict blocked quit; copy preserved; edit after reload saved cleanly");
+    for (handle, _) in windows { handle.update(cx, |_, window, _| window.remove_window()).unwrap(); }
 }
 
 #[cfg(test)]
@@ -3295,7 +3502,7 @@ mod widen_tests {
 #[cfg(test)]
 mod menu_tests {
     use super::{Menu, MenuItem, menu_bar};
-    use crate::settings::tr;
+    use crate::l10n::tr;
 
     fn names(menus: &[Menu]) -> Vec<String> {
         fn walk(items: &[MenuItem], out: &mut Vec<String>) {
@@ -3312,8 +3519,8 @@ mod menu_tests {
         out
     }
 
-    ///'s import group has what the in-windowmenus have:,
-    /// Obsidian, Typora…) next to.
+    /// 文件's import group has what the in-window 导入 menus have: 从其他应用导入… (思源笔记,
+    /// Obsidian, Typora…) next to 导入文件夹.
     #[test]
     fn the_file_menu_imports_from_other_apps() {
         let file = names(&menu_bar(false));
@@ -3330,5 +3537,18 @@ mod menu_tests {
         for n in gone { assert!(doc.iter().any(|d| d == n) && !md.iter().any(|d| d == n), "{n}"); }
         // Everything else stays, in the same order.
         assert_eq!(doc.into_iter().filter(|d| !gone.contains(&d.as_str())).collect::<Vec<_>>(), md);
+    }
+}
+
+impl Workspace {
+    /// iOS with no folder on the device yet: sync's home (`cloud::ui::mobile::home`) in the page's
+    /// place, as wide as the page beside the sidebar, its bar's button opening the drawer on a
+    /// phone, the sidebar on a tablet when it is hidden.
+    pub(crate) fn cloud_home(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let phone = self.phone(window);
+        let vw = f32::from(window.viewport_size().width);
+        let main_w = vw - if self.sidebar_open && !self.drawer(window) { self.sidebar_w(window) } else { 0. };
+        let lead = (phone || !self.sidebar_open).then(|| hook(cx, move |w, _, cx| if phone { w.sidebar_open = true; cx.notify(); } else { w.set_sidebar(true, cx) }));
+        crate::cloud::ui::mobile::home(main_w, crate::phone::BAR_H, lead, window, cx)
     }
 }

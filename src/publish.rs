@@ -6,7 +6,7 @@
 use crate::app::Workspace;
 use crate::design::{Button, ButtonSize, Field, FieldSize, Spinner, color, geo};
 use crate::input::TextField;
-use crate::settings::tr;
+use crate::l10n::tr;
 use crate::theme::Theme;
 use crate::ui::icon;
 use fdl_core::publish::{CloudflareWorker, PublishStats};
@@ -590,7 +590,7 @@ impl Workspace {
                                             .sized(ButtonSize::Sm)
                                             .label(tr("获取令牌", "Get Token"))
                                             .on_click(cx.listener(|_, _, _, cx| {
-                                                crate::editor::open_link(cx, "https://dash.cloudflare.com/profile/api-tokens");
+                                                crate::urls::open(cx, "https://dash.cloudflare.com/profile/api-tokens");
                                             })),
                                     ),
                             )
@@ -666,7 +666,7 @@ impl Workspace {
                                                         .pt(px(2.))
                                                         .when_some(live_url.clone(), |r, u| {
                                                             r.child(Button::primary("pub-live-url").sized(ButtonSize::Xs).label(tr("打开网站", "Open Live Site")).on_click(cx.listener(move |_, _, _, cx| {
-                                                                crate::editor::open_link(cx, &u);
+                                                                crate::urls::open(cx, &u);
                                                             })))
                                                         })
                                                         .when_some(index_path.clone(), |r, p| {
@@ -896,11 +896,11 @@ impl Workspace {
             }
         }
 
-        let token_card = crate::settings::group(
+        let token_card = crate::design::rows::group(
             "pub-token-group",
             Some(tr("Cloudflare 令牌", "Cloudflare Token")),
             vec![
-                crate::settings::row(
+                crate::design::rows::row(
                     if has_token { tr("Cloudflare API 令牌已保存", "Cloudflare API Token saved") } else { tr("未保存 Cloudflare API 令牌", "No Cloudflare API Token saved") },
                     Some(tr("用于一键发布、列出并下线你名下的 Cloudflare Workers 站点。", "Used to deploy, list, and unpublish Cloudflare Workers sites on your account.").into()),
                     div()
@@ -927,7 +927,7 @@ impl Workspace {
                                 .sized(ButtonSize::Sm)
                                 .label(tr("获取令牌", "Get Token"))
                                 .on_click(cx.listener(|_, _, _, cx| {
-                                    crate::editor::open_link(cx, "https://dash.cloudflare.com/profile/api-tokens");
+                                    crate::urls::open(cx, "https://dash.cloudflare.com/profile/api-tokens");
                                 })),
                         )
                         .when(has_token, |d| {
@@ -1008,7 +1008,7 @@ impl Workspace {
                                         .items_center()
                                         .gap(px(8.))
                                         .child(div().text_size(px(g.text)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).truncate().child(site.title))
-                                        .child(crate::design::Badge::new(if live_url.is_some() { tr("在线", "Live") } else { tr("本地", "Local") })),
+                                        .child(crate::design::Badge::secondary(if live_url.is_some() { tr("在线", "Live") } else { tr("本地", "Local") })),
                                 )
                                 .child(div().text_size(px(g.text_xs)).text_color(color::muted_foreground()).truncate().child(subtitle)),
                         )
@@ -1024,7 +1024,7 @@ impl Workspace {
                                             .sized(ButtonSize::Xs)
                                             .label(tr("打开", "Open"))
                                             .on_click(cx.listener(move |_, _, _, cx| {
-                                                crate::editor::open_link(cx, &u);
+                                                crate::urls::open(cx, &u);
                                             })),
                                     )
                                 })
@@ -1080,7 +1080,7 @@ impl Workspace {
                 .collect()
         };
 
-        let sites_card = crate::settings::group(
+        let sites_card = crate::design::rows::group(
             "pub-sites-group",
             Some(tr("已发布的文件夹", "Published Folders")),
             folder_rows,

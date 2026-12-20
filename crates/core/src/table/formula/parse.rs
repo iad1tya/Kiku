@@ -1,10 +1,10 @@
-//!source → `Node`: recursive descent, loosest operators first.
+//! 公式 source → `Node`: recursive descent, loosest operators first.
 //! Comparison, `&`, `+ -`, `* / %`, unary `- +`, `^` (right to left).
 
 use super::funcs;
 use super::lex::{Bad, Lexed, Tok, lex};
 use super::{Bin, Node};
-use crate::table::model::*;
+use crate::table_model::*;
 
 /// Brackets, calls and signs nested deeper than this are refused (the parser recurses).
 const MAX_DEPTH: usize = 64;

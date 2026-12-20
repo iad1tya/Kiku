@@ -1,4 +1,4 @@
-//!written in the page: a line with only `[TOC]`, as Typora writes it (#709), is drawn as the
+//! 目录 written in the page: a line with only `[TOC]`, as Typora writes it (#709), is drawn as the
 //! page's headings. The document keeps the line as it is (so does the file): with the caret in it, or in a
 //! page without headings, it shows as the words it is.
 
@@ -22,6 +22,9 @@ impl Editor {
 
     /// The rows of the `[TOC]` lines measure again as the headings change, and as the caret comes and goes.
     pub(super) fn toc_nonces(&mut self, focused: bool) -> Vec<(BlockId, u64)> {
+        if self.tocs.0 != Some(self.core.generation) && self.plain_since(self.tocs.0) {
+            self.tocs.0 = Some(self.core.generation);
+        }
         if self.tocs.0 != Some(self.core.generation) {
             let mut ids = vec![];
             self.core.doc.for_each_block(|b| if b.is_toc() { ids.push(b.id) });

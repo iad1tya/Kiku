@@ -1,29 +1,29 @@
 //! What the CLI asks of the app rather than of the library: which folders the
 //! sidebar lists (`quiet folders`, the same `folders.json` and the same
-//! `TopFolders` code as/; a running app follows the file), and
+//! `TopFolders` code as 添加文件夹 / 从侧栏移除; a running app follows the file), and
 //! showing a document or folder there (`quiet open`, a `quietmd://` link the
 //! system hands to the app, launching it if need be).
 
 use std::path::{Path, PathBuf};
 
-use fdl_core::app_url::Target;
-use fdl_core::top_folders::{AddError, RenameError, TopFolders, TopFolder};
-use fdl_core::shown::Survey;
-use fdl_core::store::INTERNAL;
+use fdl_core::api::util::app_url::Target;
+use fdl_core::api::library::top_folders::{AddError, RenameError, TopFolders, TopFolder};
+use fdl_core::api::library::shown::Survey;
+use fdl_core::api::library::library_paths::INTERNAL;
 use serde_json::{Value, json};
 
 use crate::fail::{R, fail};
 use crate::session::{Session, arg};
 use crate::{Args, blocks};
 
-fn canonical(p: &Path) -> PathBuf { fdl_core::top_folders::plain(p.canonicalize().unwrap_or_else(|_| p.to_path_buf())) }
+fn canonical(p: &Path) -> PathBuf { fdl_core::api::util::vfs::plain(p.canonicalize().unwrap_or_else(|_| p.to_path_buf())) }
 
 /// The top-level folders as the app keeps them, opened as the CLI opens them (nothing
 /// migrated, a missing folder listed as such); fails for a run with a fixed list.
 fn top_folders(writing: bool) -> R<TopFolders> {
     let (entries, fixed) = TopFolders::entries();
     if fixed && writing {
-        return Err(fail("fixed", "this run's folder list is fixed (QUIET_MD_HOME is set)").hint("unset QUIET_MD_HOME to change the folders Quiet lists on this computer"));
+        return Err(fail("fixed", "this run's folder list is fixed (QUIET_MD_HOME is set)").hint("unset QUIET_MD_HOME to change the folders Kiku lists on this computer"));
     }
     Ok(TopFolders::open_with(entries, fixed, crate::session::open_top))
 }
@@ -62,15 +62,15 @@ pub fn folders(a: &Args, out: &mut String) -> R<()> {
                 Ok(_) => {}
                 Err(AddError::Open(k)) => return Err(fail("already_open", format!("{} is already open", name(&tops, &k))).hint("`quiet folders` lists what is open")),
                 Err(AddError::TooBroad) => return Err(fail("too_broad", format!("{} is a disk's top or the home folder", dir.display())).hint("add Documents, Desktop and other folders one at a time")),
-                // The same check asin the app.
+                // The same check as 添加文件夹 in the app.
                 Err(AddError::System) => return Err(fail("too_broad", format!("{} is a system folder", dir.display())).hint("add the folder your notes are in, e.g. ~/Documents/Notes")),
                 Err(AddError::Other(e)) => return Err(fail("io", e)),
             }
-            // Asasks first about a very big folder: here --force says yes.
+            // As 添加文件夹 asks first about a very big folder: here --force says yes.
             if !dir.join(INTERNAL).exists() && !a.has("force") {
-                let why = match fdl_core::shown::survey(&dir) { Survey::Plain => None, Survey::Big => Some("holds a great many files") };
+                let why = match fdl_core::api::library::shown::survey(&dir) { Survey::Plain => None, Survey::Big => Some("holds a great many files") };
                 if let Some(why) = why {
-                    return Err(fail("confirm", format!("{} {why}; Quiet shows only its Markdown and Quiet documents, skips dependencies, build output and what .gitignore ignores, and adds a hidden .quiet folder", dir.display())).hint("add --force to add it anyway"));
+                    return Err(fail("confirm", format!("{} {why}; Kiku shows only its Markdown and Kiku documents, skips dependencies, build output and what .gitignore ignores, and adds a hidden .quiet folder", dir.display())).hint("add --force to add it anyway"));
                 }
             }
             if a.has("dry-run") {
@@ -80,7 +80,7 @@ pub fn folders(a: &Args, out: &mut String) -> R<()> {
             let key = tops.add(&dir).map_err(|e| fail("io", e.to_string()))?;
             let r = tops.folder(&key).unwrap();
             let first = tops.first().is_some_and(|f| f.key == key);
-            *out += &if json_out { format!("{}\n", json!({ "added": folder_json(r, first) })) } else { format!("added {}\t{}\tkey {key}\n(used where it is, not copied; Quiet shows it in the sidebar)\n", r.name(), r.path.display()) };
+            *out += &if json_out { format!("{}\n", json!({ "added": folder_json(r, first) })) } else { format!("added {}\t{}\tkey {key}\n(used where it is, not copied; Kiku shows it in the sidebar)\n", r.name(), r.path.display()) };
             Ok(())
         }
         Some("remove" | "rm") => {
@@ -92,18 +92,18 @@ pub fn folders(a: &Args, out: &mut String) -> R<()> {
                 return Ok(());
             }
             // The folder's view state stays as the app left it: only the list changes.
-            tops.remove(&r.0).map_err(|e| fail("io", format!("{e:#}")))?;
+            tops.remove(&r.0).map_err(crate::fail::Fail::from)?;
             *out += &if json_out { format!("{}\n", json!({ "removed": { "name": r.1, "path": r.2, "key": r.0 } })) } else { format!("removed {} from the sidebar; its files stay in {}\n", r.1, r.2.display()) };
             Ok(())
         }
-        //in the sidebar: the folder itself takes the name on disk, in the same place.
+        // 重命名 in the sidebar: the folder itself takes the name on disk, in the same place.
         Some("rename") => {
             let (spec, name) = (pos.next(), pos.next());
             let (Some(spec), Some(name)) = (spec, name) else { return Err(fail("usage", "quiet folders rename NAME|PATH|KEY NEW")) };
             let mut tops = top_folders(true)?;
             let r = one(&tops, spec)?;
             if a.has("dry-run") {
-                let to = r.2.with_file_name(fdl_core::store::file_name_for(name.trim()));
+                let to = r.2.with_file_name(fdl_core::api::library::library_paths::file_name_for(name.trim()));
                 *out += &if json_out { format!("{}\n", json!({ "key": r.0, "path": to, "renamed": false, "dry_run": true })) } else { format!("would rename {} to {} (dry run: nothing written)\n", r.1, to.display()) };
                 return Ok(());
             }
@@ -128,7 +128,7 @@ pub fn folders(a: &Args, out: &mut String) -> R<()> {
             for s in specs { let k = one(&tops, s)?.0; if !keys.contains(&k) { keys.push(k); } }
             let mut all: Vec<String> = keys.clone();
             all.extend(tops.folders.iter().map(|r| r.key.clone()).filter(|k| !keys.contains(k)));
-            if !a.has("dry-run") { tops.arrange(&all).map_err(|e| fail("io", format!("{e:#}")))?; }
+            if !a.has("dry-run") { tops.arrange(&all).map_err(crate::fail::Fail::from)?; }
             let names: Vec<String> = all.iter().filter_map(|k| tops.folder(k).map(|r| r.name())).collect();
             *out += &if json_out { format!("{}\n", json!({ "order": all.iter().zip(&names).map(|(k, n)| json!({ "key": k, "name": n })).collect::<Vec<_>>(), "dry_run": a.has("dry-run") })) } else { format!("{}{}\n", if a.has("dry-run") { "would order: " } else { "order: " }, names.join(", ")) };
             Ok(())
@@ -155,7 +155,7 @@ fn app_key(s: &Session, key: &str) -> R<String> {
     if !s.alone { return Ok(key.to_string()); }
     let dir = canonical(&s.top_dir(key));
     TopFolders::entries().0.into_iter().find(|e| canonical(&e.path) == dir).map(|e| e.key)
-        .ok_or_else(|| fail("not_open", format!("{} is not open in Quiet", dir.display())).hint(format!("`quiet folders add {}` adds it to the sidebar", dir.display())))
+        .ok_or_else(|| fail("not_open", format!("{} is not open in Kiku", dir.display())).hint(format!("`quiet folders add {}` adds it to the sidebar", dir.display())))
 }
 
 /// `quiet open DOC[#REF]` / `quiet open --folder FOLDER`: the app shows it.
@@ -171,11 +171,14 @@ pub fn open(s: &mut Session, a: &Args, out: &mut String) -> R<()> {
         (Some(_), Some(_)) => return Err(fail("usage", "quiet open DOC[#REF], or quiet open --folder FOLDER, not both")),
         (None, None) => return Err(fail("usage", "missing a document: quiet open DOC[#REF], --folder FOLDER or --trash")),
     };
-    let url = target.to_url();
+    // Without --focus Kiku shows it where it is, the keyboard staying with whatever has it (an
+    // agent opening a page while the user types elsewhere; 2026-12-18).
+    let focus = a.has("focus");
+    let url = if focus { target.to_url() } else { fdl_core::api::util::app_url::in_background(&target.to_url()) };
     let launched = !a.has("dry-run");
-    if launched { launch(&url)?; }
-    *out += &if a.has("json") { format!("{}\n", json!({ "open": shown, "url": url, "launched": launched })) }
-        else { format!("{} {shown} in Quiet\n{url}\n", if launched { "opening" } else { "would open" }) };
+    if launched { launch(&url, focus)?; }
+    *out += &if a.has("json") { format!("{}\n", json!({ "open": shown, "url": url, "launched": launched, "focus": focus })) }
+        else { format!("{} {shown} in Kiku\n{url}\n", if launched { "opening" } else { "would open" }) };
     Ok(())
 }
 
@@ -198,21 +201,23 @@ fn folder_target(s: &Session, spec: &str) -> R<(Target, String)> {
     Ok((Target::Folder { top: app_key(s, &key)?, folder }, shown))
 }
 
-/// Hand `url` to the system, which passes it to Quiet (launching it when it isn't running).
-fn launch(url: &str) -> R<()> {
+/// Hand `url` to the system, which passes it to Kiku (launching it when it isn't running).
+/// `focus`: Kiku may come to the front; else macOS starts it behind (`open -g`), and the link's
+/// `bg=1` keeps a running one where it is (Windows and Linux start a copy that hands it over).
+fn launch(url: &str, focus: bool) -> R<()> {
     // Tests: the link is written down in that file instead of handed over.
     if let Some(p) = std::env::var_os("QUIET_MD_OPEN_LOG") {
         use std::io::Write;
         let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&p).map_err(|e| fail("launch", e.to_string()))?;
         return writeln!(f, "{url}").map_err(|e| fail("launch", e.to_string()));
     }
-    let mut cmd = if cfg!(target_os = "macos") { std::process::Command::new("open") }
+    let mut cmd = if cfg!(target_os = "macos") { let mut c = std::process::Command::new("open"); if !focus { c.arg("-g"); } c }
         // `start` is cmd's, and cmd reads `&` in the link as a second command: the URL handler instead.
         else if cfg!(windows) { let mut c = std::process::Command::new("rundll32"); c.arg("url.dll,FileProtocolHandler"); c }
         else { std::process::Command::new("xdg-open") };
     let o = cmd.arg(url).output().map_err(|e| fail("launch", format!("could not hand the link to the system: {e}")))?;
     if !o.status.success() {
-        return Err(fail("launch", format!("the system could not open the link: {}", String::from_utf8_lossy(&o.stderr).trim())).hint("is Quiet installed? Its installer registers quietmd:// links"));
+        return Err(fail("launch", format!("the system could not open the link: {}", String::from_utf8_lossy(&o.stderr).trim())).hint("is Kiku installed? Its installer registers quietmd:// links"));
     }
     Ok(())
 }
