@@ -1,0 +1,50 @@
+<title>Welcome to Kiku</title>
+<p><b>Kiku</b> is a calm, local-first home for your notes. There's no account to create and no cloud lock-in—every document you write is a real file stored right on your Mac. Whether you're jotting down a quick thought or organizing a full project with tables, code, diagrams, and images, everything stays fast, private, and in your hands.</p>
+<p>These short guides will help you feel at home in about ten minutes. Best of all, they were written in Kiku itself, so <b>feel free to click around and edit them</b>—they're live examples, not a static manual.</p>
+<callout emoji="💡" background-color="light-blue" border-color="blue"><p><b>Try as you go:</b> Press <code>⌘ N</code> anytime to open a fresh page and experiment.</p></callout>
+<h1>A Quick Tour</h1>
+<img src=".assets/guides/home.png" caption="Your Kiku workspace at a glance" align="center"/>
+<p>The Kiku window is kept intentionally simple with two main areas:</p>
+<ol><li><b>Sidebar (Left):</b> Holds your Pinned notes, folders, and Settings. Press <code>⌘ ⌥ B</code> whenever you want to tuck it away or bring it back.</li><li><b>Editor (Center):</b> Your clean writing canvas. At the top you'll find the page path, plus quick buttons for New Note, Search, Comments, and More.</li></ol>
+<p>When a note has headings, a floating <b>outline</b> appears on the side so you can jump to any section in one click.</p>
+<h1>Your First Five Minutes</h1>
+<p>Try these quick steps to get the hang of Kiku. Click any checkbox below—or press <code>⌘ Enter</code> on a line—to check it off:</p>
+<checkbox done="true">Open this Welcome guide</checkbox>
+<checkbox done="false">Press <code>⌘ N</code> to create your first note and give it a title</checkbox>
+<checkbox done="false">Type <code>/</code> on an empty line to insert a task, callout, or table</checkbox>
+<checkbox done="false">Highlight a few words and make them <b>bold</b> using the floating toolbar</checkbox>
+<checkbox done="false">Type <code>## </code> at the start of a line to create a heading</checkbox>
+<checkbox done="false">Press <code>⌘ J</code>, search for “Tables”, and open <cite type="doc" href="Documents/Tables, columns, code and equations.xml" file-type="docx">Tables, columns, code and equations</cite></checkbox>
+<checkbox done="false">Right-click any note in the sidebar and pin it for quick access</checkbox>
+<p>Your work saves automatically as you pause. If anything ever prevents a save, Kiku will let you know right in the header.</p>
+<h1>Three Easy Ways to Format</h1>
+<grid><column width-ratio="0.3333"><h3>Slash Commands</h3><p>Type <code>/</code> on a blank line to open the block menu. Keep typing to filter—like <code>/table</code>, <code>/code</code>, or <code>/callout</code>.</p></column><column width-ratio="0.3333"><h3>Markdown Shortcuts</h3><p>Type <code># </code> for a heading or <code>- </code> for a list. Wrap text in <code>**bold**</code> or <code>*italic*</code> and it formats as you type.</p></column><column width-ratio="0.3334"><h3>Keyboard Shortcuts</h3><p>Use <code>⌘ B</code> for bold, <code>⌘ I</code> for italic, or <code>⌘ ⌥ 1</code> for headings. Press <code>⌘ /</code> anytime for the full list.</p></column></grid>
+<h1>Explore the Guides</h1>
+<p>Read through the folders in the sidebar at your own pace. <b>Markdown files</b>, <b>Boards</b>, and <b>Databases</b> even include real interactive files you can play with.</p>
+<table><colgroup><col width="300"/><col width="390"/></colgroup><thead><tr><th><p>Guide</p></th><th><p>What you'll learn</p></th></tr></thead><tbody>
+<tr><td><p><cite type="doc" href="Documents/Writing： text, lists and callouts.xml" file-type="docx">Writing: text, lists and callouts</cite></p></td><td><p>Headings, text styles, colors, links, lists, tasks, quotes, callouts, reminders, and buttons</p></td></tr>
+<tr><td><p><cite type="doc" href="Documents/Tables, columns, code and equations.xml" file-type="docx">Tables, columns, code and equations</cite></p></td><td><p>Tables with captions, multi-column layouts, code blocks, Mermaid diagrams, and LaTeX math</p></td></tr>
+<tr><td><p><cite type="doc" href="Documents/Images, files and covers.xml" file-type="docx">Images, files and covers</cite></p></td><td><p>Adding and cropping images, file previews, page icons, and cover banners</p></td></tr>
+<tr><td><p><cite type="doc" href="Markdown files/Markdown in Kiku.xml" file-type="docx">Markdown in Kiku</cite></p></td><td><p>Editing <code>.md</code> files in place, sharing an Obsidian vault, Markdown shortcuts, and exporting</p></td></tr>
+<tr><td><p><cite type="doc" href="Boards/Boards： diagrams and sketches.xml" file-type="docx">Boards: diagrams and sketches</cite></p></td><td><p>Drawing shapes, connected arrows, sticky notes, and freehand sketches</p></td></tr>
+<tr><td><p><cite type="doc" href="Databases/Databases： records, fields and filters.xml" file-type="docx">Databases: records, fields and filters</cite></p></td><td><p>Tracking items with typed fields, filters, sorting, and grouping</p></td></tr>
+<tr><td><p><cite type="doc" href="Everyday use/Organize and find your notes.xml" file-type="docx">Organize and find your notes</cite></p></td><td><p>Folders, pins, backlinks, instant search, tabs, focus mode, and Trash</p></td></tr>
+<tr><td><p><cite type="doc" href="Everyday use/Import, export and back up.xml" file-type="docx">Import, export and back up</cite></p></td><td><p>Importing notes from other apps, exporting to PDF/Markdown, and backing up safely</p></td></tr>
+<tr><td><p><cite type="doc" href="Everyday use/Make it yours： themes and shortcuts.xml" file-type="docx">Make it yours: themes and shortcuts</cite></p></td><td><p>Themes, text sizing, custom shortcuts, quick notes, Vim mode, and updates</p></td></tr>
+</tbody></table>
+<h1>Handy Shortcuts to Remember</h1>
+<table><colgroup><col width="210"/><col width="480"/></colgroup><tbody>
+<tr><td><p><code>⌘ N</code> / <code>⌘ J</code></p></td><td><p>New note / Search all notes</p></td></tr>
+<tr><td><p><code>/</code> / <code>⌘ F</code></p></td><td><p>Insert a block / Find in current note</p></td></tr>
+<tr><td><p><code>⌘ B</code> / <code>⌘ I</code> / <code>⌘ U</code></p></td><td><p>Bold / Italic / Underline</p></td></tr>
+<tr><td><p><code>⌘ K</code></p></td><td><p>Add or edit a link</p></td></tr>
+<tr><td><p><code>Tab</code> / <code>⇧ Tab</code></p></td><td><p>Indent / Outdent</p></td></tr>
+<tr><td><p><code>⌘ Z</code> / <code>⌘ ⇧ Z</code></p></td><td><p>Undo / Redo</p></td></tr>
+<tr><td><p><code>⌘ [</code> / <code>⌘ ]</code></p></td><td><p>Go Back / Forward between notes</p></td></tr>
+<tr><td><p><code>⌘ ⌥ B</code> / <code>⌘ /</code></p></td><td><p>Toggle sidebar / View all shortcuts</p></td></tr>
+</tbody></table>
+<h1>Your Notes Belong to You</h1>
+<p>Everything is saved in <code>~/Documents/Kiku Notes</code>. Each note is a file named after its title, and images or attachments live neatly in the hidden <code>.assets</code> folder. You can back up the entire folder with Time Machine or copy it directly to another Mac.</p>
+<blockquote><p>Reading and writing local notes works completely offline. Remote image URLs only load over the network if enabled in Settings.</p></blockquote>
+<p>Want to learn more about backups or moving to a new Mac? Check out <cite type="doc" href="Everyday use/Import, export and back up.xml" file-type="docx">Import, export and back up</cite>.</p>
+<hr/><p align="center">Ready to dive in? Open <cite type="doc" href="Documents/Writing： text, lists and callouts.xml" file-type="docx">Writing: text, lists and callouts</cite>.</p>

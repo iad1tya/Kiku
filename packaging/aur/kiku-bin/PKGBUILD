@@ -1,0 +1,39 @@
+# Maintainer: Kiku <https://github.com/iad1tya>
+# Contributor: carlos.quin
+# Kept in iad1tya/Kiku under packaging/aur/kiku-bin; .github/workflows/aur.yml
+# rewrites pkgver and sha256sums with packaging/aur/update.sh on every release.
+pkgname=kiku-bin
+pkgver=1.0.2
+pkgrel=1
+pkgdesc='Kiku: local-first notes editor and command-line client (official binaries)'
+arch=(x86_64)
+url='https://quiet.md'
+license=(MIT)
+depends=(glibc libgcc fontconfig hicolor-icon-theme libx11 libxcb libxkbcommon libxkbcommon-x11 vulkan-icd-loader wayland xdg-utils)
+optdepends=('noto-fonts-cjk: CJK fonts'
+            'xdg-desktop-portal: native file picker')
+provides=("kiku=$pkgver")
+conflicts=(kiku)
+options=(!strip !debug)
+_image="kiku-$pkgver-x86_64.AppImage"
+source=("$_image::https://github.com/iad1tya/Kiku/releases/download/v$pkgver/$_image")
+noextract=("$_image")
+sha256sums=('cd48b857f1961e2b1bf7365b20bae5cac46a7d7d1021fd280f31b73cc346dd02')
+
+prepare() {
+  rm -rf squashfs-root
+  chmod +x "$_image"
+  "./$_image" --appimage-extract > /dev/null
+}
+
+package() {
+  cd squashfs-root
+  # Only the two programs: the AppImage's bundled libraries are for old distributions.
+  install -Dm755 -t "$pkgdir/usr/bin" usr/bin/kiku
+  local desktop=com.kiku.iad1tya.desktop
+  install -Dm644 "$desktop" "$pkgdir/usr/share/applications/$desktop"
+  sed -i '/^X-AppImage-Version=/d' "$pkgdir/usr/share/applications/$desktop"
+  local icon=usr/share/icons/hicolor/512x512/apps/com.kiku.iad1tya.png
+  install -Dm644 "$icon" "$pkgdir/$icon"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" usr/share/doc/kiku/{LICENSE,THIRD_PARTY.md}
+}
