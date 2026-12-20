@@ -30,12 +30,15 @@
 ## Features
 
 - **Local-First Files**: Your notes stay as plain files on your computer (`~/Documents/Kiku Notes` or any folder you open) with zero lock-in and zero telemetry.
-- **Rich Docs & Markdown**: Slash commands, callouts, tables, LaTeX math, Mermaid diagrams, `[[wikilinks]]`, backlinks, inline calculator, and in-place editing for existing Markdown / Obsidian vaults.
+- **Fast GPUI 0.3 Engine**: Hardware-accelerated GPUI 0.3 rendering with ~33 ms typing latency, non-blocking background autosave, and smooth million-character document editing.
+- **Rich Docs & Markdown**: Slash commands, callouts, tables, LaTeX math, Mermaid diagrams, `[[wikilinks]]`, backlinks, inline calculator, multiple cursors (`⌥`-click, `⌘D`, `⇧⌥`-drag), Format Painter (`⌃⌘⇧C` / `⌃⌘⇧V`), embedded pages (`![[page]]`), HTML preview & live HTML blocks, `<page>.assets` per-note image storage, PicGo/PicList image hosting, and Linux PDF export/printing.
+- **AI Capabilities (Local & Cloud)**: **Ask Notes** side-panel chat with Ollama or Cloud APIs (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Custom), plus **Voice-to-Notes** dictation via local Whisper.
 - **Interactive Knowledge Graph**: Global and 1-hop/2-hop local force-directed graph with `#tag` filtering, cursor-anchored zoom, pan, fit-to-view, and one-click note navigation.
-- **1-Click Kiku Publish (Cloudflare Workers)**: Export any folder (including subfolders, whiteboards, databases, and backlinks) as a responsive, Notion-style static site with natural sorting, `⌘K` search, mobile drawer, and scannable QR code.
+- **1-Click Kiku Publish (Cloudflare Workers)**: Export any folder (including subfolders, whiteboards, databases, and backlinks) as a responsive, Notion-style static site with natural sorting, `⌘K` search, mobile drawer, scannable QR code, and **Settings › Published** management.
+- **Folder Organization & Safety**: Document & folder locking, `.zip` folder export, per-folder pinning & independent sorting, and non-destructive conflict resolution bars.
 - **Whiteboards & SQLite Databases**: Built-in Excalidraw-compatible `.excalidraw` canvas and plain `.sqlite` tables with typed columns, filters, sorting, and note relations.
 - **Free Cloudflare Sync**: Self-hosted sync on your own free Cloudflare Worker + Durable Objects / D1 with QR-code device pairing.
-- **AI Agent & CLI**: Bundled `kiku-cli`, MCP server, and installable Agent Skill (`npx skills add iad1tya/Kiku`).
+- **AI Agent & CLI**: Bundled `kiku-cli` (including `render` and `window` commands), MCP server, and installable Agent Skill (`npx skills add iad1tya/Kiku`).
 
 ## Installation
 

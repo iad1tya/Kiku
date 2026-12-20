@@ -27,7 +27,7 @@ Run `kiku-cli version`. If it is not found, it ships inside the Kiku app:
 - **Linux**: `bin/kiku-cli` in the `.tar.gz` package; the AppImage runs it when
   called through a link named `kiku-cli` (`ln -sf /path/to/kiku-*.AppImage ~/.local/bin/kiku-cli`).
 - No Kiku, or an app without `kiku-cli` in it: ask the user to download
-  the latest Kiku from https://kiku and open it once.
+  the latest Kiku from https://github.com/iad1tya/Kiku/releases/latest and open it once.
 
 Then `kiku-cli ls` lists the folders the app has open: you are set.
 
@@ -46,6 +46,8 @@ kiku-cli set DOC#REF --text '…' | --done  change one block
 kiku-cli run script.js                    a JavaScript script against `lib`: many steps, one transaction
 kiku-cli folders add PATH                 put a folder in the app's sidebar (where it is); folders remove NAME
 kiku-cli open DOC#REF                     show the user a document in the app, at that block
+kiku-cli render DOC [--out PATH]          render a document to a PNG image for visual inspection
+kiku-cli window list | front | bounds     inspect and arrange Kiku app windows
 ```
 
 Paths start at a top folder's name (`Kiku/Work/Weekly Report`, extension optional);
@@ -104,4 +106,4 @@ These are the user's own notes; they may have the app open while you work.
 - If you got it wrong, undo it: `kiku-cli history DOC`, then `kiku-cli restore DOC 1`.
 - On `stale_ref`, `stale_rev` or `conflict` the document changed since you read
   it (the user may be typing in it): read it again and redo the edit; never force it.
-- Never write the library's files directly, and leave its `.kiku-cli/` folder alone.
+- Never write the library's files directly, and leave its `.quiet/` folder alone.

@@ -8,6 +8,11 @@
   - Added **Ask Notes** right-side panel with persistent multi-session chat history (`ai_chat_sessions.json`), **New Chat** & **Chat Sessions** switcher, per-session delete, **Clear All Chats** in Settings, Markdown formatting, clickable source note citations, and `Enter`-to-send.
   - Added **Voice-to-Notes** toolbar dictation with live pulsing recording pill, inline Markdown insertion at the cursor, and structured heading/bullet formatting.
   - Added live download progress bars with cancel (`×`) support for Ollama and Whisper model downloads.
+- **GPUI 0.3 & Editor Upgrades**:
+  - Upgraded to **GPUI 0.3**, **GPUI Kit** controls, `resvg 0.49`, and background autosave for lower typing latency and smooth long-document editing.
+  - Added **Multiple Cursors** (`⌥`-click, `⌘D`, `⇧⌥`-drag), **Format Painter** (`⌃⌘⇧C` / `⌃⌘⇧V`), **Embedded Pages** (`![[page]]` live transclusion), **HTML Preview & Live HTML Blocks**, **Pictures Follow Pages** (`<page>.assets`), and **PicGo / PicList** image hosting.
+  - Added **Document & Folder Locking**, **Export Folder as `.zip`**, **Per-Folder Pinning & Sorting**, **Non-Destructive Conflict Bar**, **Markdown Comment Sidecars**, **Appearance › Fallback Font**, and **Linux PDF Export & Printing** (WebKit).
+  - Added `kiku-cli render` and `kiku-cli window` subcommands, bounded image decode cache, virtualized changelog scrolling, and **Convert to Kiku** branding cleanup across the app and CLI.
 
 ## v1.0.4
 
