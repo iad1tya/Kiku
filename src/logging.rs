@@ -65,7 +65,7 @@ pub fn init() {
     // A structured record of the same panic (and the handlers for crashes that are not panics).
     crate::crash::install();
     let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
-    write(&format!("start Quiet {} ({exe})", env!("CARGO_PKG_VERSION")));
+    write(&format!("start Kiku {} ({exe})", env!("CARGO_PKG_VERSION")));
 }
 
 /// The panicking stack as raw return addresses and the binary's load address:

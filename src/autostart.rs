@@ -130,7 +130,7 @@ mod imp {
         let exe = program().ok_or("current_exe")?;
         // Exec quotes the path (the desktop entry spec: `"`, `` ` ``, `$` and `\` escaped inside).
         let quoted: String = exe.to_string_lossy().chars().flat_map(|c| if matches!(c, '"' | '`' | '$' | '\\') { vec!['\\', c] } else { vec![c] }).collect();
-        let text = format!("[Desktop Entry]\nType=Application\nName=Quiet\nExec=\"{quoted}\" {}\nIcon=com.s1dashu.quietmd\nTerminal=false\nX-GNOME-Autostart-enabled=true\n", super::BACKGROUND);
+        let text = format!("[Desktop Entry]\nType=Application\nName=Kiku\nExec=\"{quoted}\" {}\nIcon=com.kiku.iad1tya\nTerminal=false\nX-GNOME-Autostart-enabled=true\n", super::BACKGROUND);
         std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
         std::fs::write(&path, text).map_err(|e| e.to_string())
     }

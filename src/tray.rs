@@ -85,7 +85,7 @@ pub fn left_running(cx: &mut App) {
     p.tray_hinted = true;
     if let Err(e) = crate::settings::save(&p) { crate::logging::write(&format!("tray: {e}")) }
     use crate::settings::tr;
-    notify(tr("Quiet 仍在后台运行", "Quiet is still running"), tr("可在系统托盘中找到。", "You can find it in the system tray."), cx);
+    notify(tr("Kiku 仍在后台运行", "Kiku is still running"), tr("可在系统托盘中找到。", "You can find it in the system tray."), cx);
 }
 
 /// A notice from the tray: Windows' balloon (a toast on Windows 10 and 11) from the icon, else the system's notification.
@@ -121,9 +121,9 @@ fn handle(cmd: Cmd, cx: &mut App) {
 /// The menu's items, in order: (command, label).only while a package waits.
 fn items() -> Vec<(Cmd, &'static str)> {
     use crate::settings::tr;
-    let mut v = vec![(Cmd::Open, tr("打开 Quiet", "Open Quiet")), (Cmd::NewDoc, tr("新建文档", "New Document"))];
+    let mut v = vec![(Cmd::Open, tr("打开 Kiku", "Open Kiku")), (Cmd::NewDoc, tr("新建文档", "New Document"))];
     if UPDATE.load(Ordering::Acquire) { v.push((Cmd::Update, tr("重启以更新", "Restart to Update"))) }
-    v.push((Cmd::Quit, tr("退出 Quiet", "Quit Quiet")));
+    v.push((Cmd::Quit, tr("退出 Kiku", "Quit Kiku")));
     v
 }
 

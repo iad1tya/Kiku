@@ -621,9 +621,9 @@ impl Workspace {
                 true,
             ),
             Confirm::Rollback(v) => (
-                crate::localized_format!("回滚到 Quiet {}？", "Roll back to Quiet {}?", v),
+                crate::localized_format!("回滚到 Kiku {}？", "Roll back to Kiku {}?", v),
                 format!("{} {} {}",
-                    crate::localized_format!("Quiet 会下载 {} 并重启进入这个版本，打开的文档会先保存。", "Quiet downloads {}, saves your open documents and restarts into it.", v),
+                    crate::localized_format!("Kiku 会下载 {} 并重启进入这个版本，打开的文档会先保存。", "Kiku downloads {}, saves your open documents and restarts into it.", v),
                     crate::settings::tr("文档、文件夹和设置都不会丢；这个版本之后才有的功能用不了，用它们记下的内容会留着。", "Your documents, folders and settings stay. Features added after it won't be there, but what you made with them stays."),
                     crate::settings::tr("自动检查更新会关闭，免得马上又升回来；想再更新时，到「设置 › 关于」打开它。", "Automatic updates are turned off so it doesn't update straight back. To update again, turn them on in Settings › About.")),
                 crate::settings::tr("回滚并重启", "Roll back and restart"),
@@ -662,21 +662,21 @@ impl Workspace {
                 (
                     crate::settings::tr("把文档库改为真实文件夹？", "Move the library to real folders?").to_string(),
                     why + if cfg!(target_os = "macos") { crate::settings::tr(
-                        "改完后，在访达里看到的文件夹和文件就是侧栏里的样子，文件以标题命名。别的电脑上的旧版 Quiet 打不开改过的文档库，请先把它们更新到最新版本。原来的文件会在文档库的 .quiet 文件夹里保留 30 天。",
-                        "Afterwards, Finder shows the same folders and files as the sidebar, each file named by its title. Older versions of Quiet on other computers can't open the moved library, so update them first. The old files are kept in the library's .quiet folder for 30 days.") }
+                        "改完后，在访达里看到的文件夹和文件就是侧栏里的样子，文件以标题命名。别的电脑上的旧版 Kiku 打不开改过的文档库，请先把它们更新到最新版本。原来的文件会在文档库的 .quiet 文件夹里保留 30 天。",
+                        "Afterwards, Finder shows the same folders and files as the sidebar, each file named by its title. Older versions of Kiku on other computers can't open the moved library, so update them first. The old files are kept in the library's .quiet folder for 30 days.") }
                     else if cfg!(target_os = "windows") { crate::settings::tr(
-                        "改完后，在文件资源管理器里看到的文件夹和文件就是侧栏里的样子，文件以标题命名。别的电脑上的旧版 Quiet 打不开改过的文档库，请先把它们更新到最新版本。原来的文件会在文档库的 .quiet 文件夹里保留 30 天。",
-                        "Afterwards, File Explorer shows the same folders and files as the sidebar, each file named by its title. Older versions of Quiet on other computers can't open the moved library, so update them first. The old files are kept in the library's .quiet folder for 30 days.") }
+                        "改完后，在文件资源管理器里看到的文件夹和文件就是侧栏里的样子，文件以标题命名。别的电脑上的旧版 Kiku 打不开改过的文档库，请先把它们更新到最新版本。原来的文件会在文档库的 .quiet 文件夹里保留 30 天。",
+                        "Afterwards, File Explorer shows the same folders and files as the sidebar, each file named by its title. Older versions of Kiku on other computers can't open the moved library, so update them first. The old files are kept in the library's .quiet folder for 30 days.") }
                     else { crate::settings::tr(
-                        "改完后，在文件管理器里看到的文件夹和文件就是侧栏里的样子，文件以标题命名。别的电脑上的旧版 Quiet 打不开改过的文档库，请先把它们更新到最新版本。原来的文件会在文档库的 .quiet 文件夹里保留 30 天。",
-                        "Afterwards, your file manager shows the same folders and files as the sidebar, each file named by its title. Older versions of Quiet on other computers can't open the moved library, so update them first. The old files are kept in the library's .quiet folder for 30 days.") },
+                        "改完后，在文件管理器里看到的文件夹和文件就是侧栏里的样子，文件以标题命名。别的电脑上的旧版 Kiku 打不开改过的文档库，请先把它们更新到最新版本。原来的文件会在文档库的 .quiet 文件夹里保留 30 天。",
+                        "Afterwards, your file manager shows the same folders and files as the sidebar, each file named by its title. Older versions of Kiku on other computers can't open the moved library, so update them first. The old files are kept in the library's .quiet folder for 30 days.") },
                     crate::settings::tr("改用文件夹", "Move"),
                     false,
                 )
             }
             Confirm::RemoveFolder(_, name) if crate::cloud::sync_first() => (
                 crate::localized_format!("移除「{}」？", "Remove “{}”?", name),
-                crate::settings::tr("它会从列表里去掉，文件不会删除，仍可以在「文件」App 的「我的 iPhone › Quiet」里找到。", "It leaves the list; nothing is deleted, and its files stay in the Files app under On My iPhone › Quiet.").to_string(),
+                crate::settings::tr("它会从列表里去掉，文件不会删除，仍可以在「文件」App 的「我的 iPhone › Kiku」里找到。", "It leaves the list; nothing is deleted, and its files stay in the Files app under On My iPhone › Kiku.").to_string(),
                 crate::settings::tr("移除", "Remove"),
                 false,
             ),
@@ -716,7 +716,7 @@ impl Workspace {
             }
             Confirm::DeleteAccount(email) if crate::cloud::sync_first() => (
                 crate::settings::tr("注销账号？", "Delete your account?").to_string(),
-                crate::localized_format!("{} 的账号和云端的所有文件夹、历史版本会立即删除，无法找回；用 Apple 登录的，也会解除对 Quiet 的授权。这台设备上的文件仍在「文件」App 里。", "The account {} and every folder and version in the cloud are deleted right away and can’t be restored; if you signed in with Apple, Quiet’s access is revoked too. Files on this device stay in the Files app.", email),
+                crate::localized_format!("{} 的账号和云端的所有文件夹、历史版本会立即删除，无法找回；用 Apple 登录的，也会解除对 Kiku 的授权。这台设备上的文件仍在「文件」App 里。", "The account {} and every folder and version in the cloud are deleted right away and can’t be restored; if you signed in with Apple, Kiku’s access is revoked too. Files on this device stay in the Files app.", email),
                 crate::settings::tr("注销账号", "Delete Account"),
                 true,
             ),
@@ -733,7 +733,7 @@ impl Workspace {
                 false,
             ),
             Confirm::Convert { markdown, losses, .. } => (
-                if *markdown { crate::settings::tr("转换为 Markdown？", "Convert to Markdown?") } else { crate::settings::tr("转换为 Quiet 文档？", "Convert to a Quiet document?") }.to_string(),
+                if *markdown { crate::settings::tr("转换为 Markdown？", "Convert to Markdown?") } else { crate::settings::tr("转换为 Kiku 文档？", "Convert to Kiku?") }.to_string(),
                 crate::localized_format!("转换后会丢失：{}。原文件会移到回收站，可以从那里恢复。", "Converting drops {}. The original file goes to the Trash, where you can restore it.",
                     losses.iter().map(|l| crate::docmenu::loss_label(*l)).collect::<Vec<_>>().join(crate::settings::tr("、", ", "))),
                 crate::settings::tr("转换", "Convert"),
@@ -757,8 +757,8 @@ impl Workspace {
                 let why = crate::localized_format!("这个文件夹里有 {} 多个文件。", "This folder holds more than {} files. ", crate::loading::grouped(fdl_core::shown::SURVEY_LIMIT));
                 (
                     crate::localized_format!("添加「{}」？", "Add “{}”?", name),
-                    why + crate::settings::tr("Quiet 只显示其中的 Markdown 文件和 Quiet 文档，不进入依赖、构建产物和 .gitignore 忽略的文件夹；添加后，文件夹里会多一个隐藏的 .quiet 文件夹。",
-                        "Quiet shows only its Markdown files and Quiet documents, and skips dependencies, build output and what .gitignore leaves out. Adding it puts a hidden .quiet folder inside."),
+                    why + crate::settings::tr("Kiku 只显示其中的 Markdown 文件和 Kiku 文档，不进入依赖、构建产物和 .gitignore 忽略的文件夹；添加后，文件夹里会多一个隐藏的 .quiet 文件夹。",
+                        "Kiku shows only its Markdown files and Kiku documents, and skips dependencies, build output and what .gitignore leaves out. Adding it puts a hidden .quiet folder inside."),
                     crate::settings::tr("添加", "Add"),
                     false,
                 )
@@ -772,10 +772,10 @@ impl Workspace {
             ),
             Confirm::LibraryFailed { at, why, denied } => (
                 crate::settings::tr("无法创建文档库", "Couldn't create your library").to_string(),
-                crate::localized_format!("Quiet 无法在 {} 创建文件夹（{}）。", "Quiet couldn't create a folder at {} ({}). ", at.display(), why)
+                crate::localized_format!("Kiku 无法在 {} 创建文件夹（{}）。", "Kiku couldn't create a folder at {} ({}). ", at.display(), why)
                     + if *denied && cfg!(target_os = "windows") { crate::settings::tr(
-                        "Windows 拒绝了写入，常见原因是 Windows 安全中心的「受控文件夹访问」（病毒和威胁防护 › 勒索软件防护）或杀毒软件。可以在那里允许 Quiet 后重新打开它，或者把文档库放到别的位置。",
-                        "Windows refused the write. This is usually Controlled folder access (Windows Security › Virus & threat protection › Ransomware protection) or an antivirus. Allow Quiet there and open it again, or keep your library somewhere else.") }
+                        "Windows 拒绝了写入，常见原因是 Windows 安全中心的「受控文件夹访问」（病毒和威胁防护 › 勒索软件防护）或杀毒软件。可以在那里允许 Kiku 后重新打开它，或者把文档库放到别的位置。",
+                        "Windows refused the write. This is usually Controlled folder access (Windows Security › Virus & threat protection › Ransomware protection) or an antivirus. Allow Kiku there and open it again, or keep your library somewhere else.") }
                     else if *denied { crate::settings::tr("没有写入权限。可以把文档库放到别的位置。", "There's no permission to write there. You can keep your library somewhere else.") }
                     else { crate::settings::tr("可以把文档库放到别的位置。", "You can keep your library somewhere else.") },
                 crate::settings::tr("选择其他位置…", "Choose Another Location…"),

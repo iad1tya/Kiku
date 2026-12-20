@@ -1240,7 +1240,7 @@ fn sample_page(t: &themes::Theme, s: f32) -> Div {
     let chip = |s: &'static str| div().px(sc(st.num("code.pad")).max(px(2.))).rounded(sc(st.num("code.radius"))).bg(st.color("code.bg").unwrap_or_else(|| st.token("code_chip")))
         .border_1().border_color(st.color("code.border").unwrap_or_else(|| st.token("code_chip_border"))).font_family(mono.clone()).text_color(st.color("code.color").unwrap_or(text)).child(s);
     let para = p(div().flex().flex_wrap().items_center())
-        .child(tr("Quiet 是一款", "Quiet is a "))
+        .child(tr("Kiku 是一款", "Kiku is a "))
         .child(div().font_weight(FontWeight(st.num("strong.weight"))).text_color(st.color("strong.color").unwrap_or(text)).child(tr("安静的本地笔记应用", "quiet, local notes app")))
         .child(tr("，", ", "))
         .child(tr("文档就是电脑上的文件。", "your notes are files. "))
@@ -2235,7 +2235,7 @@ impl Workspace {
                         |w, i, cx| w.set_pref(|p| p.code_indent = ["", "2", "tab"][i].into(), cx), cx)).into_any_element(),
             ]))
             .child(group("group-paste", Some(tr("粘贴", "Paste")), vec![
-                row(tr("粘贴其他应用的内容", "Pasting from other apps"), desc(tr("从网页和其他应用复制的内容，保留标题、列表、粗体等格式，或只粘贴文字。从 Quiet 复制的和图片照原样粘贴。", "Content copied from web pages and other apps keeps its headings, lists, bold and so on, or comes in as text only. Copies from Quiet and pictures paste as they are.")),
+                row(tr("粘贴其他应用的内容", "Pasting from other apps"), desc(tr("从网页和其他应用复制的内容，保留标题、列表、粗体等格式，或只粘贴文字。从 Kiku 复制的和图片照原样粘贴。", "Content copied from web pages and other apps keeps its headings, lists, bold and so on, or comes in as text only. Copies from Kiku and pictures paste as they are.")),
                     segmented("pref-paste-plain", &[tr("保留格式", "Keep formatting"), tr("只粘贴文字", "Text only")], usize::from(p.paste_plain),
                         |w, i, cx| w.set_pref(|p| p.paste_plain = i == 1, cx), cx)).into_any_element(),
             ]))
@@ -3017,7 +3017,7 @@ pub(crate) fn localize(text: &str, english: bool) -> &str {
         "重试" => "Retry",
         "不再提示" => "Do not ask again",
         "放弃修改" => "Discard changes",
-        "Quiet · 快速笔记" => "Quiet · Quick note",
+        "Quiet · 快速笔记" => "Kiku · Quick note",
         "没有匹配结果，换个关键词试试吧" => "No results. Try another search term.",
         "本文被以下文档所引用" => "Referenced by these documents",
         "隐藏引用列表" => "Hide references",
@@ -3473,7 +3473,7 @@ pub(crate) fn localize(text: &str, english: bool) -> &str {
         "文档不存在" => "Document not found",
         "文档文件已不在原处，可能已被移动或删除" => "The document's file is no longer where it was. It may have been moved or deleted.",
         "文档已被另一个实例修改，未覆盖磁盘内容。请另存副本或重新载入磁盘版本" => "Another instance modified this document. The file was not overwritten. Save a copy or reload the version on disk.",
-        "这个文档库由更新版本的 Quiet 创建，部分内容可能无法正确显示，请升级后再编辑" => "These documents were created by a newer version of Quiet. Update the app before editing them.",
+        "这个文档库由更新版本的 Quiet 创建，部分内容可能无法正确显示，请升级后再编辑" => "These documents were created by a newer version of Kiku. Update the app before editing them.",
         _ => text,
     }
 }

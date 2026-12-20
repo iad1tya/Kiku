@@ -165,7 +165,7 @@ impl Workspace {
                     Some(why) => why.into(),
                     None => tr("文档、文件夹和设置都会保留。", "Your documents, folders and settings stay.").into(),
                 };
-                crate::settings::row(crate::localized_format!("Quiet {}（{}）", "Quiet {} ({})", r.version, r.date), Some(desc), self.rollback_control(r.version, r.format, library, &busy, cx)).into_any_element()
+                crate::settings::row(crate::localized_format!("Kiku {}（{}）", "Kiku {} ({})", r.version, r.date), Some(desc), self.rollback_control(r.version, r.format, library, &busy, cx)).into_any_element()
             }).collect()
         };
         let mut card = Card::new("changelog").w_full().overflow_hidden();

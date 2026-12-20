@@ -954,7 +954,7 @@ impl Workspace {
         let Some((key, mut writer)) = row.as_deref().and_then(|r| self.store.tree_writer(Some(r))) else { return self.show_toast_kind(ToastKind::Error, &crate::shared_store::no_folder().to_string(), cx) };
         let Some(task_guard) = self.store.begin_file_task() else { return };
         let files = crate::guides::import_files(crate::settings::lang() == crate::settings::Lang::Zh);
-        let name = crate::settings::tr("Quiet 指南", "Quiet Guide");
+        let name = crate::settings::tr("Kiku 指南", "Kiku Guide");
         let task = cx.background_executor().spawn(async move {
             let journal = writer.track_file_changes();
             let done = writer.import_guides(&files, name);

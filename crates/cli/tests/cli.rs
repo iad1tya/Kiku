@@ -409,7 +409,7 @@ fn serves_mcp() {
     let out = String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap();
     let replies: Vec<serde_json::Value> = out.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert_eq!(replies.len(), 5, "the notification gets no reply: {out}");
-    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "quiet");
+    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "kiku");
     assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 2);
     assert!(replies[2]["result"]["content"][0]["text"].as_str().unwrap().contains("Goals"));
     assert_eq!(replies[3]["result"]["isError"], false);

@@ -234,7 +234,7 @@ thread_local! {
 /// Whatis, for anyone who takes it for Google's (Drive) or Apple's: one line each.
 fn help_lines(quota: u64) -> Vec<String> {
     vec![
-        tr("云空间在 Quiet 自己的服务器上，和 Google 云端硬盘、iCloud 的空间无关。", "Cloud storage is on Quiet’s own servers, apart from Google Drive or iCloud.").to_string(),
+        tr("云空间在 Kiku 自己的服务器上，和 Google 云端硬盘、iCloud 的空间无关。", "Cloud storage is on Kiku’s own servers, apart from Google Drive or iCloud.").to_string(),
         tr("Google、Apple 账号只用来登录。", "Your Google or Apple account is only for signing in.").to_string(),
         tr("用量算的是当前文件（含图片、附件和回收站）和历史版本，同样的内容只算一次。", "It counts your current files, images, attachments and the Trash included, and their version history; the same content counts once.").to_string(),
         crate::localized_format!("免费提供 {}。", "{} comes free.", size(quota)),
@@ -519,7 +519,7 @@ fn list(l: &LibrarySpace, o: &SpaceOpen, f: Option<&FolderSync>, on: &OnAct) -> 
             let act = (hist.bytes > 0).then(|| more(format!("{id}-internal-more"), vec![(tr("清除它们的历史版本…", "Clear Their History…").into(),
                 Act::Ask(Ask::Clear { lib: l.id.clone(), name: l.name.clone(), what: ClearHistory { internal: true, ..Default::default() }, bytes: hist.bytes, files: hist.files }))], true, on));
             rows.push(plain_row(format!("{id}-internal"), "settings-gear", tr("索引和设置", "Index and settings").into(),
-                tr("Quiet 记下的置顶、评论、格式等信息", "Pins, comments, formats and similar records Quiet keeps").into(), size_exact(right), act).into_any_element());
+                tr("Kiku 记下的置顶、评论、格式等信息", "Pins, comments, formats and similar records Kiku keeps").into(), size_exact(right), act).into_any_element());
         }
         if lst == SpaceList::Files && l.types.trash.bytes > 0 {
             let act = f.map(|f| more(format!("{id}-trash-more"), vec![(tr("清空回收站…", "Empty Trash…").into(), Act::EmptyTrashOf(f.key.clone(), f.name.clone()))], true, on));

@@ -61,7 +61,7 @@ pub fn shown(path: &std::path::Path) -> Option<String> {
     use crate::settings::tr;
     let docs = DOCUMENTS.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
     let rest = path.strip_prefix(&docs).ok()?;
-    let start = if docs.starts_with("/storage/") || docs.starts_with("/sdcard") { tr("内部存储 › Documents › Quiet", "Internal storage › Documents › Quiet") } else { tr("「文件」› Quiet", "Files › Quiet") };
+    let start = if docs.starts_with("/storage/") || docs.starts_with("/sdcard") { tr("内部存储 › Documents › Kiku", "Internal storage › Documents › Kiku") } else { tr("「文件」› Kiku", "Files › Kiku") };
     Some(rest.components().fold(start.to_string(), |s, c| format!("{s} › {}", c.as_os_str().to_string_lossy())))
 }
 

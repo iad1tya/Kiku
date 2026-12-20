@@ -203,7 +203,7 @@ pub fn error_text(e: &fdl_core::remote::Error) -> String {
         E::NotFound(_) => tr("云端找不到要处理的内容，可能已经删除了。", "That isn’t in the cloud any more; it may have been removed."),
         E::RateLimited { .. } => tr("操作太频繁了，稍等一会儿再试。", "Too many requests. Wait a moment and try again."),
         E::Quota(_) => tr("云端空间不够了。", "Your cloud storage is full."),
-        E::Upgrade => tr("请更新 Quiet 后继续同步。", "Update Quiet to keep syncing."),
+        E::Upgrade => tr("请更新 Kiku 后继续同步。", "Update Kiku to keep syncing."),
         E::Local(_) => tr("这台设备上的文件读写失败。", "Files on this device couldn’t be read or written."),
         E::Locked(_) => tr("这个文件夹已端到端加密，先在这台设备上解锁。", "This folder is end-to-end encrypted. Unlock it on this device first."),
         E::Rejected | E::Other(_) => tr("云端出了点问题，稍后再试。", "Something went wrong in the cloud. Try again later."),
@@ -312,7 +312,7 @@ pub fn reason(f: &FolderSync, r: &Reason, quota: Option<u64>) -> (String, Vec<Fi
             tr("登录已过期。改动先保存在这台电脑上，重新登录后自动补传。", "Your sign-in has expired. Changes stay on this computer and upload once you sign in again.").to_string(),
             vec![fix(tr("重新登录", "Sign in again"), Act::SignIn, true)],
         ),
-        Reason::Upgrade => (tr("请更新 Quiet 以继续同步。", "Update Quiet to keep syncing.").to_string(), vec![fix(tr("更新", "Update"), Act::Update, true)]),
+        Reason::Upgrade => (tr("请更新 Kiku 以继续同步。", "Update Kiku to keep syncing.").to_string(), vec![fix(tr("更新", "Update"), Act::Update, true)]),
         Reason::FirstChoice => (
             tr("这个文件夹和云端的同名文件夹里都有文件。可以把两边合到一起，也可以把云端的下载到一个新文件夹。", "This folder and the one in the cloud with the same name both have files. Put them together, or download the cloud one into a new folder.").to_string(),
             vec![fix(tr("合到一起", "Put them together"), Act::Merge(key.clone()), true),
@@ -536,7 +536,7 @@ impl Workspace {
             Act::SaveLink(link) => {
                 let base = fdl_core::remote::cloud::local::Connection::parse(&link).map(|c| c.base).unwrap_or_default();
                 let text = own::link_file(&link, &base);
-                let name = crate::localized_format!("Quiet 服务器连接链接（{}）.txt", "Quiet server link ({}).txt", own::host(&base));
+                let name = crate::localized_format!("Kiku 服务器连接链接（{}）.txt", "Kiku server link ({}).txt", own::host(&base));
                 let picked = crate::devtools::take_pick().and_then(|p| p.into_iter().next());
                 let docs = dirs::document_dir().or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Documents"))).unwrap_or_default();
                 let prompt = picked.is_none().then(|| cx.prompt_for_new_path(&docs, Some(&name)));

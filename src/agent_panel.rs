@@ -123,7 +123,7 @@ macro_rules! say {
 /// The quote's label: `Quiet ·#3` (block numbers, without their fingerprints).
 fn label(doc: &Doc, p: &Picked) -> String {
     let refs: Vec<&str> = p.refs.iter().map(|r| r.split('~').next().unwrap_or(r)).collect();
-    if refs.is_empty() { format!("Quiet · {}", doc.title) } else { format!("Quiet · {} {}", doc.title, refs.join(" ")) }
+    if refs.is_empty() { format!("Kiku · {}", doc.title) } else { format!("Kiku · {} {}", doc.title, refs.join(" ")) }
 }
 
 /// The selection as one titled item: the quote and where it is.
@@ -157,7 +157,7 @@ fn table_in(l: Lang, doc: &Doc, block: Option<&str>, p: &TablePick) -> Vec<Block
     let rows = &p.rows[..n.min(PICK_MAX)];
     let grid: Vec<Vec<String>> = std::iter::once(p.header.clone()).chain(rows.iter().map(|(_, r)| r.iter().map(|c| cut(c, CELL_CHARS)).collect())).collect();
     let ids = rows.iter().map(|(id, _)| format!("r{id}")).collect::<Vec<_>>().join(if l == Lang::Zh { "、" } else { ", " });
-    let title = if l == Lang::Zh { format!("Quiet · {} · {n} 行", p.table) } else { format!("Quiet · {} · {n} {}", p.table, if n == 1 { "row" } else { "rows" }) };
+    let title = if l == Lang::Zh { format!("Kiku · {} · {n} 行", p.table) } else { format!("Kiku · {} · {n} {}", p.table, if n == 1 { "row" } else { "rows" }) };
     let more = if n > rows.len() { say!(l, "\n（共 {} 行，这里只引用了前 {} 行）", "\n({} rows; only the first {} are quoted)", n, rows.len()) } else { String::new() };
     let table = fdl_core::table::csv::markdown_grid(&grid);
     let text = say!(l, "《{}》中数据表「{}」的这些行：\n\n{}{}\n位置：{} · 表「{}」· 行 {}", "These rows of the table “{}” in “{}”:\n\n{}{}\nLocation: {} · table “{}” · rows {}",
@@ -180,7 +180,7 @@ fn board_in(l: Lang, doc: &Doc, block: Option<&str>, items: &[BoardItem]) -> Vec
     let words: Vec<String> = shown.iter().filter(|e| !e.text.trim().is_empty()).map(|e| cut(e.text.trim(), CELL_CHARS)).collect();
     let colon = if l == Lang::Zh { "：" } else { ": " };
     let list = shown.iter().map(|e| if e.text.trim().is_empty() { format!("- {} `{}`", e.kind, e.id) } else { format!("- {} `{}`{colon}{}", e.kind, e.id, one_line(&e.text)) }).collect::<Vec<_>>().join("\n");
-    let title = if l == Lang::Zh { format!("Quiet · {} · {n} 个元素", doc.title) } else { format!("Quiet · {} · {n} {}", doc.title, if n == 1 { "element" } else { "elements" }) };
+    let title = if l == Lang::Zh { format!("Kiku · {} · {n} 个元素", doc.title) } else { format!("Kiku · {} · {n} {}", doc.title, if n == 1 { "element" } else { "elements" }) };
     let quote_words = if words.is_empty() { String::new() } else { format!("{}\n\n", quote(&words.join("\n\n"))) };
     let more = if n > shown.len() { say!(l, "\n（共 {} 个，这里只列了前 {} 个）", "\n({} in all; only the first {} are listed)", n, shown.len()) } else { String::new() };
     let ids = shown.iter().map(|e| e.id.as_str()).collect::<Vec<_>>().join(if l == Lang::Zh { "、" } else { ", " });
@@ -197,7 +197,7 @@ pub fn context_block(doc: Option<&Doc>) -> Block { context_in(crate::settings::l
 fn context_in(l: Lang, doc: Option<&Doc>) -> Block {
     match doc {
         None => Block { title: Some("Kiku".into()), text: say!(l, "Kiku: no document open", "Kiku: no document open") },
-        Some(doc) => Block { title: Some(say!(l, "Quiet：{}", "Quiet: {}", doc.title)), text: say!(l, "正在 Quiet 里看《{}》\n文档（quiet CLI 路径）：{}", "Open in Quiet: “{}”\nDocument (quiet CLI path): {}", doc.title, doc.path) },
+        Some(doc) => Block { title: Some(say!(l, "Kiku：{}", "Kiku: {}", doc.title)), text: say!(l, "正在 Kiku 里看《{}》\n文档（kiku-cli 路径）：{}", "Open in Kiku: “{}”\nDocument (kiku-cli path): {}", doc.title, doc.path) },
     }
 }
 
@@ -380,14 +380,14 @@ mod tests {
         let doc = Doc { title: "周报".into(), path: "工作/周报".into() };
         let p = Picked { text: "第一行\n\n第二行".into(), refs: vec!["#3~k7f2".into()] };
         let ask = ask_in(Lang::Zh, &doc, &p);
-        assert_eq!(ask, vec![Block { title: Some("Quiet · 周报 #3".into()), text: "《周报》中的这段：\n\n> 第一行\n>\n> 第二行\n\n位置：工作/周报#3~k7f2".into() }]);
+        assert_eq!(ask, vec![Block { title: Some("Kiku · 周报 #3".into()), text: "《周报》中的这段：\n\n> 第一行\n>\n> 第二行\n\n位置：工作/周报#3~k7f2".into() }]);
         let two = Picked { text: "x".into(), refs: vec!["#3~k7f2".into(), "#4~abcd".into()] };
-        assert_eq!(ask_in(Lang::Zh, &doc, &two)[0].title.as_deref(), Some("Quiet · 周报 #3 #4"));
+        assert_eq!(ask_in(Lang::Zh, &doc, &two)[0].title.as_deref(), Some("Kiku · 周报 #3 #4"));
         let c = context_in(Lang::Zh, Some(&doc));
-        assert_eq!(c.title.as_deref(), Some("Quiet：周报"));
-        assert_eq!(c.text, "正在 Quiet 里看《周报》\n文档（quiet CLI 路径）：工作/周报");
-        assert_eq!(context_in(Lang::En, Some(&doc)).title.as_deref(), Some("Quiet: 周报"));
-        assert_eq!(super::blocks_json(&ask), r#"[{"text":"《周报》中的这段：\n\n> 第一行\n>\n> 第二行\n\n位置：工作/周报#3~k7f2","title":"Quiet · 周报 #3"}]"#);
+        assert_eq!(c.title.as_deref(), Some("Kiku：周报"));
+        assert_eq!(c.text, "正在 Kiku 里看《周报》\n文档（kiku-cli 路径）：工作/周报");
+        assert_eq!(context_in(Lang::En, Some(&doc)).title.as_deref(), Some("Kiku: 周报"));
+        assert_eq!(super::blocks_json(&ask), r#"[{"text":"《周报》中的这段：\n\n> 第一行\n>\n> 第二行\n\n位置：工作/周报#3~k7f2","title":"Kiku · 周报 #3"}]"#);
         assert_eq!(cut(&"字".repeat(5), 3), "字字字…");
     }
 
@@ -396,15 +396,15 @@ mod tests {
         let doc = Doc { title: "读书".into(), path: "生活/读书".into() };
         let p = TablePick { table: "书单".into(), header: vec!["书名".into(), "作者".into()], rows: vec![(12, vec!["三体".into(), "刘|慈欣".into()]), (15, vec!["球状闪电".into(), String::new()])] };
         let b = table_in(Lang::Zh, &doc, Some("#5~ab12"), &p);
-        assert_eq!(b[0].title.as_deref(), Some("Quiet · 书单 · 2 行"));
+        assert_eq!(b[0].title.as_deref(), Some("Kiku · 书单 · 2 行"));
         assert_eq!(b[0].text, "《读书》中数据表「书单」的这些行：\n\n| 书名 | 作者 |\n| --- | --- |\n| 三体 | 刘\\|慈欣 |\n| 球状闪电 | |\n位置：生活/读书#5~ab12 · 表「书单」· 行 r12、r15");
         let en = table_in(Lang::En, &doc, None, &TablePick { rows: p.rows[..1].to_vec(), ..p.clone() });
-        assert_eq!(en[0].title.as_deref(), Some("Quiet · 书单 · 1 row"));
+        assert_eq!(en[0].title.as_deref(), Some("Kiku · 书单 · 1 row"));
         assert!(en[0].text.ends_with("Location: 生活/读书 · table “书单” · rows r12"), "{}", en[0].text);
         // a long selection: the first rows, and how many there were
         let many = TablePick { rows: (0..80).map(|i| (i, vec![format!("{i}"), String::new()])).collect(), ..p };
         let b = table_in(Lang::Zh, &doc, None, &many);
-        assert_eq!(b[0].title.as_deref(), Some("Quiet · 书单 · 80 行"));
+        assert_eq!(b[0].title.as_deref(), Some("Kiku · 书单 · 80 行"));
         assert!(b[0].text.contains("（共 80 行，这里只引用了前 50 行）") && b[0].text.ends_with("r49") && !b[0].text.contains("r50"));
     }
 
@@ -413,10 +413,10 @@ mod tests {
         let doc = Doc { title: "草图".into(), path: "工作/草图".into() };
         let items = vec![BoardItem { id: "a1".into(), kind: "text".into(), text: "第一\n第二".into() }, BoardItem { id: "b2".into(), kind: "rectangle".into(), text: String::new() }, BoardItem { id: "f3".into(), kind: "frame".into(), text: "流程".into() }];
         let b = board_in(Lang::Zh, &doc, None, &items);
-        assert_eq!(b[0].title.as_deref(), Some("Quiet · 草图 · 3 个元素"));
+        assert_eq!(b[0].title.as_deref(), Some("Kiku · 草图 · 3 个元素"));
         assert_eq!(b[0].text, "《草图》画板中选中的这些元素：\n\n> 第一\n> 第二\n>\n> 流程\n\n- text `a1`：第一 第二\n- rectangle `b2`\n- frame `f3`：流程\n位置：工作/草图 · 元素 a1、b2、f3");
         let en = board_in(Lang::En, &doc, Some("#2~cd34"), &items[1..2]);
-        assert_eq!(en[0].title.as_deref(), Some("Quiet · 草图 · 1 element"));
+        assert_eq!(en[0].title.as_deref(), Some("Kiku · 草图 · 1 element"));
         assert_eq!(en[0].text, "These elements of the board in “草图”:\n\n- rectangle `b2`\nLocation: 工作/草图#2~cd34 · elements b2");
     }
 }

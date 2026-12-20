@@ -11,13 +11,13 @@ use serde_json::{Value, json};
 use crate::panel::Panel;
 use crate::{Input, execute};
 
-const INSTRUCTIONS: &str = "Quiet is a notes library of documents, boards and databases. Read the guide first: call `quiet` with args [\"skill\"]. Use `quiet` for one step (outline, read a section, insert…) and `quiet_run` for anything with a loop or several steps.";
+const INSTRUCTIONS: &str = "Kiku is a notes library of documents, boards and databases. Read the guide first: call `quiet` with args [\"skill\"]. Use `quiet` for one step (outline, read a section, insert…) and `quiet_run` for anything with a loop or several steps.";
 
 fn tools() -> Value {
     json!([
         {
             "name": "quiet",
-            "description": "Run one `quiet` command on the Quiet library and get its output, e.g. [\"outline\", \"周报\"], [\"find\", \"budget\"], [\"insert\", \"周报\", \"--after\", \"#3~k7f2\", \"--md\", \"- [ ] item\"]. [\"help\"] lists commands; [\"skill\"] prints the full guide. An option value of \"-\" reads `stdin`.",
+            "description": "Run one `kiku-cli` command on the Kiku library and get its output, e.g. [\"outline\", \"周报\"], [\"find\", \"budget\"], [\"insert\", \"周报\", \"--after\", \"#3~k7f2\", \"--md\", \"- [ ] item\"]. [\"help\"] lists commands; [\"skill\"] prints the full guide. An option value of \"-\" reads `stdin`.",
             "inputSchema": { "type": "object", "properties": {
                 "args": { "type": "array", "items": { "type": "string" }, "description": "The command line after `quiet`, one argument per item" },
                 "stdin": { "type": "string", "description": "Text for an option given as -, e.g. --md -" }
@@ -82,7 +82,7 @@ fn handle(msg: &Value, library: &[String], panel: Option<&Panel>) -> Option<Valu
             let mut caps = json!({ "tools": {} });
             // The composer's @-mentions search the library (openai/mcp-extensions: `extensions`, older hosts `experimental`).
             if panel.is_some() { let m = json!({ "openai/mentions": { "searchTool": "search_notes" } }); caps["resources"] = json!({}); caps["extensions"] = m.clone(); caps["experimental"] = m; }
-            answer(&id, json!({ "protocolVersion": version, "capabilities": caps, "serverInfo": { "name": "quiet", "title": "Quiet", "version": env!("CARGO_PKG_VERSION") }, "instructions": INSTRUCTIONS }))
+            answer(&id, json!({ "protocolVersion": version, "capabilities": caps, "serverInfo": { "name": "kiku", "title": "Kiku", "version": env!("CARGO_PKG_VERSION") }, "instructions": INSTRUCTIONS }))
         }
         "ping" => answer(&id, json!({})),
         "tools/list" => { let mut t = tools(); if let (Some(p), Some(a)) = (panel, t.as_array_mut()) { a.extend(p.tools()); } answer(&id, json!({ "tools": t })) }

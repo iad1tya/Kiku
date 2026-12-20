@@ -413,7 +413,7 @@ fn info(name: &str) -> Option<(usize, &'static str, &'static str)> {
         "SelectTab7" => (0, "第 7 个标签页", "Tab 7"),
         "SelectTab8" => (0, "第 8 个标签页", "Tab 8"),
         "SelectLastTab" => (0, "最后一个标签页", "Last tab"),
-        "HideApp" => (0, "隐藏 Quiet", "Hide Quiet"),
+        "HideApp" => (0, "隐藏 Kiku", "Hide Kiku"),
         "Minimize" => (0, "最小化窗口", "Minimize window"),
         "ToggleFullScreen" => (0, "进入 / 退出全屏", "Enter / exit full screen"),
         "OpenSettings" => (0, "打开设置", "Open Settings"),
@@ -615,7 +615,7 @@ fn change(id: &str, key: Option<String>, cx: &mut App) -> anyhow::Result<()> {
         }
         let toggle = s.custom.get(TOGGLE_ID).map(String::as_str).unwrap_or(TOGGLE_DEFAULT);
         if id != TOGGLE_ID {
-            anyhow::ensure!(!overlaps(&parsed, &sequence(toggle)?), tr("与全局显示 / 隐藏 Quiet 的快捷键冲突，请先修改那一项", "Change the shortcut for showing and hiding Quiet first"));
+            anyhow::ensure!(!overlaps(&parsed, &sequence(toggle)?), tr("与全局显示 / 隐藏 Kiku 的快捷键冲突，请先修改那一项", "Change the shortcut for showing and hiding Kiku first"));
         }
     }
     for other in conflicts(s, id, &key) { custom.insert(other, String::new()); }
@@ -798,7 +798,7 @@ impl Workspace {
             global_row("global", 1, tr("快速新建笔记", "Quick note"), global, GLOBAL_DEFAULT, cx),
             global_row(LAST_ID, 2, tr("打开上次使用的文档", "Open last used document"), last, LAST_DEFAULT, cx),
             // #408: brings Quiet to the front, or hides it when it is in front; no key by default.
-            global_row(TOGGLE_ID, 3, tr("显示 / 隐藏 Quiet", "Show / hide Quiet"), toggle, TOGGLE_DEFAULT, cx),
+            global_row(TOGGLE_ID, 3, tr("显示 / 隐藏 Kiku", "Show / hide Kiku"), toggle, TOGGLE_DEFAULT, cx),
         ]);
         div().w_full().flex().flex_col().gap(px(crate::design::geo().section_gap))
             .children(general_error.map(|e| div().px(px(4.)).text_size(px(12.)).line_height(px(18.)).text_color(Theme::danger()).child(e)))

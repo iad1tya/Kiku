@@ -4,7 +4,7 @@
 
 use crate::fail::{R, fail};
 
-pub const HELP: &str = "quiet — read, search, edit and script a Quiet library
+pub const HELP: &str = "quiet — read, search, edit and script a Kiku library
 
   quiet ls [FOLDER] [-r] [--kind doc|md|board|table|folder] [--sort path|place|modified|created|title]
   quiet find WORDS… [--in FOLDER] [--limit N]
@@ -12,7 +12,7 @@ pub const HELP: &str = "quiet — read, search, edit and script a Quiet library
   quiet read DOC[#REF] [--section] [--as md|text|xml|json] [--max-chars N]
   quiet blocks DOC[#REF] [--kind K] [--grep TEXT] [--done|--undone]
   quiet links DOC                        mentions out of and into DOC
-  quiet path DOC|FOLDER [--relative]     where it is on disk (Quiet's 复制路径)
+  quiet path DOC|FOLDER [--relative]     where it is on disk (Kiku's 复制路径)
   quiet check                            broken links, unreadable files, unused assets
 
   quiet new TITLE [--in FOLDER | --child-of DOC] [--md TEXT|-] [--kind doc|md|board|table] [--open]
@@ -35,7 +35,7 @@ pub const HELP: &str = "quiet — read, search, edit and script a Quiet library
   quiet pin|unpin ITEM…                  the sidebar's 置顶 list
   quiet info ITEM                        文档信息: where, times, 字数, size
   quiet props DOC [--icon E] [--cover FILE] [--width W] [--reading on|off] [--refs on|off] …
-  quiet convert DOC --to md|doc [--force]   转换为 Markdown / Quiet 文档
+  quiet convert DOC --to md|doc [--force]   转换为 Markdown / Kiku 文档
   quiet export DOC --to FILE.md|FILE.svg [--all] [--force]   下载为
 
   quiet table DOC[#REF] [--view V] [--where 'F OP V']…   a 数据库's rows, filtered
@@ -56,24 +56,24 @@ pub const HELP: &str = "quiet — read, search, edit and script a Quiet library
   quiet assets [clean [NAME…]]           pictures and files no document uses
 
   quiet folders [add PATH | remove NAME | rename NAME NEW | order NAME…]   the sidebar's top-level folders
-  quiet open DOC[#REF] | --folder F | --trash   show it in Quiet, at that block
+  quiet open DOC[#REF] | --folder F | --trash   show it in Kiku, at that block
   quiet sync login [--email]|logout|status|check|devices|on F|off F|now [F]|mirror [URL]|list-remote|clone LIB DEST|history DOC|restore DOC V|export DEST
   quiet sync deploy|connect LINK|recover ADDR|server [official|ADDR]|pair|rotate-key|upgrade-server
-                                         Quiet's cloud sync (`quiet help sync`)
+                                         Kiku's cloud sync (`quiet help sync`)
 
   quiet run [FILE|-] [-e CODE]           a JavaScript script, as one transaction
   quiet call OP [JSON]                   any operation by name (what run's lib calls)
   quiet batch [JSON|-]                   several operations as one commit
   quiet mcp                              serve these as MCP tools on stdio
-  quiet mcp --app [--web DIR]            the same, and Quiet itself in an agent's side panel
+  quiet mcp --app [--web DIR]            the same, and Kiku itself in an agent's side panel
   quiet guide                            the full guide for agents (script API included)
   quiet guide import [--in FOLDER] [--lang zh|en]   the 开始指南 as a new folder
   quiet help COMMAND                     one command in detail
   quiet telemetry [on|off|status]        the anonymous daily usage counts
 
 Writes take --dry-run (show the diff, write nothing) and --expect-rev REV.
-Paths start with a top-level folder: the first part is one of the folders Quiet
-has open on this computer (`quiet ls` lists them), e.g. Quiet Notes/工作/周报.
+Paths start with a top-level folder: the first part is one of the folders Kiku
+has open on this computer (`quiet ls` lists them), e.g. Kiku Notes/工作/周报.
 DOC is such a path (extension optional), a path or title only one document
 has, or an id. REF is what outline/blocks print (#3~k7f2: position and
 fingerprint), a position (#2.1) or a heading's text. New things go to the
@@ -82,9 +82,9 @@ own, paths starting in it), --json (or --format json): output and errors as
 JSON. Exit codes: 0 done; 2 usage, bad_args; 3 not_found, ambiguous, stale_ref;
 4 stale_rev, conflict; 1 the rest (io, confirm, exists, bad_kind…).
 
-quiet ships inside Quiet (https://quiet.md). On macOS, Settings ›
+quiet ships inside Kiku (https://github.com/iad1tya/Kiku). On macOS, Settings ›
 Agent › 安装命令行工具 links it into ~/.local/bin (or link
-/Applications/Quiet.app/Contents/MacOS/quiet there yourself); brew install
+/Applications/Kiku.app/Contents/MacOS/kiku-cli there yourself); brew install
 --cask quiet-md and the Windows installer put it on the PATH; on Linux it is bin/quiet
 in the .tar.gz, and the AppImage runs it when called as quiet. The agent
 skill: npx skills add s1dashu/quiet-md.";
@@ -93,7 +93,7 @@ skill: npx skills add s1dashu/quiet-md.";
 const COMMANDS: &[(&[&str], &str)] = &[
     (&["ls"], "quiet ls [FOLDER] [-r] [--kind doc|md|board|table|folder] [--sort path|place|modified|created|title]
 
-Lists a folder; with none, the top-level folders: those Quiet has open, where each
+Lists a folder; with none, the top-level folders: those Kiku has open, where each
 is on disk and whether it opens (two of one name: use its key, which --json
 shows, as the first part of a path). -r goes into subfolders. Each line:
 path, [kind], last modified. --sort place: the sidebar's order (as dragged);
@@ -138,19 +138,19 @@ that mention DOC."),
 
 Where a document or folder is on disk: the file itself (.xml, .md, a 画板's
 .excalidraw, a 数据库's .sqlite; a folder with a 正文: that document's file), or the
-folder. --relative: its path from its top-level folder. What Quiet's
+folder. --relative: its path from its top-level folder. What Kiku's
 复制路径 and 复制相对路径 copy, and every command takes either back as DOC.
 
   quiet path 周报
-  quiet read '/Users/me/Documents/Quiet Notes/工作/周报.xml'"),
+  quiet read '/Users/me/Documents/Kiku Notes/工作/周报.xml'"),
     (&["check"], "quiet check
 
 The whole library: files that do not parse, mentions of documents that are
 gone, empty documents, pictures and files no document uses."),
     (&["new"], "quiet new TITLE [--in FOLDER | --child-of DOC] [--md TEXT|-] [--kind doc|md|board|table] [--fields A,B,… | --csv TEXT|-] [--open]
 
---open shows it in Quiet once written, as 新建 there does (`quiet open`).
---child-of: 新建子文档, a page under DOC (a Quiet document), which becomes a
+--open shows it in Kiku once written, as 新建 there does (`quiet open`).
+--child-of: 新建子文档, a page under DOC (a Kiku document), which becomes a
 folder holding it, with DOC as the folder's 正文.
 
 A new document (DocxXML; --kind md or --markdown for a .md file), its body
@@ -388,7 +388,7 @@ first, so a restore can itself be undone.
 FOLDER alone for all of it) as the cloud's history had it at TIME (see
 `quiet help log`), files removed since put back too; files made since stay
 unless --exact. The restoring goes up as a new change, so it can be undone
-the same way. Quiet's own files (.quiet/) stay as they are unless --all.
+the same way. Kiku's own files (.quiet/) stay as they are unless --all.
 
   quiet restore Notes/周报 --at yesterday
   quiet restore Notes --at \"2026-12-08 15:00\" --dry-run"),
@@ -399,7 +399,7 @@ its id, time, who made it (the agent, from the CLI or MCP; your own edits
 just name the device) and from which device, and the files it touched. PATH
 (FOLDER/path, a path on disk, or FOLDER) keeps the changes that touched it,
 a file removed since included; without it, --in FOLDER or the only synced
-folder. --by keeps those whose writer or device has WHO in it. Quiet's own
+folder. --by keeps those whose writer or device has WHO in it. Kiku's own
 files (.quiet/) are left out unless --all.
 TIME: 2h, 3d, 1w (ago), yesterday, 15:00 (today), 2026-12-08 15:00.
 A CHANGE (show, diff, restore --at): an id or its start, @0 the newest, @1
@@ -499,9 +499,9 @@ kept and rev; for a folder how many documents and folders it holds."),
 
 A document's own settings, shown, or set: 文档图标, 封面 (a picture copied
 in; -1…1 places it), 页宽, 阅读模式, 显示引用列表, the pinned 目录, the
-文档信息 row under the title. Icon and cover are a Quiet document's.
+文档信息 row under the title. Icon and cover are a Kiku document's.
 
-属性 (a Markdown file's front matter, a Quiet document's <properties>), as
+属性 (a Markdown file's front matter, a Kiku document's <properties>), as
 the panel under the title edits them: --set gives a value (in the type the
 property has; a new one's from what it looks like: 5, 2026-12-05, true…;
 tags and aliases take items split at commas); --type changes a type,
@@ -513,7 +513,7 @@ the lines of what changed are rewritten in the file.
   quiet props 三体 --set 状态=在读 --add tags=科幻,小说 --type 评分=number"),
     (&["convert"], "quiet convert DOC --to md|doc [--force]
 
-转换为 Markdown / 转换为 Quiet 文档: the file changes format (its text before is
+转换为 Markdown / 转换为 Kiku 文档: the file changes format (its text before is
 kept as a version). What the other format cannot hold (colors, columns,
 icon and cover…; front matter the other way) is listed in error confirm;
 --force goes ahead."),
@@ -576,7 +576,7 @@ an MCP client's settings: {\"command\": \"quiet\", \"args\": [\"mcp\"]}
 
   quiet mcp --app [--web DIR] [--library DIR]
 
-Also Quiet itself in the agent's side panel (Codex's MCP Apps): the tools
+Also Kiku itself in the agent's side panel (Codex's MCP Apps): the tools
 `open_quiet`, `open_in_quiet` and `search_notes` (the composer's @-mentions),
 the page `ui://quiet/panel` and each document as `quiet://doc/PATH`. The page
 edits the real files through a server on 127.0.0.1 (a random port, a token of
@@ -590,7 +590,7 @@ Fetches that copy now, if it isn't here yet, and prints its folder."),
     (&["folders"], "quiet folders [ls] | quiet folders add PATH [--force] | quiet folders remove NAME|PATH|KEY
 quiet folders rename NAME|PATH|KEY NEW | quiet folders order NAME|KEY…
 
-The top-level folders Quiet's sidebar lists on this computer (主页), as
+The top-level folders Kiku's sidebar lists on this computer (主页), as
 添加文件夹 / 从侧栏移除 in the app keep them: each line is name, path on disk,
 key, and `default` for the one new things go to. `add` opens a folder where it
 is (nothing is copied; a hidden .quiet folder is made in it); it must exist,
@@ -601,7 +601,7 @@ files (dependencies and build output not counted) asks first, as the app does:
 `remove` takes it off the sidebar; its files stay as they are. `rename`
 renames the folder on disk (重命名); `order` puts the ones named first, in
 that order, as a drag in the sidebar. A running
-Quiet shows the change within a few seconds. --dry-run checks, writes nothing.
+Kiku shows the change within a few seconds. --dry-run checks, writes nothing.
 
   quiet folders add ~/Documents/Notes
   quiet folders remove Notes"),
@@ -617,7 +617,7 @@ quiet sync space clear LIBRARY [--older-than 30d | --deleted | --internal | --pa
 quiet sync mirror [URL --in FOLDER [--branch B] [--token -] | --in FOLDER [--repo OWNER/NAME | --create NAME] [--branch B]] [--now] [--off] [--force]
 quiet sync e2ee [status] | setup | recover [--code CODE] | recovery-code | pair [--qr] | join [CODE] | allow [ID] [--wait S] | request | remove DEVICE | encrypt FOLDER
 
-Quiet's cloud sync. This computer's CLI and app are one device: one sign-in
+Kiku's cloud sync. This computer's CLI and app are one device: one sign-in
 (kept in the system keychain), one set of synced folders. `login` opens the
 browser to sign in with Google (--device: a code to enter on another device;
 --email: a code sent to the address, typed here, or, without a terminal, sent
@@ -634,12 +634,12 @@ files stay. `now` syncs one folder, or every synced one (one that can't says
 why on its line, the rest still sync); when both the folder and the
 cloud already had files, --merge puts them together. `conflicts` lists the
 documents both this device and another changed in the same place, still to
-decide (Quiet kept this device's; the app shows a bar on each); `resolve`
+decide (Kiku kept this device's; the app shows a bar on each); `resolve`
 decides one: --keep mine leaves it, theirs takes the other device's, both
 keeps the two. A file deleted or moved away since: theirs brings their
 version back, mine lets it go. `list-remote` lists the
 cloud's libraries, `clone` downloads one into a new or empty DEST and adds it
-to Quiet's folders. `history` lists a document's cloud versions (DOC as
+to Kiku's folders. `history` lists a document's cloud versions (DOC as
 FOLDER/path or a path on disk), `restore` puts one back (its number or
 commit) as a new edit. `export` downloads every library into DEST.
 `space` shows the account's cloud space, each library's share by type, its
@@ -647,7 +647,7 @@ version history and what clearing would free; `space LIBRARY` lists its
 largest files (--history: what older versions hold, --duplicates: files with
 the same contents, stored once; --type pictures|attachments|documents|tables,
 --sort size|name|time|versions). `space clear` clears a library's version
-history: all of it, or only older than a time, deleted files', Quiet's own
+history: all of it, or only older than a time, deleted files', Kiku's own
 (--internal) or some files' (--path, repeatable). `space remove` deletes a
 library no folder here syncs with from the cloud (30 days to bring it back);
 `space purge` deletes a removed one for good.
@@ -681,14 +681,14 @@ written from then on it can't read);
 (resumable), after which the service keeps none of it readable. With
 QUIET_E2EE=1, folders turned on from then are encrypted from the start.
 `check` says which proxy sync goes through and whether the server this
-computer syncs with (Quiet's, or your own) and Google's sign-in can be
+computer syncs with (Kiku's, or your own) and Google's sign-in can be
 reached, with a hint when the server can't be. The proxy is HTTPS_PROXY or ALL_PROXY when
 set, else the system's (Windows's and macOS's proxy settings, an automatic
 PAC setup too); each proxy is tried in turn, then a direct connection.
 QUIET_CLOUD_API picks the service (default https://api.quiet.md).
 
-A server of your own: `deploy` puts Quiet's sync server on your Cloudflare
-account (the free plan is enough; no Quiet account, no Google sign-in) and
+A server of your own: `deploy` puts Kiku's sync server on your Cloudflare
+account (the free plan is enough; no Kiku account, no Google sign-in) and
 connects this computer to it. It needs a Cloudflare API token, piped in with
 --token-stdin or in CLOUDFLARE_API_TOKEN; with neither it prints the page that
 makes one with the right permissions. --wrangler takes wrangler's sign-in instead
@@ -702,7 +702,7 @@ from stdin), or `pair` for a one-time code and a QR code to scan with a phone.
 stay). `recover ADDR` makes one with the Cloudflare account the server runs on,
 when no device is connected any more and the link is lost (the token kept from
 deploying here, else --token-stdin / --wrangler), and connects this computer. `upgrade-server` brings the server to this version. `server` says which
-server this computer syncs with; `server official` goes back to Quiet's, and
+server this computer syncs with; `server official` goes back to Kiku's, and
 `server ADDR` to an own one connected before. Each keeps its own sign-in and
 folders. `devices` lists and signs out devices of your server too.
 
@@ -715,14 +715,14 @@ folders. `devices` lists and signs out devices of your server too.
   quiet sync history Notes/周报.xml && quiet sync restore Notes/周报.xml 2"),
     (&["open"], "quiet open DOC[#REF] [--dry-run] | quiet open --folder FOLDER | quiet open --trash
 
-Shows the document in Quiet, scrolled to the block REF names and with that
+Shows the document in Kiku, scrolled to the block REF names and with that
 block selected (REF as `quiet read` takes it: #3~k7f2, #2.1 or a heading's
 text), a folder's page (a top-level folder's name opens its own), or the
-trash (after `quiet rm`, say). `quiet new … --open` opens what it made. Quiet
+trash (after `quiet rm`, say). `quiet new … --open` opens what it made. Kiku
 is launched if it isn't running. It goes through a quietmd:// link, which only
 navigates: it prints the link; --dry-run prints it without opening it. The
-link goes to the installed Quiet (a development preview does not take them). With
---library DIR, that folder must be open in Quiet (`quiet folders add`).
+link goes to the installed Kiku (a development preview does not take them). With
+--library DIR, that folder must be open in Kiku (`quiet folders add`).
 
   quiet open 工作/周报#风险
   quiet open --folder 工作/项目"),
@@ -748,7 +748,7 @@ telemetry.quiet.md, with quiet's version and the system (macos/windows, arm or
 x86). `status` shows what is kept and waiting; `off` stops it and forgets the
 id. Nothing is counted while DO_NOT_TRACK or QUIET_NO_TELEMETRY is set, in CI,
 or while Settings › General › Anonymous usage statistics (设置 › 通用 › 匿名使用统计)
-is off in Quiet (untouched, it follows Check for updates automatically)."),
+is off in Kiku (untouched, it follows Check for updates automatically)."),
     (&["guide", "skill"], "quiet guide
 quiet guide import [--in FOLDER] [--lang zh|en]
 
@@ -758,14 +758,14 @@ s1dashu/quiet-md) carries the same guide as its reference.
 
 `guide import` is Settings › About › Import the latest guide (设置 › 关于 ›
 导入最新的开始指南): the Getting started guide (开始指南) that comes with this
-version, as a new folder at the top of a top-level folder: \"Quiet Guide\",
-or \"Quiet 指南\" in Chinese, numbered when the name is taken. Nothing there
+version, as a new folder at the top of a top-level folder: \"Kiku Guide\",
+or \"Kiku 指南\" in Chinese, numbered when the name is taken. Nothing there
 is overwritten; pictures the library already has under another file of the
 same name go to .assets/guides-2/ (and so on). --in picks the top-level folder
-(default: the one Quiet first put the guide in, else the first); --lang
-the guide's language (default: Quiet's, Chinese for 简体中文, else English).
+(default: the one Kiku first put the guide in, else the first); --lang
+the guide's language (default: Kiku's, Chinese for 简体中文, else English).
 
-  quiet guide import --in \"Quiet Notes\" --lang en"),
+  quiet guide import --in \"Kiku Notes\" --lang en"),
 ];
 
 pub fn of(cmd: Option<&str>) -> R<String> {
