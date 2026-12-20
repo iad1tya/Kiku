@@ -105,7 +105,7 @@ fn canonical(p: &std::path::Path) -> PathBuf { p.canonicalize().unwrap_or_else(|
 pub(crate) fn own_app() -> Option<PathBuf> {
     if let Some(a) = std::env::var_os("APPIMAGE") { return Some(PathBuf::from(a)); }
     let me = canonical(&std::env::current_exe().ok()?);
-    let name = if cfg!(windows) { "quiet_md.exe" } else { "quiet_md" };
+    let name = if cfg!(windows) { "kiku.exe" } else { "kiku" };
     if me.file_name().is_some_and(|n| n == name) { return Some(me); }
     let beside = me.parent()?.join(name);
     beside.exists().then_some(beside)
@@ -123,7 +123,7 @@ fn start() -> R<Instance> {
         (_, Some(b)) if cfg!(target_os = "macos") && !own_env => std::process::Command::new("open").arg("-a").arg(b).status().map(|s| s.success()),
         (Some(a), _) => detached(a).map(|_| true),
         (None, _) if cfg!(target_os = "macos") => std::process::Command::new("open").args(["-b", "com.kiku.iad1tya"]).status().map(|s| s.success()),
-        (None, _) => return Err(fail("not_running", "Kiku is not running, and this quiet came without it").hint("start Kiku yourself, or use the quiet that comes with it")),
+        (None, _) => return Err(fail("not_running", "Kiku is not running, and this kiku-cli came without it").hint("start Kiku yourself, or use the kiku-cli that comes with it")),
     };
     if !started.unwrap_or(false) { return Err(fail("launch", "could not start Kiku")); }
     let until = Instant::now() + Duration::from_secs(30);

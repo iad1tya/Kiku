@@ -1,89 +1,89 @@
-//! `quiet help` and `quiet help COMMAND`: the overview, and each command
+//! `kiku-cli help` and `kiku-cli help COMMAND`: the overview, and each command
 //! with its options and an example, so an agent need not read the whole
-//! guide (`quiet guide`) to call one.
+//! guide (`kiku-cli guide`) to call one.
 
 use crate::fail::{R, fail};
 
-pub const HELP: &str = "quiet — read, search, edit and script a Kiku library
+pub const HELP: &str = "kiku-cli — read, search, edit and script a Kiku library
 
-  quiet ls [FOLDER] [-r] [--kind doc|md|board|table|folder] [--sort path|place|modified|created|title] [--paths]
-  quiet find WORDS… [--in FOLDER] [--limit N]
-  quiet outline DOC                      headings with refs and sizes
-  quiet read DOC[#REF] [--section] [--as md|text|xml|json] [--max-chars N]
-  quiet blocks DOC[#REF] [--kind K] [--grep TEXT] [--done|--undone]
-  quiet links DOC                        mentions out of and into DOC
-  quiet path DOC|FOLDER [--relative]     where it is on disk (Kiku's 复制路径)
-  quiet check                            broken links, unreadable files, unused assets
+  kiku-cli ls [FOLDER] [-r] [--kind doc|md|board|table|folder] [--sort path|place|modified|created|title] [--paths]
+  kiku-cli find WORDS… [--in FOLDER] [--limit N]
+  kiku-cli outline DOC                      headings with refs and sizes
+  kiku-cli read DOC[#REF] [--section] [--as md|text|xml|json] [--max-chars N]
+  kiku-cli blocks DOC[#REF] [--kind K] [--grep TEXT] [--done|--undone]
+  kiku-cli links DOC                        mentions out of and into DOC
+  kiku-cli path DOC|FOLDER [--relative]     where it is on disk (Kiku's 复制路径)
+  kiku-cli check                            broken links, unreadable files, unused assets
 
-  quiet new TITLE [--in FOLDER | --child-of DOC] [--md TEXT|-] [--kind doc|md|board|table] [--open]
-  quiet new [TITLE] --template NAME [--in FOLDER]   从模板新建 ({{date}} {{title}}… filled)
-  quiet templates [--in FOLDER]          the templates; `quiet template save ITEM` makes one
-  quiet mkdir NAME [--in FOLDER]
-  quiet insert DOC [--after|--before|--into|--end-of REF | --start | --end] --md TEXT|-
-  quiet replace DOC#REF [--section] --md TEXT|-
-  quiet delete DOC#REF [--section]
-  quiet move DOC#REF --after|--before|--into REF [--section]
-  quiet set DOC#REF [--text TEXT] [--done|--undone] [--kind K] [--seq-auto|--no-seq-auto] [--align A] [--bg C] [--color C] [--highlight C] [--wrap|--nowrap COLS]
-  quiet replace-text DOC FIND WITH [--regex]   查找和替换 › 全部替换
-  quiet tidy-spacing DOC                 整理本文空格
-  quiet comments [DOC] [--in FOLDER] [--status open|solved|all]   评论: a page's, or every page's
-  quiet comment DOC#REF TEXT [--quote PHRASE] | quiet comment DOC --page TEXT   a new one
-  quiet comment reply|edit|react|solve|reopen|delete DOC ID …   answer, react, settle or remove one
-  quiet rename ITEM TITLE | quiet rm ITEM…   ITEM: a document, or a folder (FOLDER/)
-  quiet mv ITEM… FOLDER | quiet mv ITEM --before|--after ITEM | --start | --end [--in FOLDER]
-  quiet duplicate ITEM [TITLE]           a copy beside it (\"TITLE 副本\")
-  quiet pin|unpin ITEM…                  the sidebar's 置顶 list
-  quiet lock|unlock ITEM…                锁定: no change to it (or in it) until unlocked
-  quiet info ITEM                        文档信息: where, times, 字数, size
-  quiet props DOC [--icon E] [--cover FILE] [--width W] [--reading on|off] [--refs on|off] …
-  quiet convert DOC --to md|doc [--force]   转换为 Markdown / Kiku 文档
-  quiet export DOC --to FILE.md|FILE.svg [--all] [--force]   下载为
+  kiku-cli new TITLE [--in FOLDER | --child-of DOC] [--md TEXT|-] [--kind doc|md|board|table] [--open]
+  kiku-cli new [TITLE] --template NAME [--in FOLDER]   从模板新建 ({{date}} {{title}}… filled)
+  kiku-cli templates [--in FOLDER]          the templates; `kiku-cli template save ITEM` makes one
+  kiku-cli mkdir NAME [--in FOLDER]
+  kiku-cli insert DOC [--after|--before|--into|--end-of REF | --start | --end] --md TEXT|-
+  kiku-cli replace DOC#REF [--section] --md TEXT|-
+  kiku-cli delete DOC#REF [--section]
+  kiku-cli move DOC#REF --after|--before|--into REF [--section]
+  kiku-cli set DOC#REF [--text TEXT] [--done|--undone] [--kind K] [--seq-auto|--no-seq-auto] [--align A] [--bg C] [--color C] [--highlight C] [--wrap|--nowrap COLS]
+  kiku-cli replace-text DOC FIND WITH [--regex]   查找和替换 › 全部替换
+  kiku-cli tidy-spacing DOC                 整理本文空格
+  kiku-cli comments [DOC] [--in FOLDER] [--status open|solved|all]   评论: a page's, or every page's
+  kiku-cli comment DOC#REF TEXT [--quote PHRASE] | kiku-cli comment DOC --page TEXT   a new one
+  kiku-cli comment reply|edit|react|solve|reopen|delete DOC ID …   answer, react, settle or remove one
+  kiku-cli rename ITEM TITLE | kiku-cli rm ITEM…   ITEM: a document, or a folder (FOLDER/)
+  kiku-cli mv ITEM… FOLDER | kiku-cli mv ITEM --before|--after ITEM | --start | --end [--in FOLDER]
+  kiku-cli duplicate ITEM [TITLE]           a copy beside it (\"TITLE 副本\")
+  kiku-cli pin|unpin ITEM…                  the sidebar's 置顶 list
+  kiku-cli lock|unlock ITEM…                锁定: no change to it (or in it) until unlocked
+  kiku-cli info ITEM                        文档信息: where, times, 字数, size
+  kiku-cli props DOC [--icon E] [--cover FILE] [--width W] [--reading on|off] [--refs on|off] …
+  kiku-cli convert DOC --to md|doc [--force]   转换为 Markdown / Kiku 文档
+  kiku-cli export DOC --to FILE.md|FILE.svg [--all] [--force]   下载为
 
-  quiet table DOC[#REF] [--view V] [--where 'F OP V']…   a 数据库's rows, filtered
-  quiet table add|update|delete|import …  rows;  table field|view|new|rename|remove … its shape
-  quiet board DOC[#REF]                  a 画板's elements; board add|rm|set|align|group|… 
-  quiet history DOC [VERSION]            saved versions, or what changed since one
-  quiet history save|label|delete|copy DOC …   版本历史's buttons
-  quiet restore DOC VERSION              put a document back as it was
-  quiet restore PATH --at TIME [--exact] a synced file or folder as it was then (removed files too)
-  quiet log [PATH] [--by WHO] [--since T] a synced folder's changes: who (which agent), which device, what
-  quiet show CHANGE [PATH]               one change, block by block
-  quiet diff [PATH] [FROM [TO]]          what differs, block by block, from a change or time to another or to now
-  quiet blame DOC                        who last changed each block, from which device, when
-  quiet revert CHANGE | --batch ID       undo a change, or an agent's whole round, as a new change
-  quiet trash [purge NAME…|empty] | quiet untrash NAME…   the trash
-  quiet import PATH… [--in FOLDER]       files, a folder of notes, 思源笔记
-  quiet settings [--trash-days N] [--history-limit N] [--pictures beside|top]   a top-level folder's settings
-  quiet assets [clean [NAME…]]           pictures and files no document uses
+  kiku-cli table DOC[#REF] [--view V] [--where 'F OP V']…   a 数据库's rows, filtered
+  kiku-cli table add|update|delete|import …  rows;  table field|view|new|rename|remove … its shape
+  kiku-cli board DOC[#REF]                  a 画板's elements; board add|rm|set|align|group|… 
+  kiku-cli history DOC [VERSION]            saved versions, or what changed since one
+  kiku-cli history save|label|delete|copy DOC …   版本历史's buttons
+  kiku-cli restore DOC VERSION              put a document back as it was
+  kiku-cli restore PATH --at TIME [--exact] a synced file or folder as it was then (removed files too)
+  kiku-cli log [PATH] [--by WHO] [--since T] a synced folder's changes: who (which agent), which device, what
+  kiku-cli show CHANGE [PATH]               one change, block by block
+  kiku-cli diff [PATH] [FROM [TO]]          what differs, block by block, from a change or time to another or to now
+  kiku-cli blame DOC                        who last changed each block, from which device, when
+  kiku-cli revert CHANGE | --batch ID       undo a change, or an agent's whole round, as a new change
+  kiku-cli trash [purge NAME…|empty] | kiku-cli untrash NAME…   the trash
+  kiku-cli import PATH… [--in FOLDER]       files, a folder of notes, 思源笔记
+  kiku-cli settings [--trash-days N] [--history-limit N] [--pictures beside|top]   a top-level folder's settings
+  kiku-cli assets [clean [NAME…]]           pictures and files no document uses
 
-  quiet folders [add PATH | remove NAME | rename NAME NEW | order NAME…]   the sidebar's top-level folders
-  quiet open DOC[#REF] | --folder F | --trash   show it in Kiku, at that block (keeps your keyboard; --focus to switch)
-  quiet window front|fullscreen|center|size WxH|move X,Y|maximize|minimize|status   Kiku's window
-  quiet render DOC[#REF] --png [--width N] [--theme dark] [--section]   draw it into a PNG, as Kiku shows it
-  quiet sync login [--email]|logout|status|check|devices|on F|off F|now [F]|mirror [URL]|list-remote|clone LIB DEST|history DOC|restore DOC V|export DEST
-  quiet sync deploy|connect LINK|recover ADDR|server [official|ADDR]|pair|rotate-key|upgrade-server
-                                         Kiku's cloud sync (`quiet help sync`)
-  quiet feishu login [--lark] [--app ID]|logout|whoami|spaces|tree PLACE|link FOLDER PLACE|unlink F
-  quiet feishu sync [F…|--all] [--watch]|status|pull DOC-URL [FOLDER]|open DOC
-                                         two-way sync with Feishu/Lark docs and wiki (`quiet help feishu`)
+  kiku-cli folders [add PATH | remove NAME | rename NAME NEW | order NAME…]   the sidebar's top-level folders
+  kiku-cli open DOC[#REF] | --folder F | --trash   show it in Kiku, at that block (keeps your keyboard; --focus to switch)
+  kiku-cli window front|fullscreen|center|size WxH|move X,Y|maximize|minimize|status   Kiku's window
+  kiku-cli render DOC[#REF] --png [--width N] [--theme dark] [--section]   draw it into a PNG, as Kiku shows it
+  kiku-cli sync login [--email]|logout|status|check|devices|on F|off F|now [F]|mirror [URL]|list-remote|clone LIB DEST|history DOC|restore DOC V|export DEST
+  kiku-cli sync deploy|connect LINK|recover ADDR|server [official|ADDR]|pair|rotate-key|upgrade-server
+                                         Kiku's cloud sync (`kiku-cli help sync`)
+  kiku-cli feishu login [--lark] [--app ID]|logout|whoami|spaces|tree PLACE|link FOLDER PLACE|unlink F
+  kiku-cli feishu sync [F…|--all] [--watch]|status|pull DOC-URL [FOLDER]|open DOC
+                                         two-way sync with Feishu/Lark docs and wiki (`kiku-cli help feishu`)
 
-  quiet run [FILE|-] [-e CODE]           a JavaScript script, as one transaction
-  quiet call OP [JSON]                   any operation by name (what run's lib calls)
-  quiet batch [JSON|-]                   several operations as one commit
-  quiet mcp                              serve these as MCP tools on stdio
-  quiet mcp --app [--web DIR]            the same, and Kiku itself in an agent's side panel
-  quiet guide                            the full guide for agents (script API included)
-  quiet guide import [--in FOLDER] [--lang zh|en]   the 开始指南 as a new folder
-  quiet help COMMAND                     one command in detail
-  quiet telemetry [on|off|status]        the anonymous daily usage counts
+  kiku-cli run [FILE|-] [-e CODE]           a JavaScript script, as one transaction
+  kiku-cli call OP [JSON]                   any operation by name (what run's lib calls)
+  kiku-cli batch [JSON|-]                   several operations as one commit
+  kiku-cli mcp                              serve these as MCP tools on stdio
+  kiku-cli mcp --app [--web DIR]            the same, and Kiku itself in an agent's side panel
+  kiku-cli guide                            the full guide for agents (script API included)
+  kiku-cli guide import [--in FOLDER] [--lang zh|en]   the 开始指南 as a new folder
+  kiku-cli help COMMAND                     one command in detail
+  kiku-cli telemetry [on|off|status]        the anonymous daily usage counts
 
 Writes take --dry-run (show the diff, write nothing) and --expect-rev REV. A
 write that would change nothing fails (no_match, no_change) and writes nothing.
 Paths start with a top-level folder: the first part is one of the folders Kiku
-has open on this computer (`quiet ls` lists them), e.g. Kiku Notes/工作/周报.
+has open on this computer (`kiku-cli ls` lists them), e.g. Kiku Notes/工作/周报.
 DOC is such a path (extension and a last / optional; a folder holding a document
 of its own name is that document), a path or title only one document has, or an
-id; `quiet ls --paths` prints them. REF is what outline/blocks print (#3~k7f2:
+id; `kiku-cli ls --paths` prints them. REF is what outline/blocks print (#3~k7f2:
 position and fingerprint), a position (#2.1) or a heading's text ('## 风险',
 '#风险' or 风险; two headings of it: ambiguous_ref, listing their refs). New
 things go to the --in folder, else the first folder. Global: --library DIR
@@ -92,16 +92,16 @@ and errors as JSON. Exit codes: 0 done; 2 usage, bad_args; 3 not_found,
 no_match, no_change, ambiguous, bad_ref, stale_ref; 4 stale_rev, conflict; 1 the
 rest (io, confirm, exists, bad_kind…).
 
-quiet ships inside Kiku (https://github.com/iad1tya/Kiku). On macOS, Settings › 连接
+kiku-cli ships inside Kiku (https://github.com/iad1tya/Kiku). On macOS, Settings › 连接
 Agent › 安装命令行工具 links it into ~/.local/bin (or link
-/Applications/Kiku.app/Contents/MacOS/quiet there yourself); brew install
---cask quiet-md and the Windows installer put it on the PATH; on Linux it is bin/quiet
+/Applications/Kiku.app/Contents/MacOS/kiku-cli there yourself); brew install
+--cask quiet-md and the Windows installer put it on the PATH; on Linux it is bin/kiku-cli
 in the .tar.gz, and the AppImage runs it when called as quiet. The agent
 skill: npx skills add iad1tya/Kiku.";
 
 /// (names, usage and notes).
 const COMMANDS: &[(&[&str], &str)] = &[
-    (&["ls"], "quiet ls [FOLDER] [-r] [--kind doc|md|board|table|folder] [--sort path|place|modified|created|title] [--paths]
+    (&["ls"], "kiku-cli ls [FOLDER] [-r] [--kind doc|md|board|table|folder] [--sort path|place|modified|created|title] [--paths]
 
 Lists a folder; with none, the top-level folders: those Kiku has open, where each
 is on disk and whether it opens (two of one name: use its key, which --json
@@ -111,58 +111,58 @@ modified and created: newest first; the default is by path. --paths: only
 each one's name as other commands take it (no extension, no date), one a line;
 --json gives it as arg.
 
-  quiet ls 工作 -r --kind doc
-  quiet ls 工作 --kind doc --paths | while read -r d; do quiet outline \"$d\"; done"),
-    (&["find", "search"], "quiet find WORDS… [--in FOLDER] [--limit N]
+  kiku-cli ls 工作 -r --kind doc
+  kiku-cli ls 工作 --kind doc --paths | while read -r d; do kiku-cli outline \"$d\"; done"),
+    (&["find", "search"], "kiku-cli find WORDS… [--in FOLDER] [--limit N]
 
 Documents holding every word (any case) in their title or text, best first,
 each with up to 5 matching blocks and their refs. Default limit 20.
 
-  quiet find 季度 预算 --in 工作"),
-    (&["outline"], "quiet outline DOC
+  kiku-cli find 季度 预算 --in 工作"),
+    (&["outline"], "kiku-cli outline DOC
 
 The document's rev, size and headings, each with its ref, level, seq_auto
 (whether it numbers itself) and section size; a document without headings
 lists its top-level blocks instead. Read this before reading or editing a
 long document.
 
-  quiet outline 周报"),
-    (&["read", "cat"], "quiet read DOC[#REF] [--section|--no-heading] [--as md|text|xml|json] [--max-chars N]
+  kiku-cli outline 周报"),
+    (&["read", "cat"], "kiku-cli read DOC[#REF] [--section|--no-heading] [--as md|text|xml|json] [--max-chars N]
 
 The document (or the block REF; --section: the heading and its section;
 --no-heading: the section without its heading) as
 Markdown, plain text, DocxXML or JSON blocks. Prints at most 40000
 characters unless --max-chars says otherwise (0: everything).
 
-  quiet read 周报#'本周进展' --section"),
-    (&["blocks"], "quiet blocks DOC[#REF] [--kind K] [--grep TEXT] [--done|--undone]
+  kiku-cli read 周报#'本周进展' --section"),
+    (&["blocks"], "kiku-cli blocks DOC[#REF] [--kind K] [--grep TEXT] [--done|--undone]
 
 Blocks with ref, kind and text, filtered: --kind text|h1…h9|heading|bullet|
 ordered|todo|code|quote|callout|table|image|board|datatable…, --grep (any
 case), --done / --undone for todos. With #REF, only that block and its children.
 A heading also carries level and seq_auto (whether it numbers itself).
 
-  quiet blocks 发布计划 --kind todo --undone"),
-    (&["links"], "quiet links DOC
+  kiku-cli blocks 发布计划 --kind todo --undone"),
+    (&["links"], "kiku-cli links DOC
 
 @mentions of other documents in DOC (broken ones marked) and the documents
 that mention DOC."),
-    (&["path"], "quiet path DOC|FOLDER [--relative]
+    (&["path"], "kiku-cli path DOC|FOLDER [--relative]
 
 Where a document or folder is on disk: the file itself (.xml, .md, a 画板's
 .excalidraw, a 数据库's .sqlite; a folder with a 正文: that document's file), or the
 folder. --relative: its path from its top-level folder. What Kiku's
 复制路径 and 复制相对路径 copy, and every command takes either back as DOC.
 
-  quiet path 周报
-  quiet read '/Users/me/Documents/Kiku Notes/工作/周报.xml'"),
-    (&["check"], "quiet check
+  kiku-cli path 周报
+  kiku-cli read '/Users/me/Documents/Kiku Notes/工作/周报.xml'"),
+    (&["check"], "kiku-cli check
 
 The whole library: files that do not parse, mentions of documents that are
 gone, empty documents, pictures and files no document uses."),
-    (&["new"], "quiet new TITLE [--in FOLDER | --child-of DOC] [--md TEXT|-] [--kind doc|md|board|table] [--fields A,B,… | --csv TEXT|-] [--open]
+    (&["new"], "kiku-cli new TITLE [--in FOLDER | --child-of DOC] [--md TEXT|-] [--kind doc|md|board|table] [--fields A,B,… | --csv TEXT|-] [--open]
 
---open shows it in Kiku once written, as 新建 there does (`quiet open`).
+--open shows it in Kiku once written, as 新建 there does (`kiku-cli open`).
 --child-of: 新建子文档, a page under DOC (a Kiku document), which becomes a
 folder holding it, with DOC as the folder's 正文.
 
@@ -170,27 +170,27 @@ A new document (DocxXML; --kind md or --markdown for a .md file), its body
 from Markdown; an empty board; or a 数据库 with the columns --fields names,
 or from CSV text whose first row names them (types guessed from the values).
 
-  quiet new 会议纪要 --in 会议 --md '# 议题\\n- [ ] 预算'
-  quiet new 书单 --kind table --fields 书名,作者,状态
-  quiet new 架构图 --kind board
+  kiku-cli new 会议纪要 --in 会议 --md '# 议题\\n- [ ] 预算'
+  kiku-cli new 书单 --kind table --fields 书名,作者,状态
+  kiku-cli new 架构图 --kind board
 
-quiet new [TITLE] --template NAME [--in FOLDER]: 从模板新建, a copy of template
-NAME (`quiet templates`) with {{date}} {{time}} {{weekday}} {{title}}
+kiku-cli new [TITLE] --template NAME [--in FOLDER]: 从模板新建, a copy of template
+NAME (`kiku-cli templates`) with {{date}} {{time}} {{weekday}} {{title}}
 ({{date:YYYY/MM/DD}}, {{time:HH:mm}}; 日期 时间 星期 标题 too) filled in; a
 folder template comes with everything in it. TITLE renames the copy.
 
-  quiet new --template 周报 --in 工作"),
-    (&["templates"], "quiet templates [--in FOLDER]
+  kiku-cli new --template 周报 --in 工作"),
+    (&["templates"], "kiku-cli templates [--in FOLDER]
 
 The templates of FOLDER's top-level folder (else of each): what is in its
 模板 / Templates folder at the top, documents, Markdown, boards, 数据库 or whole
-folders. `quiet new --template NAME` makes a page from one."),
-    (&["template"], "quiet template save ITEM
+folders. `kiku-cli new --template NAME` makes a page from one."),
+    (&["template"], "kiku-cli template save ITEM
 
 存为模板: a copy of ITEM (a document or a folder) in its top-level folder's
 模板 folder (made if missing; Templates in English), for 新建 › 从模板新建."),
-    (&["mkdir"], "quiet mkdir NAME [--in FOLDER]"),
-    (&["insert", "add"], "quiet insert DOC [--after|--before|--into|--end-of REF | --start | --end] --md TEXT|-
+    (&["mkdir"], "kiku-cli mkdir NAME [--in FOLDER]"),
+    (&["insert", "add"], "kiku-cli insert DOC [--after|--before|--into|--end-of REF | --start | --end] --md TEXT|-
 
 New blocks from Markdown; at the end by default. DOC#REF alone means
 --after REF. --into puts them inside REF (a list item, quote, callout,
@@ -199,17 +199,17 @@ A document that is one empty line is replaced. [[path or title]] mentions
 another document: in its own top-level folder first, then in the others (several
 there: ambiguous; write [[id]]).
 
-  quiet insert 周报 --after '#3~k7f2' --md '- [ ] 补测试'
-  quiet insert 周报 --after '## 本周进展' --md '- 发布了 0.2.8'
-  quiet insert 方案 --end-of 风险 --md '- 许可证需要审核，见 [[法务/清单]]'"),
-    (&["replace"], "quiet replace DOC#REF [--section] --md TEXT|-
+  kiku-cli insert 周报 --after '#3~k7f2' --md '- [ ] 补测试'
+  kiku-cli insert 周报 --after '## 本周进展' --md '- 发布了 0.2.8'
+  kiku-cli insert 方案 --end-of 风险 --md '- 许可证需要审核，见 [[法务/清单]]'"),
+    (&["replace"], "kiku-cli replace DOC#REF [--section] --md TEXT|-
 
 The block (--section: the heading and its section) replaced by the Markdown."),
-    (&["delete"], "quiet delete DOC#REF [--section]"),
-    (&["move"], "quiet move DOC#REF --after|--before|--into|--end-of REF | --start | --end [--section]
+    (&["delete"], "kiku-cli delete DOC#REF [--section]"),
+    (&["move"], "kiku-cli move DOC#REF --after|--before|--into|--end-of REF | --start | --end [--section]
 
-  quiet move 方案#'风险' --section --after '#2~m4qa'"),
-    (&["set"], "quiet set DOC#REF [--text TEXT] [--done|--undone] [--kind text|h1…h9|bullet|ordered|todo|quote|code]
+  kiku-cli move 方案#'风险' --section --after '#2~m4qa'"),
+    (&["set"], "kiku-cli set DOC#REF [--text TEXT] [--done|--undone] [--kind text|h1…h9|bullet|ordered|todo|quote|code]
       [--seq-auto|--no-seq-auto] [--align left|center|right] [--bg COLOR] [--color COLOR] [--highlight COLOR]
       [--wrap COLS] [--nowrap COLS]
 
@@ -225,11 +225,11 @@ keeps no numbering, colors or alignment (bad_kind). On a table, --nowrap turns
 one line, cut with an ellipsis; --wrap turns it back on. Markdown pages keep it.
 A block already so fails with no_change.
 
-  quiet set 发布计划#'#7~p2ka' --done
-  quiet set 周报#'本周进展' --seq-auto
-  quiet set 周报#风险 --bg light-red --color red
-  quiet set 周报#b12 --nowrap 2,3"),
-    (&["replace-text", "substitute"], "quiet replace-text DOC FIND WITH [--regex]
+  kiku-cli set 发布计划#'#7~p2ka' --done
+  kiku-cli set 周报#'本周进展' --seq-auto
+  kiku-cli set 周报#风险 --bg light-red --color red
+  kiku-cli set 周报#b12 --nowrap 2,3"),
+    (&["replace-text", "substitute"], "kiku-cli replace-text DOC FIND WITH [--regex]
 
 查找和替换 › 全部替换: every hit of FIND in the title and text (any case, as the
 find box), replaced, as one change; inline objects are left alone. --regex:
@@ -239,9 +239,9 @@ style. A FIND with Markdown marks (**粗**) that matches only as text is
 replaced so, with a note on stderr. No hit: no_match (exit 3), with the
 closest text and its refs, nothing written.
 
-  quiet replace-text 周报 v1.2 v1.3
-  quiet replace-text 周报 '(\\d+)月' '$1 月' --regex"),
-    (&["comments"], "quiet comments [DOC] [--in FOLDER] [--status open|solved|all] [--all] [--solved]
+  kiku-cli replace-text 周报 v1.2 v1.3
+  kiku-cli replace-text 周报 '(\\d+)月' '$1 月' --regex"),
+    (&["comments"], "kiku-cli comments [DOC] [--in FOLDER] [--status open|solved|all] [--all] [--solved]
 
 评论: a page's threads, or (no DOC) those of every page in FOLDER and its
 folders, the whole library without one; the open ones unless --status says
@@ -249,13 +249,13 @@ otherwise. Each has its id, status, what it is on (anchor: text, block, page,
 or deleted when its words are gone — 原文已删除), the words (quote), the blocks
 (refs) and every reply. --json for all of it.
 
-  quiet comments 周报
-  quiet comments --in 项目 --status all --json"),
-    (&["comment"], "quiet comment DOC#REF TEXT [--quote PHRASE [--occurrence N]] [--author NAME]
-quiet comment DOC --page TEXT
-quiet comment reply DOC ID TEXT | edit DOC ID --reply RID TEXT
-quiet comment react DOC ID EMOJI [--reply RID]
-quiet comment solve|reopen DOC ID | delete DOC ID [--reply RID]
+  kiku-cli comments 周报
+  kiku-cli comments --in 项目 --status all --json"),
+    (&["comment"], "kiku-cli comment DOC#REF TEXT [--quote PHRASE [--occurrence N]] [--author NAME]
+kiku-cli comment DOC --page TEXT
+kiku-cli comment reply DOC ID TEXT | edit DOC ID --reply RID TEXT
+kiku-cli comment react DOC ID EMOJI [--reply RID]
+kiku-cli comment solve|reopen DOC ID | delete DOC ID [--reply RID]
 
 A new 评论 on a block: on PHRASE in its words (the Nth time it is there), on
 all of them, or on the block itself when it has none (an image, a code block, a
@@ -266,21 +266,21 @@ account's name: an agent writes its own name. `reply` answers a thread,
 --reply; again takes it back), `solve` and `reopen` settle it or open it again,
 `delete` removes a reply (the first: the whole thread) or the thread.
 
-  quiet comment 周报#风险 '这里需要数据支持' --quote 进度落后
-  quiet comment reply 周报 c3k9x2m1q8z0a '已补充' --author Claude
-  quiet comment react 周报 c3k9x2m1q8z0a 👍
-  quiet comment solve 周报 c3k9x2m1q8z0a"),
-    (&["tidy-spacing", "spacing"], "quiet tidy-spacing DOC
+  kiku-cli comment 周报#风险 '这里需要数据支持' --quote 进度落后
+  kiku-cli comment reply 周报 c3k9x2m1q8z0a '已补充' --author Claude
+  kiku-cli comment react 周报 c3k9x2m1q8z0a 👍
+  kiku-cli comment solve 周报 c3k9x2m1q8z0a"),
+    (&["tidy-spacing", "spacing"], "kiku-cli tidy-spacing DOC
 
 整理本文空格: a space between Chinese and Latin letters or digits, everywhere
 in the document (title, tables, folded text; not code), as the app's menu does."),
-    (&["rename"], "quiet rename ITEM TITLE
+    (&["rename"], "kiku-cli rename ITEM TITLE
 
 A document or a folder (FOLDER/: a trailing slash says it is the folder). The
 file follows the title. Mentions in other documents keep working. A top-level
-folder is renamed with `quiet folders rename`."),
-    (&["mv"], "quiet mv ITEM… FOLDER
-quiet mv ITEM --before ITEM | --after ITEM | --start | --end [--in FOLDER]
+folder is renamed with `kiku-cli folders rename`."),
+    (&["mv"], "kiku-cli mv ITEM… FOLDER
+kiku-cli mv ITEM --before ITEM | --after ITEM | --start | --end [--in FOLDER]
 
 Into FOLDER (a full path; a top-level folder's name alone: its top), as a
 drag in the sidebar: documents and folders (FOLDER/), several at once in one
@@ -289,35 +289,35 @@ keep working. With a place, ITEM goes among its siblings in the sidebar's
 order (`ls --sort place`): before or after one, first, last; --in moves it
 there first.
 
-  quiet mv 工作/周报 工作/旧 工作/草稿/ 归档
-  quiet mv 工作/周报 --before 工作/月报"),
-    (&["rm"], "quiet rm ITEM…
+  kiku-cli mv 工作/周报 工作/旧 工作/草稿/ 归档
+  kiku-cli mv 工作/周报 --before 工作/月报"),
+    (&["rm"], "kiku-cli rm ITEM…
 
-To the trash (a folder with what it holds), kept there as long as `quiet
-settings` says (30 days unless changed); `quiet untrash` brings it back."),
-    (&["table"], "quiet table DOC[#REF] [--table T] [--view V] [--where 'FIELD OP VALUE']… [--any]
+To the trash (a folder with what it holds), kept there as long as `kiku-cli
+settings` says (30 days unless changed); `kiku-cli untrash` brings it back."),
+    (&["table"], "kiku-cli table DOC[#REF] [--table T] [--view V] [--where 'FIELD OP VALUE']… [--any]
       [--sort FIELD[:desc]]… [--group FIELD]… [--fields A,B] [--limit N] [--offset N]
       [--stats [sum,average…]] [--as json|csv|md]
-quiet table add DOC[#REF] --set Field=Value … | --rows JSON|-
-quiet table update DOC[#REF] ROW --set Field=Value … | --rows JSON|-
-quiet table update DOC --where COND… --set Field=Value …
-quiet table delete DOC[#REF] ROW… | --where COND…
-quiet table duplicate DOC[#REF] ROW… | --where COND…     each copy right below its row
-quiet table move DOC[#REF] ROW… --before ROW | --after ROW | --to N|start|end
-quiet table import DOC (--csv FILE|- | --rows JSON|-) [--create-fields]
-quiet table field add DOC NAME --type T [--options A,B] [--formula EXPR] [--link TABLE [--two-way] [--single]]
+kiku-cli table add DOC[#REF] --set Field=Value … | --rows JSON|-
+kiku-cli table update DOC[#REF] ROW --set Field=Value … | --rows JSON|-
+kiku-cli table update DOC --where COND… --set Field=Value …
+kiku-cli table delete DOC[#REF] ROW… | --where COND…
+kiku-cli table duplicate DOC[#REF] ROW… | --where COND…     each copy right below its row
+kiku-cli table move DOC[#REF] ROW… --before ROW | --after ROW | --to N|start|end
+kiku-cli table import DOC (--csv FILE|- | --rows JSON|-) [--create-fields]
+kiku-cli table field add DOC NAME --type T [--options A,B] [--formula EXPR] [--link TABLE [--two-way] [--single]]
       [--lookup LINKFIELD.FIELD [--rollup R]] [--format F] [--after FIELD]
-quiet table field change DOC NAME [--name NEW] [--type T] [--options A,B] [--add-option X] [--remove-option X]
+kiku-cli table field change DOC NAME [--name NEW] [--type T] [--options A,B] [--add-option X] [--remove-option X]
       [--rename-option OLD=NEW] [--formula EXPR] [--link TABLE] [--lookup L.F] [--format F]
-quiet table field rename DOC NAME NEW  |  quiet table field delete DOC NAME…
-quiet table field duplicate DOC NAME   复制字段: \"NAME 副本\" after it, its cells copied
-quiet table view DOC                   the views and their settings
-quiet table view add DOC NAME [--kind grid|kanban|calendar|gantt|form]
-quiet table view set DOC NAME [--where COND]… [--any] [--sort F[:desc]]… [--group F]… [--hide A,B]
+kiku-cli table field rename DOC NAME NEW  |  kiku-cli table field delete DOC NAME…
+kiku-cli table field duplicate DOC NAME   复制字段: \"NAME 副本\" after it, its cells copied
+kiku-cli table view DOC                   the views and their settings
+kiku-cli table view add DOC NAME [--kind grid|kanban|calendar|gantt|form]
+kiku-cli table view set DOC NAME [--where COND]… [--any] [--sort F[:desc]]… [--group F]… [--hide A,B]
       [--show A,B] [--nowrap A,B] [--wrap A,B] [--order A,B…] [--stack F] [--date F] [--end F] [--stats F=sum,…] [--clear filter|sort|group|stats|hidden]
-quiet table view rename DOC NAME NEW  |  quiet table view delete DOC NAME
-quiet table new DOC NAME [--fields A,B | --csv FILE|-]   another table in the file
-quiet table rename DOC NAME NEW  |  quiet table remove DOC NAME [--force]
+kiku-cli table view rename DOC NAME NEW  |  kiku-cli table view delete DOC NAME
+kiku-cli table new DOC NAME [--fields A,B | --csv FILE|-]   another table in the file
+kiku-cli table rename DOC NAME NEW  |  kiku-cli table remove DOC NAME [--force]
 
 A 数据库 file, or the 数据库 block REF in a document; --table picks one of
 its tables (the first by default). Rows have ids that last (r12).
@@ -360,19 +360,19 @@ text). A view's --nowrap fields keep their text to one line, cut with an
 ellipsis, in any row height (自动换行 off; --wrap turns it back on). The subcommand words come first: a document called view, new, field…
 is named by its file name (view.sqlite) or path.
 
-  quiet table 书单 --view 在读 --where '评分 >= 9' --sort 评分:desc
-  quiet table 书单 --where '读完 = this_month' --stats --as md
-  quiet table update 书单 --where '状态 = 想读' --set 状态=在读
-  quiet table field add 书单 作家 --type link --link 作者 --two-way
-  quiet table view set 书单 看板 --group 状态 --hide 备注
-  quiet table view set 书单 表格 --nowrap 简介"),
-    (&["board"], "quiet board DOC[#REF] [--full]
-quiet board add DOC[#REF] --elements JSON|- [--replace]
-quiet board rm DOC[#REF] ID…
-quiet board set DOC ID… [--x N] [--y N] [--stroke #hex] [--fill #hex|none] [--opacity 0-100] [--link URL|none]
-quiet board duplicate|front|back|forward|backward|group|ungroup|lock|unlock DOC ID…
-quiet board align DOC left|right|top|bottom|center|middle ID…
-quiet board distribute DOC x|y ID…  |  quiet board flip DOC x|y ID…
+  kiku-cli table 书单 --view 在读 --where '评分 >= 9' --sort 评分:desc
+  kiku-cli table 书单 --where '读完 = this_month' --stats --as md
+  kiku-cli table update 书单 --where '状态 = 想读' --set 状态=在读
+  kiku-cli table field add 书单 作家 --type link --link 作者 --two-way
+  kiku-cli table view set 书单 看板 --group 状态 --hide 备注
+  kiku-cli table view set 书单 表格 --nowrap 简介"),
+    (&["board"], "kiku-cli board DOC[#REF] [--full]
+kiku-cli board add DOC[#REF] --elements JSON|- [--replace]
+kiku-cli board rm DOC[#REF] ID…
+kiku-cli board set DOC ID… [--x N] [--y N] [--stroke #hex] [--fill #hex|none] [--opacity 0-100] [--link URL|none]
+kiku-cli board duplicate|front|back|forward|backward|group|ungroup|lock|unlock DOC ID…
+kiku-cli board align DOC left|right|top|bottom|center|middle ID…
+kiku-cli board distribute DOC x|y ID…  |  kiku-cli board flip DOC x|y ID…
 
 A 画板 file, or the board block REF in a document. `board` lists elements
 (id, type, position, size, text or label, arrow ends) and their bounds;
@@ -386,32 +386,32 @@ elements (their labels with them) and colors them; duplicate (the copy
 offset, as ⌘D), the layer order, 组合 (an element in a group brings its
 group, as a click does), 对齐 (2 or more), 分布 (3 or more), 翻转, 锁定.
 
-  quiet board add 架构图 --elements '[{\"type\":\"rectangle\",\"id\":\"a\",\"x\":0,\"y\":0,\"label\":{\"text\":\"App\"}},{\"type\":\"rectangle\",\"id\":\"b\",\"x\":300,\"y\":0,\"label\":{\"text\":\"CLI\"}},{\"type\":\"arrow\",\"x\":100,\"y\":35,\"start\":{\"id\":\"a\"},\"end\":{\"id\":\"b\"}}]'"),
-    (&["history"], "quiet history DOC [VERSION]
-quiet history save DOC [--label NAME]
-quiet history label DOC VERSION [NAME]
-quiet history delete DOC VERSION…
-quiet history copy DOC VERSION [TITLE]
+  kiku-cli board add 架构图 --elements '[{\"type\":\"rectangle\",\"id\":\"a\",\"x\":0,\"y\":0,\"label\":{\"text\":\"App\"}},{\"type\":\"rectangle\",\"id\":\"b\",\"x\":300,\"y\":0,\"label\":{\"text\":\"CLI\"}},{\"type\":\"arrow\",\"x\":100,\"y\":35,\"start\":{\"id\":\"a\"},\"end\":{\"id\":\"b\"}}]'"),
+    (&["history"], "kiku-cli history DOC [VERSION]
+kiku-cli history save DOC [--label NAME]
+kiku-cli history label DOC VERSION [NAME]
+kiku-cli history delete DOC VERSION…
+kiku-cli history copy DOC VERSION [TITLE]
 
 The versions kept of DOC, newest first (each save keeps the text it
 replaced). With VERSION (its name, or 1 for the newest, 2 …): what changed
 from it to now. The rest are 版本历史's buttons: save (保存当前版本, named
 or not), label (重命名; no NAME clears it), delete, copy (另存为副本: a new
 document from that version, \"<title>（<name or time>）\" by default)."),
-    (&["restore"], "quiet restore DOC VERSION
-quiet restore PATH --at TIME [--exact] [--all] [--dry-run]
+    (&["restore"], "kiku-cli restore DOC VERSION
+kiku-cli restore PATH --at TIME [--exact] [--all] [--dry-run]
 
 DOC put back as it was at VERSION. What it has now is kept as a version
 first, so a restore can itself be undone.
 --at: a file or folder of a synced folder (FOLDER/path, or a path on disk;
 FOLDER alone for all of it) as the cloud's history had it at TIME (see
-`quiet help log`), files removed since put back too; files made since stay
+`kiku-cli help log`), files removed since put back too; files made since stay
 unless --exact. The restoring goes up as a new change, so it can be undone
 the same way. Kiku's own files (.quiet/) stay as they are unless --all.
 
-  quiet restore Notes/周报 --at yesterday
-  quiet restore Notes --at \"2026-12-08 15:00\" --dry-run"),
-    (&["log"], "quiet log [PATH] [--in FOLDER] [--by WHO] [--since TIME] [--limit N] [--all] [--json]
+  kiku-cli restore Notes/周报 --at yesterday
+  kiku-cli restore Notes --at \"2026-12-08 15:00\" --dry-run"),
+    (&["log"], "kiku-cli log [PATH] [--in FOLDER] [--by WHO] [--since TIME] [--limit N] [--all] [--json]
 
 A synced folder's changes, newest first, from the cloud's history: each with
 its id, time, who made it (the agent, from the CLI or MCP; your own edits
@@ -424,55 +424,55 @@ TIME: 2h, 3d, 1w (ago), yesterday, 15:00 (today), 2026-12-08 15:00.
 A CHANGE (show, diff, restore --at): an id or its start, @0 the newest, @1
 the one before …, or a TIME (the last change by then).
 
-  quiet log Notes/周报 --by claude
-  quiet show @0"),
-    (&["show"], "quiet show CHANGE [PATH] [--in FOLDER] [--all] [--json]
+  kiku-cli log Notes/周报 --by claude
+  kiku-cli show @0"),
+    (&["show"], "kiku-cli show CHANGE [PATH] [--in FOLDER] [--all] [--json]
 
-What one change (see `quiet help log`) did: for each file, a page's blocks
+What one change (see `kiku-cli help log`) did: for each file, a page's blocks
 added (+), removed (-) and changed (~, before → after); other text by line;
 anything else by size. PATH keeps one file or folder."),
-    (&["blame"], "quiet blame DOC [--limit N] [--json]
+    (&["blame"], "kiku-cli blame DOC [--limit N] [--json]
 
 Each block of a synced page (DocxXML or Markdown) with the change it last
 changed in: its id, when, who (the agent, or the device for your own edits).
 Blocks changed on disk and not synced yet say so. It looks back over the
 newest N versions (60); a block the same in all of them names the oldest.
 
-  quiet blame Notes/周报"),
-    (&["revert"], "quiet revert CHANGE [PATH] [--take PATH]… [--dry-run] [--json]
-quiet revert --batch ID [PATH] [--take PATH]… [--dry-run]
+  kiku-cli blame Notes/周报"),
+    (&["revert"], "kiku-cli revert CHANGE [PATH] [--take PATH]… [--dry-run] [--json]
+kiku-cli revert --batch ID [PATH] [--take PATH]… [--dry-run]
 
-Undo a change (see `quiet help log`), or with --batch every change one
+Undo a change (see `kiku-cli help log`), or with --batch every change one
 round of an agent made (a CLI, MCP or script process is one round, or what
-QUIET_BATCH named; `quiet log --json` shows each change's batches), as a new
+QUIET_BATCH named; `kiku-cli log --json` shows each change's batches), as a new
 change, which can itself be undone. PATH keeps one file or folder. A file
 changed since is merged block by block where it is a DocxXML page (the
 round's blocks undone, later edits kept); where that can't be done it is
 left as it is and listed, unless --take names it (then the later changes to
 it are undone too; they stay in the history).
 
-  quiet revert --batch 3f9a1c2b7d0e --dry-run
-  quiet revert @0"),
-    (&["diff"], "quiet diff [PATH] [FROM [TO]] [--in FOLDER] [--all] [--json]
+  kiku-cli revert --batch 3f9a1c2b7d0e --dry-run
+  kiku-cli revert @0"),
+    (&["diff"], "kiku-cli diff [PATH] [FROM [TO]] [--in FOLDER] [--all] [--json]
 
 What differs in a synced folder or one of its files, from FROM (a change or
-time, see `quiet help log`; the last change without it) to TO (another; the
-files as they are now without it), as `quiet show` shows it.
+time, see `kiku-cli help log`; the last change without it) to TO (another; the
+files as they are now without it), as `kiku-cli show` shows it.
 
-  quiet diff Notes/周报 yesterday
-  quiet diff Notes @3 @0"),
-    (&["trash"], "quiet trash [--in FOLDER]
-quiet trash purge NAME… --force  |  quiet trash empty --force
+  kiku-cli diff Notes/周报 yesterday
+  kiku-cli diff Notes @3 @0"),
+    (&["trash"], "kiku-cli trash [--in FOLDER]
+kiku-cli trash purge NAME… --force  |  kiku-cli trash empty --force
 
-What is in the trash (kept 30 days unless `quiet settings` says otherwise),
-with ids for `quiet untrash`. Each top-level folder has its own; untrash puts
+What is in the trash (kept 30 days unless `kiku-cli settings` says otherwise),
+with ids for `kiku-cli untrash`. Each top-level folder has its own; untrash puts
 a document back where it was. purge (彻底删除) and empty (清空回收站) delete
 for good: they need --force (else error confirm), or --dry-run to see what
 would go."),
-    (&["untrash"], "quiet untrash NAME…
+    (&["untrash"], "kiku-cli untrash NAME…
 
 Brings the documents and folders called NAME (or with that id) back from the trash, to where they were."),
-    (&["import"], "quiet import PATH… [--in FOLDER]
+    (&["import"], "kiku-cli import PATH… [--in FOLDER]
 
 Copies into the library, the originals left alone: a file — Markdown (.md,
 .txt; pictures beside it are copied in), DocxXML (.xml), CSV/TSV (as a
@@ -483,7 +483,7 @@ skipped; or 思源笔记 (a workspace, its data folder, a notebook, a .sy.zip),
 several notebooks inside one folder, each database a 数据表 (related ones in
 one file), with a report of what changed form (siyuan in the JSON: degraded,
 block_refs, broken_refs, tables, table_losses, databases …)."),
-    (&["settings"], "quiet settings [--in FOLDER] [--trash-days N] [--history-limit N] [--pictures beside|top] [--set KEY=VALUE]…
+    (&["settings"], "kiku-cli settings [--in FOLDER] [--trash-days N] [--history-limit N] [--pictures beside|top] [--set KEY=VALUE]…
 
 设置 › 文档库 for each top-level folder (or the one --in names): how many days
 the trash keeps things (1–30), how many versions each document keeps (1–30),
@@ -500,19 +500,19 @@ Also shows where 快速笔记 go (the app's preference; set it in the app), and
   image_width original | 25 | 50 | 75 | 100
   image_align center | left         comments_pane always | when_needed
 and 设置 › 网络与隐私 › 发送崩溃报告 (Send crash reports): crash_reports on | off
-e.g. quiet settings --set code_wrap=on --set code_indent=2"),
-    (&["assets"], "quiet assets | quiet assets clean [NAME…]
+e.g. kiku-cli settings --set code_wrap=on --set code_indent=2"),
+    (&["assets"], "kiku-cli assets | kiku-cli assets clean [NAME…]
 
 清理未使用的图片和附件: the files in .assets and in the documents' own
 <name>.assets folders that no document uses, with sizes;
 clean moves them (or the ones named) out, as the app does."),
-    (&["info"], "quiet info ITEM
+    (&["info"], "kiku-cli info ITEM
 
 文档信息: path, id, kind, top-level folder, created and modified, pinned, the
 file on disk; created as the row under the app's title says it (a date in the
 front matter, created or date, first); for a document 字数 and 字符数 (as the app counts), bytes, versions
 kept and rev; for a folder how many documents and folders it holds."),
-    (&["props"], "quiet props DOC [--icon EMOJI|none] [--cover FILE|none] [--cover-x N] [--cover-y N]
+    (&["props"], "kiku-cli props DOC [--icon EMOJI|none] [--cover FILE|none] [--cover-x N] [--cover-y N]
       [--width standard|wide|full] [--reading on|off] [--refs on|off] [--outline on|off]
       [--info-row off|created,modified]
       [--set KEY=VALUE]… [--type KEY=text|list|number|checkbox|date|datetime]…
@@ -531,45 +531,45 @@ keeping what fits; --add and --remove change a list's items; --rename and
 --unset; --yaml replaces them all with that YAML. Each flag repeats; only
 the lines of what changed are rewritten in the file.
 
-  quiet props 周报 --icon 📝 --width wide
-  quiet props 三体 --set 状态=在读 --add tags=科幻,小说 --type 评分=number"),
-    (&["convert"], "quiet convert DOC --to md|doc [--force]
+  kiku-cli props 周报 --icon 📝 --width wide
+  kiku-cli props 三体 --set 状态=在读 --add tags=科幻,小说 --type 评分=number"),
+    (&["convert"], "kiku-cli convert DOC --to md|doc [--force]
 
 转换为 Markdown / 转换为 Kiku 文档: the file changes format (its text before is
 kept as a version). What the other format cannot hold (colors, columns,
 icon and cover…; front matter the other way) is listed in error confirm;
 --force goes ahead."),
-    (&["export"], "quiet export DOC --to FILE.md [--all] [--force]
-quiet export BOARD --to FILE.svg|FILE.excalidraw
-quiet export --git DEST [--in FOLDER]
+    (&["export"], "kiku-cli export DOC --to FILE.md [--all] [--force]
+kiku-cli export BOARD --to FILE.svg|FILE.excalidraw
+kiku-cli export --git DEST [--in FOLDER]
 
 下载为 → Markdown: 仅文本, or with --all 所有内容 (pictures, files and each
 画板's SVG and .excalidraw in assets/ beside it). A 画板 exports as SVG or
 Excalidraw. An existing file needs --force. PDF and printing need the app; a
-数据库 exports with `quiet table DOC --as csv`.
+数据库 exports with `kiku-cli table DOC --as csv`.
 
 --git: the folder and its whole history as a Git repository in DEST (new or
 empty; several folders: one each in DEST/<name>), one commit per version, by
 who wrote it, from which device, at its time: the cloud's history, so the
-folder must sync (`quiet sync on`). Versions whose
+folder must sync (`kiku-cli sync on`). Versions whose
 contents are gone (older history thinned) are left out. Run again on the same
 DEST: what is new is added, and files you changed there are left as they are."),
-    (&["batch"], "quiet batch [JSON|-]
+    (&["batch"], "kiku-cli batch [JSON|-]
 
 A JSON list of operations, [{\"op\": NAME, \"args\": {…}}, …] (the names
-`quiet call` takes), from the argument or stdin, run in order as one
+`kiku-cli call` takes), from the argument or stdin, run in order as one
 commit: if one fails, nothing is written. The output has each one's result
 under results, and what was written under changes.
 
-  echo '[{\"op\":\"mkdir\",\"args\":{\"name\":\"归档\"}},{\"op\":\"mv\",\"args\":{\"doc\":\"周报\",\"folder\":\"归档\"}}]' | quiet batch"),
-    (&["run"], "quiet run [FILE|-] [-e CODE] [--timeout SECS] [--dry-run]
+  echo '[{\"op\":\"mkdir\",\"args\":{\"name\":\"归档\"}},{\"op\":\"mv\",\"args\":{\"doc\":\"周报\",\"folder\":\"归档\"}}]' | kiku-cli batch"),
+    (&["run"], "kiku-cli run [FILE|-] [-e CODE] [--timeout SECS] [--dry-run]
 
-A JavaScript script against `lib` (see `quiet guide`, \"Script API\"). The
+A JavaScript script against `lib` (see `kiku-cli guide`, \"Script API\"). The
 whole script is one transaction: if it throws or times out (60 s), nothing
 is written. Top-level await and return work; a returned value is printed.
 
-  quiet run -e 'return lib.find(\"预算\").results.map(r => r.path)'"),
-    (&["call"], "quiet call OP [JSON|-]
+  kiku-cli run -e 'return lib.find(\"预算\").results.map(r => r.path)'"),
+    (&["call"], "kiku-cli call OP [JSON|-]
 
 Any operation by its name with JSON arguments, as `lib.call` in a script.
 Operations: ls find load outline read blocks links check history trash_list
@@ -587,16 +587,16 @@ table_remove board board_add board_remove board_set board_act; export
 (shell only). Arguments are the commands' options by name, the
 document as \"doc\" and a block as \"at\". `load` is what lib.doc does:
 a document's path, title and rev loaded into the script (not shown in the
-app; that is `quiet open`).
+app; that is `kiku-cli open`).
 
-  quiet call blocks '{\"doc\": \"周报\", \"kind\": \"todo\", \"done\": false}'"),
-    (&["mcp"], "quiet mcp [--library DIR]
+  kiku-cli call blocks '{\"doc\": \"周报\", \"kind\": \"todo\", \"done\": false}'"),
+    (&["mcp"], "kiku-cli mcp [--library DIR]
 
 An MCP server on stdin/stdout with two tools: `quiet` (a command line) and
 `quiet_run` (a script). For agents that speak MCP but have no shell. E.g. in
 an MCP client's settings: {\"command\": \"quiet\", \"args\": [\"mcp\"]}
 
-  quiet mcp --app [--web DIR] [--library DIR]
+  kiku-cli mcp --app [--web DIR] [--library DIR]
 
 Also Kiku itself in the agent's side panel (Codex's MCP Apps): the tools
 `open_quiet`, `open_in_quiet` and `search_notes` (the composer's @-mentions),
@@ -604,18 +604,18 @@ the page `ui://quiet/panel` and each document as `quiet://doc/PATH`. The page
 edits the real files through a server on 127.0.0.1 (a random port, a token of
 its own), which takes the same write lock as the app. DIR: the web build
 (else QUIET_WEB_DIR, else ../Resources/web beside this program, else the copy
-fetched once per version from download.quiet.md, ~11 MB).
+fetched once per version from GitHub Releases, ~11 MB).
 
-  quiet mcp --fetch-web
+  kiku-cli mcp --fetch-web
 
 Fetches that copy now, if it isn't here yet, and prints its folder."),
-    (&["folders"], "quiet folders [ls] | quiet folders add PATH [--force] | quiet folders remove NAME|PATH|KEY
-quiet folders rename NAME|PATH|KEY NEW | quiet folders order NAME|KEY…
+    (&["folders"], "kiku-cli folders [ls] | kiku-cli folders add PATH [--force] | kiku-cli folders remove NAME|PATH|KEY
+kiku-cli folders rename NAME|PATH|KEY NEW | kiku-cli folders order NAME|KEY…
 
 The top-level folders Kiku's sidebar lists on this computer (主页), as
 添加文件夹 / 从侧栏移除 in the app keep them: each line is name, path on disk,
 key, and `default` for the one new things go to. `add` opens a folder where it
-is (nothing is copied; a hidden .quiet folder is made in it); it must exist,
+is (nothing is copied; a hidden .kiku-cli folder is made in it); it must exist,
 not be open already, not be inside one that is open, not hold one, and not be
 a disk's top, the home folder or a system folder. A folder with a great many
 files (dependencies and build output not counted) asks first, as the app does:
@@ -625,10 +625,10 @@ renames the folder on disk (重命名); `order` puts the ones named first, in
 that order, as a drag in the sidebar. A running
 Kiku shows the change within a few seconds. --dry-run checks, writes nothing.
 
-  quiet folders add ~/Documents/Notes
-  quiet folders remove Notes"),
-    (&["window", "windows"], "quiet window front | fullscreen [--exit] | center [--screen N] | size WxH
-quiet window move X,Y [--screen N] | maximize | minimize | status [--json]
+  kiku-cli folders add ~/Documents/Notes
+  kiku-cli folders remove Notes"),
+    (&["window", "windows"], "kiku-cli window front | fullscreen [--exit] | center [--screen N] | size WxH
+kiku-cli window move X,Y [--screen N] | maximize | minimize | status [--json]
 
 Kiku's window, as the user would arrange it. `front` brings Kiku forward
 without changing what it shows, starting it when it isn't running; every other
@@ -646,12 +646,12 @@ move and center fail with unsupported. --dry-run prints the request only.
 This talks to the running app over a channel of its own that only your user
 can open; a web page's `quietmd://` link can't move windows.
 
-  quiet window front
-  quiet window size 1280x800 && quiet window center
-  quiet window move 0,0 --screen 2
-  quiet window status --json"),
-    (&["render"], "quiet render DOC[#REF] --png [--out FILE.png] [--width N] [--scale N] [--theme light|dark] [--section]
-quiet render BOARD --png [--region X,Y,W,H | --elements ID,… | --frame NAME]
+  kiku-cli window front
+  kiku-cli window size 1280x800 && kiku-cli window center
+  kiku-cli window move 0,0 --screen 2
+  kiku-cli window status --json"),
+    (&["render"], "kiku-cli render DOC[#REF] --png [--out FILE.png] [--width N] [--scale N] [--theme light|dark] [--section]
+kiku-cli render BOARD --png [--region X,Y,W,H | --elements ID,… | --frame NAME]
 
 Draws a document as Kiku shows it into a PNG, to look at what was written:
 tables, equations, Mermaid diagrams, code, pictures, embedded tables and
@@ -662,26 +662,26 @@ A block (DOC#REF) is cut out of the page with a little margin; with
 --section a heading takes its whole section. --width is the page's width in
 points (900; a wide table may need more), --scale the pixels per point (2).
 A 画板 is its own picture, as its image export: all of it, or a rectangle of
-the board (--region, in its coordinates as `quiet board` lists them), some
+the board (--region, in its coordinates as `kiku-cli board` lists them), some
 elements (--elements, labels go with their shapes) or a frame (--frame, its
 name or id). Without --out the picture goes to the temporary folder's
 quiet-render/, named after the document; the path is printed (--json: file,
 width, height). Needs macOS or Windows (unsupported elsewhere).
 
-  quiet render 周报 --png
-  quiet render '周报#本周进展' --section --png --theme dark
-  quiet render 架构图 --png --frame 登录流程 --out /tmp/login.png"),
-    (&["sync"], "quiet sync login [--device | --email [ADDRESS] [--code CODE]] | logout [--everywhere] | status [--json] | check [--json]
-quiet sync devices [--json] | devices sign-out ID
-quiet sync on FOLDER [--join LIBRARY [--merge]] | off FOLDER | now [FOLDER] [--merge]
-quiet sync conflicts [FOLDER] [--json] | resolve DOC --keep mine|theirs|both
-quiet sync list-remote | clone LIBRARY DEST | history DOC | restore DOC VERSION | export DEST
-quiet sync deploy [--wrangler | --token-stdin] [--name N] [--domain HOST] [--storage auto|do|r2] [--region R] [--quota-gb N]
-quiet sync connect LINK | connect ADDR KEY | connect - | recover ADDR [--wrangler | --token-stdin] | server [official|ADDR] | pair | rotate-key | upgrade-server [--name N] [--wrangler | --token-stdin]
-quiet sync space [LIBRARY [--history | --duplicates] [--type T] [--sort S] [--limit N] [--offset N]] [--json]
-quiet sync space clear LIBRARY [--older-than 30d | --deleted | --internal | --path P…] | remove LIBRARY | purge LIBRARY
-quiet sync mirror [URL --in FOLDER [--branch B] [--token -] | --in FOLDER [--repo OWNER/NAME | --create NAME] [--branch B]] [--now] [--off] [--force]
-quiet sync enter-code [--code CODE]
+  kiku-cli render 周报 --png
+  kiku-cli render '周报#本周进展' --section --png --theme dark
+  kiku-cli render 架构图 --png --frame 登录流程 --out /tmp/login.png"),
+    (&["sync"], "kiku-cli sync login [--device | --email [ADDRESS] [--code CODE]] | logout [--everywhere] | status [--json] | check [--json]
+kiku-cli sync devices [--json] | devices sign-out ID
+kiku-cli sync on FOLDER [--join LIBRARY [--merge]] | off FOLDER | now [FOLDER] [--merge]
+kiku-cli sync conflicts [FOLDER] [--json] | resolve DOC --keep mine|theirs|both
+kiku-cli sync list-remote | clone LIBRARY DEST | history DOC | restore DOC VERSION | export DEST
+kiku-cli sync deploy [--wrangler | --token-stdin] [--name N] [--domain HOST] [--storage auto|do|r2] [--region R] [--quota-gb N]
+kiku-cli sync connect LINK | connect ADDR KEY | connect - | recover ADDR [--wrangler | --token-stdin] | server [official|ADDR] | pair | rotate-key | upgrade-server [--name N] [--wrangler | --token-stdin]
+kiku-cli sync space [LIBRARY [--history | --duplicates] [--type T] [--sort S] [--limit N] [--offset N]] [--json]
+kiku-cli sync space clear LIBRARY [--older-than 30d | --deleted | --internal | --path P…] | remove LIBRARY | purge LIBRARY
+kiku-cli sync mirror [URL --in FOLDER [--branch B] [--token -] | --in FOLDER [--repo OWNER/NAME | --create NAME] [--branch B]] [--now] [--off] [--force]
+kiku-cli sync enter-code [--code CODE]
 
 Kiku's cloud sync. This computer's CLI and app are one device: one sign-in
 (kept in the system keychain), one set of synced folders. `login` opens the
@@ -740,7 +740,7 @@ computer syncs with (Kiku's, or your own) and Google's sign-in can be
 reached, with a hint when the server can't be. The proxy is HTTPS_PROXY or ALL_PROXY when
 set, else the system's (Windows's and macOS's proxy settings, an automatic
 PAC setup too); each proxy is tried in turn, then a direct connection.
-QUIET_CLOUD_API picks the service (default https://api.quiet.md).
+QUIET_CLOUD_API picks the service (default your self-hosted Cloudflare Worker URL).
 
 A server of your own: `deploy` puts Kiku's sync server on your Cloudflare
 account (the free plan is enough; no Kiku account, no Google sign-in) and
@@ -761,18 +761,18 @@ server this computer syncs with; `server official` goes back to Kiku's, and
 `server ADDR` to an own one connected before. Each keeps its own sign-in and
 folders. `devices` lists and signs out devices of your server too.
 
-  quiet sync deploy --token-stdin < token.txt
-  npx wrangler login && quiet sync deploy --wrangler
-  quiet sync on Notes
-  QUIET_MIRROR_TOKEN=github_pat_… quiet sync mirror https://github.com/me/notes --in Notes
-  quiet sync mirror --in Notes --repo me/notes
-  quiet sync mirror --in Notes --create quiet-notes
-  quiet sync history Notes/周报.xml && quiet sync restore Notes/周报.xml 2"),
-    (&["feishu", "lark"], "quiet feishu login [--lark] [--app ID [--secret-stdin] [--device-code]] | logout | whoami | status [--json]
-quiet feishu spaces | tree PLACE [--depth N | -r]
-quiet feishu link FOLDER PLACE [FOLDER PLACE …] [--dry-run] [--no-sync] [--delete-on-feishu] | link --batch JSON|-
-quiet feishu unlink FOLDER|DOC… [--dry-run] | sync [FOLDER|DOC…|--all] [--watch [--interval S]]
-quiet feishu pull DOC-URL [FOLDER] | open DOC… [--browser]
+  kiku-cli sync deploy --token-stdin < token.txt
+  npx wrangler login && kiku-cli sync deploy --wrangler
+  kiku-cli sync on Notes
+  QUIET_MIRROR_TOKEN=github_pat_… kiku-cli sync mirror https://github.com/me/notes --in Notes
+  kiku-cli sync mirror --in Notes --repo me/notes
+  kiku-cli sync mirror --in Notes --create quiet-notes
+  kiku-cli sync history Notes/周报.xml && kiku-cli sync restore Notes/周报.xml 2"),
+    (&["feishu", "lark"], "kiku-cli feishu login [--lark] [--app ID [--secret-stdin] [--device-code]] | logout | whoami | status [--json]
+kiku-cli feishu spaces | tree PLACE [--depth N | -r]
+kiku-cli feishu link FOLDER PLACE [FOLDER PLACE …] [--dry-run] [--no-sync] [--delete-on-feishu] | link --batch JSON|-
+kiku-cli feishu unlink FOLDER|DOC… [--dry-run] | sync [FOLDER|DOC…|--all] [--watch [--interval S]]
+kiku-cli feishu pull DOC-URL [FOLDER] | open DOC… [--browser]
 
 Two-way sync with Feishu (飞书) and Lark docs and wiki, as 设置 › 同步 › 飞书 in
 the app: the CLI and the app on this computer share one Feishu account (its
@@ -792,7 +792,7 @@ PLACE is a wiki space, a wiki node or a drive folder: its link (…/wiki/space/7
 …/wiki/TOKEN, …/drive/folder/TOKEN), or space:ID, node:TOKEN, folder:TOKEN,
 my-space. `spaces` lists the wiki spaces you can see; `tree` what is in a place.
 
-`link` pairs a top-level folder (one in `quiet folders`) with a place on
+`link` pairs a top-level folder (one in `kiku-cli folders`) with a place on
 Feishu and syncs it once: documents both ways, sub-pages as child documents,
 folders as pages, renames, moves;
 something removed on one side goes to the other's trash (Kiku's, or the
@@ -817,15 +817,15 @@ QUIET_FEISHU_TRACE prints each request to Feishu on stderr. A sync tells its
 progress on stderr (JSON Lines with --json, event progress; none
 with --quiet); stdout keeps the result.
 
-  quiet feishu login
-  quiet feishu link Notes https://example.feishu.cn/wiki/space/7123456789 --dry-run
-  quiet feishu pull https://example.feishu.cn/docx/AbCd… Inbox && quiet feishu sync --watch"),
-    (&["open"], "quiet open DOC[#REF] [--focus] [--dry-run] | quiet open --folder FOLDER | quiet open --trash
+  kiku-cli feishu login
+  kiku-cli feishu link Notes https://example.feishu.cn/wiki/space/7123456789 --dry-run
+  kiku-cli feishu pull https://example.feishu.cn/docx/AbCd… Inbox && kiku-cli feishu sync --watch"),
+    (&["open"], "kiku-cli open DOC[#REF] [--focus] [--dry-run] | kiku-cli open --folder FOLDER | kiku-cli open --trash
 
 Shows the document in Kiku, scrolled to the block REF names and with that
-block selected (REF as `quiet read` takes it: #3~k7f2, #2.1 or a heading's
+block selected (REF as `kiku-cli read` takes it: #3~k7f2, #2.1 or a heading's
 text), a folder's page (a top-level folder's name opens its own), or the
-trash (after `quiet rm`, say). `quiet new … --open` opens what it made. Kiku
+trash (after `kiku-cli rm`, say). `kiku-cli new … --open` opens what it made. Kiku
 is launched if it isn't running. It does not take the keyboard: Kiku's
 window comes up in front on a screen the user isn't working on (设置 › Agent
 picks another screen, this one, or switching in the background), and the app
@@ -833,39 +833,39 @@ they are typing in keeps the keyboard. --focus switches to Kiku; use it only
 when the user asks to. It goes through a quietmd:// link, which only
 navigates: it prints the link; --dry-run prints it without opening it. The
 link goes to the installed Kiku (a development preview does not take them). With
---library DIR, that folder must be open in Kiku (`quiet folders add`).
+--library DIR, that folder must be open in Kiku (`kiku-cli folders add`).
 
-  quiet open 工作/周报#风险
-  quiet open --folder 工作/项目"),
-    (&["duplicate", "cp"], "quiet duplicate ITEM [TITLE]
+  kiku-cli open 工作/周报#风险
+  kiku-cli open --folder 工作/项目"),
+    (&["duplicate", "cp"], "kiku-cli duplicate ITEM [TITLE]
 
 创建副本: a copy of the document (a 画板, a 数据库, a folder's 正文 too) or
 the folder (FOLDER/, with all it holds) beside it, titled TITLE or \"<title> 副本\" as the app names it. Links inside the
 copy still point where they pointed.
 
-  quiet duplicate 工作/周报 \"周报 模板\""),
-    (&["pin", "unpin"], "quiet pin ITEM… | quiet unpin ITEM…
+  kiku-cli duplicate 工作/周报 \"周报 模板\""),
+    (&["pin", "unpin"], "kiku-cli pin ITEM… | kiku-cli unpin ITEM…
 
 添加到「置顶」/ 从「置顶」移除: the document or folder shows in the sidebar's 置顶
 list (`ls --json` says `pinned`). The file itself is not touched.
 
-  quiet pin 工作/周报"),
-    (&["lock", "unlock"], "quiet lock ITEM… | quiet unlock ITEM…
+  kiku-cli pin 工作/周报"),
+    (&["lock", "unlock"], "kiku-cli lock ITEM… | kiku-cli unlock ITEM…
 
 锁定 / 解锁: a locked document is not edited, renamed, moved or put in the trash
-(by Kiku, quiet or an agent) until it is unlocked; writes fail with `locked`.
+(by Kiku, kiku-cli or an agent) until it is unlocked; writes fail with `locked`.
 A locked folder (FOLDER/, a top-level one too) holds everything in it, what goes
 in later too, and takes nothing new. The lock syncs; its files are marked
 read-only (macOS: locked) for other programs. `ls --json` says `locked`.
 
-  quiet lock 工作/合同
-  quiet unlock 工作/"),
-    (&["telemetry"], "quiet telemetry [on|off|status]
+  kiku-cli lock 工作/合同
+  kiku-cli unlock 工作/"),
+    (&["telemetry"], "kiku-cli telemetry [on|off|status]
 
-quiet counts how often its commands run: per day, how many ran and failed and
+kiku-cli counts how often its commands run: per day, how many ran and failed and
 which commands (by name), under a random id for this computer. Never the
 library, documents, titles or arguments. Finished days are sent once a day to
-telemetry.quiet.md, with quiet's version and the system (macos/windows, arm or
+none (telemetry is disabled in Kiku), with quiet's version and the system (macos/windows, arm or
 x86). `status` shows what is kept and waiting; `off` stops it and forgets the
 id. Nothing is counted while DO_NOT_TRACK or QUIET_NO_TELEMETRY is set, in CI,
 or while Settings › General › Anonymous usage statistics (设置 › 通用 › 匿名使用统计)
@@ -873,9 +873,9 @@ is off in Kiku (untouched, it follows Check for updates automatically).
 
 The reply may name the newest release; when it, or one Kiku has downloaded,
 is newer than this quiet, a line on stderr says so (a version once a day;
-`quiet version` too). Off with QUIET_NO_UPDATE_NOTICE, and wherever counting is."),
-    (&["guide", "skill"], "quiet guide
-quiet guide import [--in FOLDER] [--lang zh|en]
+`kiku-cli version` too). Off with QUIET_NO_UPDATE_NOTICE, and wherever counting is."),
+    (&["guide", "skill"], "kiku-cli guide
+kiku-cli guide import [--in FOLDER] [--lang zh|en]
 
 The full guide for agents: addressing, every command, the script API,
 examples, and the pitfalls. Its first line is this quiet's version: it
@@ -891,11 +891,11 @@ same name go to .assets/guides-2/ (and so on). --in picks the top-level folder
 (default: the one Kiku first put the guide in, else the first); --lang
 the guide's language (default: Kiku's, Chinese for 简体中文, else English).
 
-  quiet guide import --in \"Kiku Notes\" --lang en"),
+  kiku-cli guide import --in \"Kiku Notes\" --lang en"),
 ];
 
 pub fn of(cmd: Option<&str>) -> R<String> {
     let Some(c) = cmd else { return Ok(format!("{HELP}\n")) };
     COMMANDS.iter().find(|(names, _)| names.contains(&c)).map(|(_, t)| format!("{t}\n"))
-        .ok_or_else(|| fail("usage", format!("no command {c:?}")).hint("`quiet help` lists them"))
+        .ok_or_else(|| fail("usage", format!("no command {c:?}")).hint("`kiku-cli help` lists them"))
 }

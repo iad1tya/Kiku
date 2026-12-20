@@ -8,7 +8,7 @@ use crate::object_model::FileVersion;
 use serde::{Deserialize, Serialize};
 
 /// `Quiet-Protocol` sent with every request.
-pub const PROTOCOL: u32 = 4;
+pub const PROTOCOL: u32 = 3;
 /// The folder format a commit may carry (`library_paths::FORMAT`).
 pub const FORMAT: u32 = 6;
 /// The largest request or response body for one object.
@@ -16,7 +16,7 @@ pub const MAX_REQUEST_BYTES: u64 = 32 * 1024 * 1024;
 /// The largest file (also bounded by the account's space).
 pub const MAX_FILE_BYTES: u64 = 1024 * 1024 * 1024;
 /// The space of a beta account, history included.
-pub const QUOTA_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+pub const QUOTA_BYTES: u64 = 5 * 1024 * 1024 * 1024;
 pub const MAX_FILES_PER_LIBRARY: u64 = 500_000;
 /// Ids in one `/objects/missing` or `/objects/batch`.
 pub const MAX_SHAS_PER_REQUEST: usize = 1000;
@@ -27,18 +27,18 @@ pub const MAX_UPLOAD_OBJECTS: usize = 40;
 /// Contents one `/changes` answer carries at most (and its default `budget`).
 pub const MAX_INLINE_BYTES: u64 = 8 * 1024 * 1024;
 pub const REQUESTS_PER_MINUTE: u32 = 600;
-pub const UPLOAD_BYTES_PER_HOUR: u64 = 2 * 1024 * 1024 * 1024;
+pub const UPLOAD_BYTES_PER_HOUR: u64 = 5 * 1024 * 1024 * 1024;
 /// Commits to one library per [`COMMIT_WINDOW_SECONDS`].
 pub const COMMITS_PER_WINDOW: u32 = 20;
 pub const COMMIT_WINDOW_SECONDS: u32 = 10;
 pub const AUTH_PER_IP_PER_MINUTE: u32 = 20;
 
 /// The headers every request carries.
-pub const H_PROTOCOL: &str = "Quiet-Protocol";
-/// `<version>/<platform>`, e.g. `0.2.1/macos`.
-pub const H_APP: &str = "Quiet-App";
+pub const H_PROTOCOL: &str = "Kiku-Protocol";
+/// `<version>/<platform>`, e.g. `1.0.5/macos`.
+pub const H_APP: &str = "Kiku-App";
 /// An object's kind on `PUT /objects/:sha` and in its `GET` response.
-pub const H_OBJECT: &str = "Quiet-Object";
+pub const H_OBJECT: &str = "Kiku-Object";
 
 /// Error codes in `{error: {code}}`, with the status each comes with.
 pub const ERRORS: &[(&str, u16)] = &[
@@ -50,7 +50,6 @@ pub const ERRORS: &[(&str, u16)] = &[
     ("not_found", 404),
     ("head_moved", 409),
     ("missing_objects", 409),
-    ("old_apps", 409),
     ("gone", 410),
     ("too_large", 413),
     ("quota_exceeded", 413),

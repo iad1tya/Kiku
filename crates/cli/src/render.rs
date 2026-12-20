@@ -59,8 +59,8 @@ pub fn render(a: &Args, out: &mut String) -> R<()> {
         return Ok(());
     }
 
-    let app = crate::window::own_app().ok_or_else(|| fail("no_app", "rendering needs Kiku itself, and this quiet came without it").hint("use the quiet that comes with the app (Kiku.app/Contents/MacOS/quiet, the install folder's quiet.exe)"))?;
-    let work = std::env::temp_dir().join(format!("quiet-render-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_nanos())));
+    let app = crate::window::own_app().ok_or_else(|| fail("no_app", "rendering needs Kiku itself, and this kiku-cli came without it").hint("use the kiku-cli that comes with the app (Kiku.app/Contents/MacOS/kiku-cli, the install folder's kiku-cli.exe)"))?;
+    let work = std::env::temp_dir().join(format!("kiku-render-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_nanos())));
     std::fs::create_dir_all(&work).map_err(|e| fail("io", e.to_string()))?;
     let cleanup = Cleanup(work.clone());
     let xml = work.join("doc.xml");

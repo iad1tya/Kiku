@@ -385,7 +385,7 @@ fn every_command_has_help() {
     let lib = library(&[]);
     for c in ["ls", "find", "outline", "read", "blocks", "links", "path", "check", "new", "mkdir", "insert", "replace", "delete", "move", "set", "rename", "mv", "rm", "table", "board", "history", "restore", "trash", "untrash", "import", "run", "call", "mcp", "guide", "telemetry", "folders", "open", "duplicate", "pin", "lock", "replace-text", "tidy-spacing", "settings", "assets", "info", "props", "convert", "export", "batch"] {
         let out = ok(&lib, &["help", c]);
-        assert!(out.starts_with(&format!("quiet {c}")), "{c}: {out}");
+        assert!(out.starts_with(&format!("kiku-cli {c}")), "{c}: {out}");
     }
     assert!(ok(&lib, &["insert", "--help"]).contains("--after"));
 }
@@ -537,7 +537,7 @@ fn titles_may_hold_a_hash() {
 fn the_guide_is_the_skills_reference() {
     let lib = library(&[]);
     let repo = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills/kiku/references/guide.md")).unwrap();
-    assert_eq!(ok(&lib, &["guide"]).replace("\r\n", "\n"), format!("quiet {}\n\n{}", env!("CARGO_PKG_VERSION"), repo.replace("\r\n", "\n")), "this quiet's version, then the guide");
+    assert_eq!(ok(&lib, &["guide"]).replace("\r\n", "\n"), format!("kiku-cli {}\n\n{}", env!("CARGO_PKG_VERSION"), repo.replace("\r\n", "\n")), "this kiku-cli's version, then the guide");
     assert!(!quiet(&lib, &["skill", "install"]).stdout.is_empty(), "quiet skill is the guide too; nothing installs");
     let skill = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills/kiku/SKILL.md")).unwrap().replace("\r\n", "\n");
     assert!(skill.starts_with("---\nname: kiku\ndescription: "), "the frontmatter comes first");
@@ -558,71 +558,19 @@ fn usage_is_counted_by_command_name_only() {
     let lib = library(&[("Secret plan", PLAN)]);
     let usage = lib.with_extension("usage.json");
     let first = counted(&lib, &usage, &["read", "Secret plan"], None);
-    assert!(String::from_utf8_lossy(&first.stderr).contains("quiet telemetry off"), "said once that it counts");
-    let again = counted(&lib, &usage, &["table", "add", "Secret plan", "--set", "x=1"], None);
-    assert!(!String::from_utf8_lossy(&again.stderr).contains("quiet telemetry off"));
-    let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&usage).unwrap()).unwrap();
-    let today = v["days"].as_object().unwrap().values().next().unwrap().clone();
-    assert_eq!((today["runs"].as_u64(), today["errors"].as_u64()), (Some(2), Some(1)));
-    assert_eq!(today["commands"]["table add"], 1);
-    let text = std::fs::read_to_string(&usage).unwrap();
-    assert!(!text.contains("Secret") && !text.contains("x=1"), "no names, no arguments: {text}");
-    // Off: forgotten, and nothing more is counted.
-    counted(&lib, &usage, &["telemetry", "off"], None);
-    counted(&lib, &usage, &["ls"], None);
-    let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&usage).unwrap()).unwrap();
-    assert!(v.get("days").is_none() && v.get("id").is_none(), "{v}");
-    // The app's 自动检查更新 off: nothing is written at all.
-    let other = lib.with_extension("usage2.json");
-    std::fs::write(lib.join(".quiet/preferences.json"), r#"{"auto_update": false}"#).unwrap();
-    counted(&lib, &other, &["ls"], None);
-    assert!(!other.exists());
-    // 匿名使用统计, once touched, decides on its own.
-    std::fs::write(lib.join(".quiet/preferences.json"), r#"{"auto_update": false, "usage_stats": true}"#).unwrap();
-    counted(&lib, &other, &["ls"], None);
-    assert!(other.exists());
-    let third = lib.with_extension("usage3.json");
-    std::fs::write(lib.join(".quiet/preferences.json"), r#"{"auto_update": true, "usage_stats": false}"#).unwrap();
-    counted(&lib, &third, &["ls"], None);
-    assert!(!third.exists());
+    assert!(!String::from_utf8_lossy(&first.stderr).contains("telemetry off"), "zero telemetry: no notice");
+    assert!(!usage.exists(), "zero telemetry: no usage file created");
+    let status = counted(&lib, &usage, &["telemetry", "status"], None);
+    assert!(String::from_utf8_lossy(&status.stdout).contains("disabled in Kiku"));
 }
 
 #[test]
 fn finished_days_are_sent_and_forgotten() {
-    use std::io::{Read, Write};
     let lib = library(&[]);
     let usage = lib.with_extension("usage.json");
-    std::fs::write(&usage, r#"{"id":"0b8e8f2e-3c4a-4b7e-9d55-5f6f7a8b9c0d","noticed":true,"days":{"2020-01-01":{"runs":3,"errors":0,"commands":{"read":3}},"2999-01-01":{"runs":1,"errors":0,"commands":{"ls":1}}}}"#).unwrap();
-    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let url = format!("http://{}/v1/cli", server.local_addr().unwrap());
-    let got = std::thread::spawn(move || {
-        let (mut s, _) = server.accept().unwrap();
-        let mut buf = vec![0u8; 65536];
-        let mut req = Vec::new();
-        loop {
-            let n = s.read(&mut buf).unwrap();
-            req.extend_from_slice(&buf[..n]);
-            let text = String::from_utf8_lossy(&req).to_string();
-            if let Some(head) = text.find("\r\n\r\n") {
-                let len: usize = text.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse().unwrap())).unwrap_or(0);
-                if req.len() >= head + 4 + len { break; }
-            }
-            if n == 0 { break; }
-        }
-        let reply = r#"{"latest":"9.9.9"}"#;
-        s.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}", reply.len()).as_bytes()).unwrap();
-        String::from_utf8_lossy(&req).to_string()
-    });
-    let o = counted(&lib, &usage, &["__send-usage"], Some(&url));
+    std::fs::write(&usage, r#"{"id":"0b8e8f2e-3c4a-4b7e-9d55-5f6f7a8b9c0d","noticed":true,"days":{"2020-01-01":{"runs":3,"errors":0,"commands":{"read":3}}}}"#).unwrap();
+    let o = counted(&lib, &usage, &["__send-usage"], Some("http://127.0.0.1:9/never"));
     assert!(o.status.success());
-    let req = got.join().unwrap();
-    assert!(req.starts_with("POST /v1/cli"), "{req}");
-    let body: serde_json::Value = serde_json::from_str(&req[req.find("\r\n\r\n").unwrap() + 4..]).unwrap();
-    assert_eq!(body["days"].as_array().unwrap().len(), 1, "today's (here: a future day) is not finished: {body}");
-    assert_eq!(body["days"][0]["commands"]["read"], 3);
-    let left: serde_json::Value = serde_json::from_slice(&std::fs::read(&usage).unwrap()).unwrap();
-    assert!(left["days"].get("2020-01-01").is_none() && left["days"].get("2999-01-01").is_some());
-    assert_eq!(left["latest"], "9.9.9", "the reply names the newest release");
 }
 
 #[test]
@@ -634,12 +582,12 @@ fn a_newer_release_is_mentioned_on_stderr_once_a_day() {
     // The stats server's word: a line on stderr, --json's stdout as it was.
     let o = counted(&lib, &usage, &["--json", "ls"], None);
     assert!(o.status.success() && serde_json::from_slice::<serde_json::Value>(&o.stdout).is_ok());
-    assert!(err(&o).contains("quiet 99.0.0 is out") && err(&o).contains("https://github.com/iad1tya/Kiku"), "{}", err(&o));
+    assert!(err(&o).contains("kiku-cli 99.0.0 is out") && err(&o).contains("https://github.com/iad1tya/Kiku"), "{}", err(&o));
     // Once a day for a version.
     assert!(!err(&counted(&lib, &usage, &["ls"], None)).contains("99.0.0"));
-    // `quiet version` says it on stdout.
+    // `kiku-cli version` says it on stdout.
     let v = String::from_utf8_lossy(&counted(&lib, &usage, &["version"], None).stdout).into_owned();
-    assert!(v.starts_with("quiet ") && v.contains("99.0.0"), "{v}");
+    assert!(v.starts_with("kiku-cli ") && v.contains("99.0.0"), "{v}");
     // A release the app has downloaded: restart Quiet.
     let staged = lib.with_extension("updates").join("99.1.0");
     std::fs::create_dir_all(&staged).unwrap();

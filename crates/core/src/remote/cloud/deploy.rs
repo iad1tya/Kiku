@@ -473,7 +473,7 @@ mod tests {
                     let ty = req.headers.iter().find(|(k, _)| k == "Content-Type").unwrap().1.clone();
                     let boundary = ty.split("boundary=").nth(1).unwrap().to_string();
                     let body = String::from_utf8(req.body.unwrap()).unwrap();
-                    assert!(body.contains("Quiet's self-hosted sync server"), "the worker goes up");
+                    assert!(body.contains("Kiku's self-hosted sync server"), "the worker goes up");
                     let meta: Value = serde_json::from_str(body.split(&format!("--{boundary}")).nth(1).unwrap().split("\r\n\r\n").nth(1).unwrap().trim_end()).unwrap();
                     let tag = meta["migrations"]["new_tag"].as_str().map(String::from).or_else(|| self.scripts.lock().unwrap().iter().find(|s| s.0 == name).and_then(|s| s.1.clone()));
                     let mut s = self.scripts.lock().unwrap();

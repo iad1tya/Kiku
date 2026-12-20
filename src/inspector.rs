@@ -17,6 +17,7 @@ pub enum InspectorTab {
     #[default]
     Links,
     Tags,
+    Graph,
 }
 
 #[derive(Default)]
@@ -312,7 +313,8 @@ impl Workspace {
                     .items_center()
                     .gap(px(4.))
                     .child(tab_btn("insp-tab-links", tr("反向链接", "Links"), self.inspector.tab == InspectorTab::Links, InspectorTab::Links))
-                    .child(tab_btn("insp-tab-tags", tr("标签与属性", "Tags & Props"), self.inspector.tab == InspectorTab::Tags, InspectorTab::Tags)),
+                    .child(tab_btn("insp-tab-tags", tr("标签与属性", "Tags & Props"), self.inspector.tab == InspectorTab::Tags, InspectorTab::Tags))
+                    .child(tab_btn("insp-tab-graph", tr("图谱", "Graph"), self.inspector.tab == InspectorTab::Graph, InspectorTab::Graph)),
             )
             .child(
                 div()
@@ -329,6 +331,7 @@ impl Workspace {
             );
 
         let body: AnyElement = match self.inspector.tab {
+            InspectorTab::Graph => self.render_local_graph_pane(cx),
             InspectorTab::Links => {
                 let mut col = div().flex().flex_col().gap(px(16.)).p(px(12.));
                 col = col.child(
