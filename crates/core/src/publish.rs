@@ -17,7 +17,68 @@ use crate::whiteboard::Board;
 pub struct PublishStats {
     pub pages: usize,
     pub assets: usize,
+    pub skipped_assets: usize,
+    pub total_bytes: u64,
     pub out_dir: PathBuf,
+}
+
+#[derive(Clone, Debug)]
+pub struct PublishOptions {
+    pub slug: Option<String>,
+    pub custom_domain: Option<String>,
+    pub passcode: Option<String>,
+    pub noindex: bool,
+    pub default_theme: String,
+}
+
+impl Default for PublishOptions {
+    fn default() -> Self {
+        Self {
+            slug: None,
+            custom_domain: None,
+            passcode: None,
+            noindex: false,
+            default_theme: "auto".to_string(),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct TokenStatus {
+    pub valid: bool,
+    pub status: String,
+    pub expires_on: Option<String>,
+    pub message: String,
+}
+
+pub fn cf_verify_token(token: &str) -> TokenStatus {
+    let token = token.trim();
+    if token.is_empty() {
+        return TokenStatus { valid: false, status: "missing".into(), expires_on: None, message: "No token saved".into() };
+    }
+    let agent = cf_agent();
+    let res = agent
+        .get("https://api.cloudflare.com/client/v4/user/tokens/verify")
+        .header("Authorization", &format!("Bearer {token}"))
+        .call();
+    let Ok(mut resp) = res else {
+        return TokenStatus { valid: false, status: "offline".into(), expires_on: None, message: "Could not reach Cloudflare API".into() };
+    };
+    let text = resp.body_mut().read_to_string().unwrap_or_default();
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+    if json.get("success").and_then(|v| v.as_bool()) == Some(true) {
+        let status = json.pointer("/result/status").and_then(|v| v.as_str()).unwrap_or("active").to_string();
+        let expires_on = json.pointer("/result/expires_on").and_then(|v| v.as_str()).map(str::to_string);
+        let valid = status.eq_ignore_ascii_case("active");
+        let message = match &expires_on {
+            Some(exp) => format!("Token {status} · expires {exp}"),
+            None => format!("Token {status} · no expiration"),
+        };
+        TokenStatus { valid, status, expires_on, message }
+    } else {
+        let msg = json.pointer("/errors/0/message").and_then(|v| v.as_str()).unwrap_or("Invalid API token").to_string();
+        TokenStatus { valid: false, status: "invalid".into(), expires_on: None, message: msg }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -1183,6 +1244,96 @@ impl<'a> NavFolder<'a> {
     }
 }
 
+/// Returns true if a note's YAML front matter marks it as draft/unlisted (`published: false` or `draft: true`).
+fn is_unpublished(props: Option<&str>) -> bool {
+    let Some(p) = props else { return false };
+    p.lines().any(|line| {
+        let l = line.trim().to_ascii_lowercase();
+        l == "published: false" || l == "draft: true" || l == "unlisted: true"
+    })
+}
+
+fn sha256_hex(input: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(input.as_bytes());
+    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn passcode_worker_js(passcode_hash: &str, site_title: &str) -> String {
+    let title = html_escape(site_title);
+    format!(
+        r#"// Kiku Publish passcode gate (Cloudflare Workers Static Assets)
+const EXPECTED = "{passcode_hash}";
+const COOKIE = "kiku_pub_auth";
+
+async function sha256Hex(str) {{
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}}
+
+function safeEq(a, b) {{
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}}
+
+function getCookie(req, name) {{
+  const raw = req.headers.get("Cookie") || "";
+  for (const part of raw.split(";")) {{
+    const [k, ...v] = part.trim().split("=");
+    if (k === name) return decodeURIComponent(v.join("="));
+  }}
+  return "";
+}}
+
+function gatePage(err) {{
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><title>{title} — Locked</title><style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;background:#111;color:#eee}}form{{width:100%;max-width:340px;padding:28px;border-radius:14px;background:#1a1a1c;border:1px solid #2c2c30;display:flex;flex-direction:column;gap:12px}}h1{{margin:0;font-size:18px}}p{{margin:0;font-size:13px;color:#9a9aa2}}input{{padding:10px 12px;border-radius:8px;border:1px solid #333;background:#111;color:#fff;font-size:14px}}button{{padding:10px 12px;border-radius:8px;border:0;background:#fff;color:#111;font-weight:600;cursor:pointer}}.err{{color:#f87171;font-size:12px}}</style></head><body><form method="POST" action="/__kiku_auth"><h1>{title}</h1><p>Enter the passcode to view these notes.</p>${{err?'<div class="err">Incorrect passcode. Try again.</div>':''}}<input type="password" name="passcode" placeholder="Passcode" autofocus required/><button type="submit">Unlock</button></form></body></html>`, {{
+    status: err ? 401 : 200,
+    headers: {{ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }}
+  }});
+}}
+
+export default {{
+  async fetch(request, env) {{
+    const url = new URL(request.url);
+    if (url.pathname === "/robots.txt") {{
+      return new Response("User-agent: *\nDisallow: /\n", {{ headers: {{ "Content-Type": "text/plain" }} }});
+    }}
+    if (url.pathname === "/__kiku_auth" && request.method === "POST") {{
+      const fd = await request.formData();
+      const got = String(fd.get("passcode") || "");
+      const hash = await sha256Hex(got);
+      if (safeEq(hash, EXPECTED)) {{
+        return new Response(null, {{
+          status: 303,
+          headers: {{
+            "Location": "/",
+            "Set-Cookie": `${{COOKIE}}=${{hash}}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`
+          }}
+        }});
+      }}
+      return gatePage(true);
+    }}
+    const cookie = getCookie(request, COOKIE);
+    if (cookie && safeEq(cookie, EXPECTED)) {{
+      return env.ASSETS.fetch(request);
+    }}
+    const auth = request.headers.get("Authorization") || "";
+    if (auth.startsWith("Basic ")) {{
+      try {{
+        const [, pass = ""] = atob(auth.slice(6)).split(":");
+        if (safeEq(await sha256Hex(pass), EXPECTED)) return env.ASSETS.fetch(request);
+      }} catch {{}}
+    }}
+    return gatePage(false);
+  }}
+}};
+"#
+    )
+}
+
 /// Exports all non-trashed notes, whiteboards, and databases in `store`
 /// (optionally scoped to `folder_rel`) as a static HTML site in `out_dir`,
 /// including `wrangler.jsonc` for Cloudflare Workers Static Assets deployment.
@@ -1192,12 +1343,23 @@ pub fn publish_folder(
     out_dir: &Path,
     site_title: &str,
 ) -> anyhow::Result<PublishStats> {
+    publish_folder_with_options(store, folder_rel, out_dir, site_title, &PublishOptions::default())
+}
+
+pub fn publish_folder_with_options(
+    store: &mut Store,
+    folder_rel: Option<&str>,
+    out_dir: &Path,
+    site_title: &str,
+    opts: &PublishOptions,
+) -> anyhow::Result<PublishStats> {
     let entries = store.list();
     let prefix = folder_rel.map(|r| format!("{}/", r.trim_end_matches('/')));
     let _base_depth = folder_rel.map(|r| r.split('/').count()).unwrap_or(0);
     let docs: Vec<&Entry> = entries
         .iter()
         .filter(|e| e.meta.folder.is_none() && matches!(e.meta.kind, DocKind::Doc | DocKind::Board | DocKind::Table))
+        .filter(|e| !is_unpublished(e.props.as_deref()))
         .filter(|e| match &prefix {
             Some(p) => e.meta.rel.starts_with(p),
             None => true,
@@ -1205,12 +1367,38 @@ pub fn publish_folder(
         .collect();
 
     let public_dir = out_dir.join("public");
-    if public_dir.exists() {
-        let _ = std::fs::remove_dir_all(&public_dir);
-    }
+    // Preserve previous asset hash manifest for incremental copies
+    let hashes_path = out_dir.join(".kiku-asset-hashes.json");
+    let prev_hashes: HashMap<String, String> = std::fs::read_to_string(&hashes_path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
+    let mut next_hashes: HashMap<String, String> = HashMap::new();
+
     std::fs::create_dir_all(&public_dir)?;
+    // Remove stale .html files from previous exports while keeping cached .assets/ intact
+    if let Ok(rd) = std::fs::read_dir(&public_dir) {
+        for ent in rd.flatten() {
+            let p = ent.path();
+            if p.extension().and_then(|x| x.to_str()) == Some("html") {
+                let _ = std::fs::remove_file(&p);
+            }
+        }
+    }
     std::fs::write(public_dir.join("style.css"), format!("{SITE_CSS}\n.board-canvas {{ background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; overflow: auto; }}\n.board-canvas svg {{ max-width: 100%; height: auto; display: block; margin: 0 auto; }}\n.db-wrap {{ overflow-x: auto; }}\n"))?;
     std::fs::write(public_dir.join("app.js"), SITE_JS)?;
+    let has_passcode = opts.passcode.as_deref().is_some_and(|p| !p.trim().is_empty());
+    let robots_private = opts.noindex || has_passcode;
+    std::fs::write(
+        public_dir.join("robots.txt"),
+        if robots_private { "User-agent: *\nDisallow: /\n" } else { "User-agent: *\nAllow: /\n" },
+    )?;
+    let html_theme_attr = match opts.default_theme.as_str() {
+        "dark" => " data-theme=\"dark\"",
+        "light" => " data-theme=\"light\"",
+        _ => "",
+    };
+    let robots_meta = if robots_private { "<meta name=\"robots\" content=\"noindex,nofollow\"/>\n" } else { "" };
 
     let mut used_slugs = HashSet::new();
     let mut id_to_href: HashMap<String, String> = HashMap::new();
@@ -1320,7 +1508,7 @@ pub fn publish_folder(
             .unwrap_or_default();
 
         let page_html = format!(
-            "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\"/>\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\"/>\n<title>{} — {}</title>\n<link rel=\"stylesheet\" href=\"style.css\"/>\n</head>\n<body>\n<div id=\"kiku-backdrop\" class=\"sb-backdrop\"></div>\n<aside>\n<div class=\"sb-head\"><h2>{}</h2><span class=\"sb-count\">{total_pages}</span></div>\n<div class=\"sb-controls\"><div class=\"sb-search\">{SEARCH_SVG}<input id=\"kiku-search\" type=\"search\" placeholder=\"Search pages… (⌘K)\"/><button id=\"kiku-clear\" class=\"sb-clear\" type=\"button\" aria-label=\"Clear\">×</button></div><button id=\"kiku-sort\" class=\"sort-btn\" type=\"button\" title=\"Sort pages\">A–Z</button></div>\n<nav id=\"kiku-nav\">\n{nav_html}<div id=\"kiku-empty\" class=\"nav-empty\">No matching pages</div>\n</nav>\n<div class=\"sb-foot\"><span>Published with Kiku</span><button id=\"kiku-theme-btn\" class=\"theme-btn\" type=\"button\">Theme</button></div>\n</aside>\n<div class=\"shell\">\n<header class=\"topbar\"><button id=\"kiku-menu-btn\" class=\"menu-toggle\" type=\"button\" aria-label=\"Menu\">☰</button>{crumbs}</header>\n<main>\n<h1 class=\"page-title\">{title_icon}{}</h1>\n{body_html}\n{pager_html}\n{backlinks_html}\n</main>\n</div>\n<script src=\"app.js\"></script>\n</body>\n</html>\n",
+            "<!doctype html>\n<html lang=\"en\"{html_theme_attr}>\n<head>\n<meta charset=\"utf-8\"/>\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\"/>\n{robots_meta}<title>{} — {}</title>\n<link rel=\"stylesheet\" href=\"style.css\"/>\n</head>\n<body>\n<div id=\"kiku-backdrop\" class=\"sb-backdrop\"></div>\n<aside>\n<div class=\"sb-head\"><h2>{}</h2><span class=\"sb-count\">{total_pages}</span></div>\n<div class=\"sb-controls\"><div class=\"sb-search\">{SEARCH_SVG}<input id=\"kiku-search\" type=\"search\" placeholder=\"Search pages… (⌘K)\"/><button id=\"kiku-clear\" class=\"sb-clear\" type=\"button\" aria-label=\"Clear\">×</button></div><button id=\"kiku-sort\" class=\"sort-btn\" type=\"button\" title=\"Sort pages\">A–Z</button></div>\n<nav id=\"kiku-nav\">\n{nav_html}<div id=\"kiku-empty\" class=\"nav-empty\">No matching pages</div>\n</nav>\n<div class=\"sb-foot\"><span>Published with Kiku</span><button id=\"kiku-theme-btn\" class=\"theme-btn\" type=\"button\">Theme</button></div>\n</aside>\n<div class=\"shell\">\n<header class=\"topbar\"><button id=\"kiku-menu-btn\" class=\"menu-toggle\" type=\"button\" aria-label=\"Menu\">☰</button>{crumbs}</header>\n<main>\n<h1 class=\"page-title\">{title_icon}{}</h1>\n{body_html}\n{pager_html}\n{backlinks_html}\n</main>\n</div>\n<script src=\"app.js\"></script>\n</body>\n</html>\n",
             html_escape(&e.title),
             html_escape(site_title),
             html_escape(site_title),
@@ -1341,38 +1529,90 @@ pub fn publish_folder(
         )?;
     }
 
-    // Copy referenced .assets/
+    // Copy referenced .assets/ incrementally using file size + mtime fingerprint
     let top = store.top_dir().to_path_buf();
     let mut assets_copied = 0usize;
+    let mut skipped_assets = 0usize;
+    let mut total_bytes = 0u64;
     for rel in assets_needed {
         let src = top.join(&rel);
         if src.is_file() {
+            let meta = std::fs::metadata(&src)?;
+            let mtime = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
+            let fp = format!("{}:{mtime}", meta.len());
             let dst = public_dir.join(&rel);
+            total_bytes += meta.len();
+            if prev_hashes.get(&rel).map(String::as_str) == Some(fp.as_str()) && dst.is_file() {
+                skipped_assets += 1;
+                next_hashes.insert(rel, fp);
+                continue;
+            }
             if let Some(p) = dst.parent() {
                 std::fs::create_dir_all(p)?;
             }
             if std::fs::copy(&src, &dst).is_ok() {
                 assets_copied += 1;
+                next_hashes.insert(rel, fp);
+            }
+        }
+    }
+    if let Ok(j) = serde_json::to_string_pretty(&next_hashes) {
+        let _ = std::fs::write(&hashes_path, j);
+    }
+
+    // Include HTML/CSS/JS size in total_bytes
+    if let Ok(rd) = std::fs::read_dir(&public_dir) {
+        for ent in rd.flatten() {
+            if let Ok(m) = ent.metadata() && m.is_file() {
+                total_bytes += m.len();
             }
         }
     }
 
     // Cloudflare Workers Static Assets configuration
-    let worker_name: String = site_title
+    let raw_slug = opts.slug.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or(site_title);
+    let clean_slug: String = raw_slug
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c.to_ascii_lowercase() } else { '-' })
         .collect::<String>()
         .trim_matches('-')
         .to_string();
-    let worker_name = if worker_name.is_empty() { "kiku-publish".to_string() } else { format!("kiku-{worker_name}") };
-    let wrangler = format!(
-        "{{\n  \"name\": \"{worker_name}\",\n  \"compatibility_date\": \"2025-12-01\",\n  \"assets\": {{\n    \"directory\": \"./public\"\n  }}\n}}\n"
-    );
+    let worker_name = if clean_slug.is_empty() {
+        "kiku-publish".to_string()
+    } else if clean_slug.starts_with("kiku-") {
+        clean_slug
+    } else {
+        format!("kiku-{clean_slug}")
+    };
+
+    let custom_route = opts
+        .custom_domain
+        .as_deref()
+        .map(|d| d.trim().trim_start_matches("https://").trim_start_matches("http://").trim_end_matches('/'))
+        .filter(|d| !d.is_empty())
+        .map(|d| format!(",\n  \"routes\": [{{ \"pattern\": \"{d}\", \"custom_domain\": true }}]"))
+        .unwrap_or_default();
+
+    let worker_js_path = out_dir.join("worker.js");
+    let wrangler = if let Some(pass) = opts.passcode.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
+        let hash = sha256_hex(pass);
+        std::fs::write(&worker_js_path, passcode_worker_js(&hash, site_title))?;
+        format!(
+            "{{\n  \"name\": \"{worker_name}\",\n  \"main\": \"./worker.js\",\n  \"compatibility_date\": \"2025-12-01\",\n  \"assets\": {{\n    \"directory\": \"./public\",\n    \"binding\": \"ASSETS\"\n  }}{custom_route}\n}}\n"
+        )
+    } else {
+        let _ = std::fs::remove_file(&worker_js_path);
+        format!(
+            "{{\n  \"name\": \"{worker_name}\",\n  \"compatibility_date\": \"2025-12-01\",\n  \"assets\": {{\n    \"directory\": \"./public\"\n  }}{custom_route}\n}}\n"
+        )
+    };
     std::fs::write(out_dir.join("wrangler.jsonc"), wrangler)?;
 
     Ok(PublishStats {
         pages: docs.len(),
-        assets: assets_copied,
+        assets: assets_copied + skipped_assets,
+        skipped_assets,
+        total_bytes,
         out_dir: out_dir.to_path_buf(),
     })
 }

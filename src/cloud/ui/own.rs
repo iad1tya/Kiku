@@ -20,12 +20,12 @@ pub struct Inputs { pub connect: AnyElement, pub token: AnyElement, pub domain: 
 
 /// What a paste that is neither a connection link nor a server's address gets.
 pub fn not_a_link() -> &'static str {
-    tr("没认出这是服务器的连接链接。连接链接长这样：https://quiet-sync.你的名字.workers.dev/pair#qk_…，在已经连上的设备上点「设置 › 同步 › 添加设备」就能拿到一条。", "That doesn’t look like a server’s connection link, which looks like https://quiet-sync.yourname.workers.dev/pair#qk_…. Get one with Settings › Sync › Add Device on a device that’s connected.")
+    tr("没认出这是服务器的连接链接。连接链接长这样：https://kiku-sync.你的名字.workers.dev/pair#qk_…，在已经连上的设备上点「设置 › 同步 › 添加设备」就能拿到一条。", "That doesn’t look like a server’s connection link, which looks like https://kiku-sync.yourname.workers.dev/pair#qk_…. Get one with Settings › Sync › Add Device on a device that’s connected.")
 }
 
 /// What the connection link is and where it comes from, said wherever one is asked for.
 pub(crate) fn what_link_is() -> &'static str {
-    if crate::platform::web_client() { tr("粘贴服务器的连接链接，它长这样：https://….workers.dev/pair#qk_…。在已经连上的设备上点「设置 › 同步 › 添加设备」就能拿到一条；部署完成时 Kiku 也显示过它。只有服务器地址也可以，粘贴进来会告诉你下一步。这个浏览器会直接和你的服务器同步，不经过 quiet.md；部署服务器要在 Kiku 应用里或者用命令行。", "Paste the server’s connection link, which looks like https://….workers.dev/pair#qk_…. Choose Settings › Sync › Add Device on a device that’s connected to get one; Kiku also showed it when the server was deployed. The server’s address alone works too: paste it and you’re told what’s next. This browser then syncs straight with your server, not through quiet.md; deploy a server from the Kiku app or the command line.") }
+    if crate::platform::web_client() { tr("粘贴服务器的连接链接，它长这样：https://….workers.dev/pair#qk_…。在已经连上的设备上点「设置 › 同步 › 添加设备」就能拿到一条；部署完成时 Kiku 也显示过它。只有服务器地址也可以，粘贴进来会告诉你下一步。这个浏览器会直接和你的服务器同步；部署服务器要在 Kiku 应用里或者用命令行。", "Paste the server’s connection link, which looks like https://….workers.dev/pair#qk_…. Choose Settings › Sync › Add Device on a device that’s connected to get one; Kiku also showed it when the server was deployed. The server’s address alone works too: paste it and you’re told what’s next. This browser then syncs straight with your server; deploy a server from the Kiku app or the command line.") }
     else if phone_like() { tr("在已经连上的电脑上打开「设置 › 同步」，点「添加设备」，用相机扫它显示的二维码。也可以把连接链接（https://…/pair#…）粘贴到这里；只有服务器地址也可以，粘贴进来会告诉你下一步。", "On a computer that’s connected, open Settings › Sync, choose Add Device and scan its QR code with the Camera. Or paste the connection link (https://…/pair#…) here; the server’s address alone works too, and you’re told what’s next.") }
     else { tr("粘贴服务器的连接链接，它长这样：https://….workers.dev/pair#qk_…。部署完成时 Kiku 显示过它；在已经连上的设备上点「设置 › 同步 › 添加设备」也能拿到一条新的。只有服务器地址也可以，粘贴进来会告诉你下一步。", "Paste the server’s connection link, which looks like https://….workers.dev/pair#qk_…. Kiku showed it when the server was deployed; Settings › Sync › Add Device on a device that’s connected gives a new one. The server’s address alone works too: paste it and you’re told what’s next.") }
 }
@@ -276,7 +276,7 @@ pub fn setup(s: &CloudStatus, on: &OnAct, inputs: Option<Inputs>) -> Div {
             let wants_domain = !finding && (china || domain_open);
             let card = Card::new("sync-own-token").w_full().px(px(g.item_px)).py(px(20.)).gap(px(12.))
                 .child(div().flex().items_center().gap(px(8.)).child(Spinner::new(14.).id("sync-own-token-spin")).child(title(tr("等你复制令牌…", "Waiting for you to copy the token…"))))
-                .child(muted(if finding { tr("在打开的 Cloudflare 页面里，确认登录的是这台服务器所在的账号，点「继续」，再点「创建令牌」，然后点「复制」。回到 Kiku 就会自动找回。", "On the Cloudflare page that opened, make sure you’re signed in to the account the server runs on, then choose Continue, Create Token and Copy. Finding it starts on its own when you come back to Kiku.") } else { tr("在打开的 Cloudflare 页面里点「继续」，再点「创建令牌」，然后点「复制」。回到 Kiku 就会自动开始部署。还没有 Cloudflare 账号的话，先免费注册一个。", "On the Cloudflare page that opened, choose Continue, then Create Token, then Copy. Deploying starts on its own when you come back to Kiku. No Cloudflare account yet? Sign up for free first.") }))
+                .child(muted(if finding { tr("在打开的 Cloudflare 页面里，确认登录的是这台服务器所在的账号，点「继续」，再点「创建令牌」，然后点「复制」。回到 Kiku 就会自动找回。", "On the Cloudflare page that opened, make sure you’re signed in to the account the server runs on, then choose Continue, Create Token and Copy. Finding it starts on its own when you come back to Kiku.") } else { tr("在打开的 Cloudflare 页面里点「继续」，再点「创建令牌」，然后点「复制」。回到 Kiku 就会自动开始部署。此令牌也会复用于 Kiku Publish（一次设置，全局通用）。", "On the Cloudflare page that opened, choose Continue, then Create Token, then Copy. Deploying starts on its own when you come back to Kiku. This token is also reused for Kiku Publish (one-time shared setup).") }))
                 .when(wants_domain, |c| c
                     .child(muted(if china { tr("看起来你在中国大陆：workers.dev 地址在大陆访问不了。先填一个你在 Cloudflare 上的域名下的地址（比如 sync.example.com），再去复制令牌。", "It looks like you’re in mainland China, where workers.dev addresses can’t be reached. First enter an address on a domain you have in Cloudflare (like sync.example.com), then copy the token.") } else { tr("服务器会用这个地址，它的域名要在你的 Cloudflare 账号里。", "The server takes this address; its domain must be in your Cloudflare account.") }))
                     .children(domain))
@@ -319,10 +319,12 @@ pub fn server_card(s: &CloudStatus, srv: &OwnServer, on: &OnAct) -> Card {
         .child(div().w_full().px(px(g.item_px)).py(px(g.item_py)).flex().items_center().gap(px(12.))
             .child(div().size(px(40.)).flex_none().rounded_full().bg(color::muted()).flex().items_center().justify_center().child(icon("cloud", 18., color::foreground())))
             .child(div().flex_1().min_w_0().flex().flex_col().gap(px(2.))
-                .child(div().text_size(px(g.text)).line_height(px(g.text * 1.375)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).truncate().child(host(&srv.base)))
+                .child(div().flex().items_center().gap(px(8.))
+                    .child(div().text_size(px(g.text)).line_height(px(g.text * 1.375)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).truncate().child(host(&srv.base)))
+                    .child(crate::design::StatusDot::new().color(if info.is_some() { color::success() } else { color::muted_foreground() })))
                 .child(div().text_size(px(g.text)).line_height(px(g.text * 1.5)).text_color(color::muted_foreground()).truncate().child(if desc.is_empty() { tr("你自己的服务器", "Your own server").to_string() } else { desc }))));
     if info.is_some_and(|i| i.key != "set") {
-        card = card.child(Separator::new()).child(div().px(px(g.item_px)).py(px(g.item_py)).child(Notice::new(tr("服务器还没有设置密钥（QUIET_KEY），新设备连不上。在这里点「更换密钥」生成一个。", "The server has no key set (QUIET_KEY), so new devices can’t connect. Choose Change Key here to make one.")).plain()));
+        card = card.child(Separator::new()).child(div().px(px(g.item_px)).py(px(g.item_py)).child(Notice::new(tr("服务器还没有设置密钥，新设备连不上。在这里点「更换密钥」生成一个。", "The server has no key set yet, so new devices can’t connect. Choose Change Key here to make one.")).plain()));
     }
     if let Some(u) = &s.usage {
         let q = u.quota.max(1) as f32;

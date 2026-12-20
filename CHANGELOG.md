@@ -1,3 +1,16 @@
+## v1.0.6
+
+### Highlights
+- **Kiku Publish (Cloudflare Workers Static Assets) Upgrades**:
+  - Added collapsible **Options…** panel in the Publish modal: custom **Worker slug**, **Custom domain** route (`wrangler.jsonc`), **Passcode protection** (`worker.js` gate with HTTP-only cookie, Basic Auth, constant-time compare, and SHA-256 hash storage), **Default theme** (`Auto` / `Light` / `Dark`), **Hide from search engines** (`noindex` meta tag + `public/robots.txt`), and **Keep live in sync** (`auto_republish`).
+  - Added **incremental asset uploads** (`.kiku-asset-hashes.json` tracking `size:mtime`) so unchanged `.assets/` are skipped on rebuild, reporting cached counts and total bundle size.
+  - Added **draft / unlisted filtering** (skips notes marked `published: false`, `draft: true`, or `unlisted: true`).
+  - Upgraded **Settings › Published** with live Cloudflare token verification (`cf_verify_token`), **Active / Invalid** status, expiration info, **Verify** and **Rotate Token** actions, and site badges (`Live`/`Local`, `Locked`, `Private`, `Live Sync`) with custom domain, size, and relative timestamp.
+- **Self-Hosted Cloudflare Sync & Branding Polish**:
+  - Added **One-Token Shared Setup** messaging across Sync and Kiku Publish so a single Cloudflare API token covers both workflows.
+  - Added a live connection status dot next to the server hostname in **Settings › Sync**.
+  - Cleaned up remaining leftover legacy wording (`quiet-sync` / `quiet.md` / `QUIET_KEY`) in Sync UI copy and replaced realistic-looking placeholder key strings in gallery samples.
+
 ## v1.0.5
 
 ### Highlights

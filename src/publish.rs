@@ -9,7 +9,7 @@ use crate::input::TextField;
 use crate::l10n::tr;
 use crate::theme::Theme;
 use crate::ui::icon;
-use fdl_core::publish::{CloudflareWorker, PublishStats};
+use fdl_core::publish::{CloudflareWorker, PublishOptions, PublishStats, TokenStatus};
 use gpui::{prelude::FluentBuilder, *};
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -21,6 +21,9 @@ struct CfRemoteState {
     workers: Vec<CloudflareWorker>,
     error: Option<String>,
     busy_worker: Option<String>,
+    verifying: bool,
+    verified_token: Option<String>,
+    token_status: Option<TokenStatus>,
 }
 
 static CF_REMOTE: Mutex<CfRemoteState> = Mutex::new(CfRemoteState {
@@ -29,6 +32,9 @@ static CF_REMOTE: Mutex<CfRemoteState> = Mutex::new(CfRemoteState {
     workers: Vec::new(),
     error: None,
     busy_worker: None,
+    verifying: false,
+    verified_token: None,
+    token_status: None,
 });
 
 pub struct PublishDialog {
@@ -37,6 +43,13 @@ pub struct PublishDialog {
     pub title: String,
     pub out_dir: PathBuf,
     pub token_field: Entity<TextField>,
+    pub slug_field: Entity<TextField>,
+    pub domain_field: Entity<TextField>,
+    pub passcode_field: Entity<TextField>,
+    pub noindex: bool,
+    pub default_theme: String,
+    pub auto_republish: bool,
+    pub show_advanced: bool,
     pub has_saved_token: bool,
     pub editing_token: bool,
     pub busy: bool,
@@ -63,6 +76,55 @@ pub struct PublishedSite {
     pub pages: usize,
     pub assets: usize,
     pub updated_at: u64,
+    #[serde(default)]
+    pub total_bytes: u64,
+    #[serde(default)]
+    pub slug: Option<String>,
+    #[serde(default)]
+    pub custom_domain: Option<String>,
+    #[serde(default)]
+    pub has_passcode: bool,
+    #[serde(default)]
+    pub noindex: bool,
+    #[serde(default)]
+    pub default_theme: String,
+    #[serde(default)]
+    pub auto_republish: bool,
+}
+
+fn format_bytes(bytes: u64) -> String {
+    if bytes == 0 {
+        return String::new();
+    }
+    const KB: f64 = 1024.0;
+    const MB: f64 = KB * 1024.0;
+    if (bytes as f64) >= MB {
+        format!("{:.1} MB", bytes as f64 / MB)
+    } else if (bytes as f64) >= KB {
+        format!("{:.0} KB", bytes as f64 / KB)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
+fn format_updated_at(ts: u64) -> String {
+    if ts == 0 {
+        return String::new();
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let diff = now.saturating_sub(ts);
+    if diff < 60 {
+        tr("刚刚", "just now").to_string()
+    } else if diff < 3600 {
+        format!("{}m ago", diff / 60)
+    } else if diff < 86400 {
+        format!("{}h ago", diff / 3600)
+    } else {
+        format!("{}d ago", diff / 86400)
+    }
 }
 
 fn load_registry() -> Vec<PublishedSite> {
@@ -92,22 +154,41 @@ fn worker_name_for(title: &str) -> String {
     if slug.is_empty() { "kiku-publish".to_string() } else { format!("kiku-{slug}") }
 }
 
-fn record_published_site(title: &str, out_dir: &std::path::Path, url: Option<String>, pages: usize, assets: usize) {
+#[allow(clippy::too_many_arguments)]
+fn record_published_site(
+    title: &str,
+    out_dir: &std::path::Path,
+    url: Option<String>,
+    stats: &PublishStats,
+    opts: &PublishOptions,
+    auto_republish: bool,
+) {
     let out_str = out_dir.to_string_lossy().into_owned();
     let mut list = load_registry();
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    let worker_name = read_worker_name_from_wrangler(out_dir).unwrap_or_else(|| worker_name_for(title));
+    let worker_name = read_worker_name_from_wrangler(out_dir)
+        .or_else(|| opts.slug.clone().filter(|s| !s.is_empty()))
+        .unwrap_or_else(|| worker_name_for(title));
+    let has_passcode = opts.passcode.as_deref().is_some_and(|p| !p.trim().is_empty());
+    let custom_domain = opts.custom_domain.clone().filter(|d| !d.trim().is_empty());
     if let Some(existing) = list.iter_mut().find(|s| s.out_dir == out_str) {
         existing.title = title.to_string();
         existing.worker_name = worker_name;
         if url.is_some() {
             existing.url = url;
         }
-        existing.pages = pages;
-        existing.assets = assets;
+        existing.pages = stats.pages;
+        existing.assets = stats.assets;
+        existing.total_bytes = stats.total_bytes;
+        existing.slug = opts.slug.clone().filter(|s| !s.is_empty());
+        existing.custom_domain = custom_domain;
+        existing.has_passcode = has_passcode || existing.has_passcode && opts.passcode.is_none();
+        existing.noindex = opts.noindex;
+        existing.default_theme = opts.default_theme.clone();
+        existing.auto_republish = auto_republish;
         existing.updated_at = now;
     } else {
         list.push(PublishedSite {
@@ -115,9 +196,16 @@ fn record_published_site(title: &str, out_dir: &std::path::Path, url: Option<Str
             out_dir: out_str,
             worker_name,
             url,
-            pages,
-            assets,
+            pages: stats.pages,
+            assets: stats.assets,
             updated_at: now,
+            total_bytes: stats.total_bytes,
+            slug: opts.slug.clone().filter(|s| !s.is_empty()),
+            custom_domain,
+            has_passcode,
+            noindex: opts.noindex,
+            default_theme: opts.default_theme.clone(),
+            auto_republish,
         });
     }
     save_registry(&list);
@@ -169,6 +257,13 @@ pub fn list_published_sites() -> Vec<PublishedSite> {
                 pages,
                 assets: 0,
                 updated_at: 0,
+                total_bytes: 0,
+                slug: None,
+                custom_domain: None,
+                has_passcode: false,
+                noindex: false,
+                default_theme: "auto".to_string(),
+                auto_republish: false,
             });
         }
     }
@@ -331,12 +426,60 @@ impl Workspace {
         let existing = list_published_sites()
             .into_iter()
             .find(|s| s.out_dir == out_dir.to_string_lossy().as_ref());
+        let default_slug = existing
+            .as_ref()
+            .and_then(|s| s.slug.clone())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| worker_name_for(&title));
+        let default_domain = existing
+            .as_ref()
+            .and_then(|s| s.custom_domain.clone())
+            .unwrap_or_default();
+        let noindex = existing.as_ref().is_some_and(|s| s.noindex);
+        let default_theme = existing
+            .as_ref()
+            .map(|s| s.default_theme.clone())
+            .filter(|t| t == "light" || t == "dark" || t == "auto")
+            .unwrap_or_else(|| "auto".to_string());
+        let auto_republish = existing.as_ref().is_some_and(|s| s.auto_republish);
+
+        let slug_field = cx.new(|cx| {
+            let mut tf = TextField::new("kiku-my-notes", cx);
+            tf.set_text(&default_slug, cx);
+            tf
+        });
+        let domain_field = cx.new(|cx| {
+            let mut tf = TextField::new("notes.example.com (optional)", cx);
+            if !default_domain.is_empty() {
+                tf.set_text(&default_domain, cx);
+            }
+            tf
+        });
+        let passcode_field = cx.new(|cx| {
+            TextField::new("Leave empty for public access", cx)
+        });
+
         let (stats, deployed_url, status) = match existing {
-            Some(s) if s.url.is_some() => (
-                Some(PublishStats { pages: s.pages, assets: s.assets, out_dir: out_dir.clone() }),
-                s.url,
-                Some(format!("{} · {} pages, {} assets", tr("已发布到 Cloudflare", "Published to Cloudflare"), s.pages, s.assets)),
-            ),
+            Some(s) if s.url.is_some() => {
+                let sz = format_bytes(s.total_bytes);
+                let tail = if sz.is_empty() { String::new() } else { format!(" · {sz}") };
+                (
+                    Some(PublishStats {
+                        pages: s.pages,
+                        assets: s.assets,
+                        skipped_assets: 0,
+                        total_bytes: s.total_bytes,
+                        out_dir: out_dir.clone(),
+                    }),
+                    s.url,
+                    Some(format!(
+                        "{} · {} pages, {} assets{tail}",
+                        tr("已发布到 Cloudflare", "Published to Cloudflare"),
+                        s.pages,
+                        s.assets
+                    )),
+                )
+            }
             _ => (None, None, None),
         };
         self.publish_dlg = Some(PublishDialog {
@@ -345,6 +488,13 @@ impl Workspace {
             title,
             out_dir,
             token_field,
+            slug_field,
+            domain_field,
+            passcode_field,
+            noindex,
+            default_theme,
+            auto_republish,
+            show_advanced: false,
             has_saved_token,
             editing_token: !has_saved_token,
             busy: false,
@@ -363,6 +513,17 @@ impl Workspace {
         let rel = dlg.folder_rel.clone();
         let folder_key = dlg.folder_key.clone();
         let token = dlg.token_field.read(cx).text.trim().to_string();
+        let slug = dlg.slug_field.read(cx).text.trim().to_string();
+        let custom_domain = dlg.domain_field.read(cx).text.trim().to_string();
+        let passcode = dlg.passcode_field.read(cx).text.trim().to_string();
+        let auto_republish = dlg.auto_republish;
+        let opts = PublishOptions {
+            slug: (!slug.is_empty()).then_some(slug),
+            custom_domain: (!custom_domain.is_empty()).then_some(custom_domain),
+            passcode: (!passcode.is_empty()).then_some(passcode),
+            noindex: dlg.noindex,
+            default_theme: dlg.default_theme.clone(),
+        };
 
         if deploy_cf && !token.is_empty() {
             save_token(&token);
@@ -387,9 +548,10 @@ impl Workspace {
             .or_else(|| self.store.top_dirs().into_iter().next())
             .unwrap_or_else(|| PathBuf::from("."));
 
+        let opts_bg = opts.clone();
         let task = cx.background_executor().spawn(async move {
             let mut s = fdl_core::store::Store::open_at(store_dir)?;
-            let stats = fdl_core::publish::publish_folder(&mut s, rel.as_deref(), &out_dir, &title)?;
+            let stats = fdl_core::publish::publish_folder_with_options(&mut s, rel.as_deref(), &out_dir, &title, &opts_bg)?;
             if !deploy_cf {
                 return Ok((stats, None));
             }
@@ -434,9 +596,12 @@ impl Workspace {
                     dlg.busy = false;
                     match res {
                         Ok((st, Some(url))) => {
-                            record_published_site(&title_for_reg, &out_for_reg, Some(url.clone()), st.pages, st.assets);
+                            record_published_site(&title_for_reg, &out_for_reg, Some(url.clone()), &st, &opts, auto_republish);
+                            let sz = format_bytes(st.total_bytes);
+                            let cached = if st.skipped_assets > 0 { format!(" ({} cached)", st.skipped_assets) } else { String::new() };
+                            let tail = if sz.is_empty() { String::new() } else { format!(" · {sz}") };
                             dlg.status = Some(format!(
-                                "{} · {} pages, {} assets",
+                                "{} · {} pages, {} assets{cached}{tail}",
                                 tr("已发布到 Cloudflare", "Published to Cloudflare"),
                                 st.pages,
                                 st.assets
@@ -445,9 +610,12 @@ impl Workspace {
                             dlg.stats = Some(st);
                         }
                         Ok((st, None)) => {
-                            record_published_site(&title_for_reg, &out_for_reg, None, st.pages, st.assets);
+                            record_published_site(&title_for_reg, &out_for_reg, None, &st, &opts, auto_republish);
+                            let sz = format_bytes(st.total_bytes);
+                            let cached = if st.skipped_assets > 0 { format!(" ({} cached)", st.skipped_assets) } else { String::new() };
+                            let tail = if sz.is_empty() { String::new() } else { format!(" · {sz}") };
                             dlg.status = Some(format!(
-                                "{} · {} pages, {} assets",
+                                "{} · {} pages, {} assets{cached}{tail}",
                                 tr("静态站点已就绪", "Static site ready"),
                                 st.pages,
                                 st.assets
@@ -597,11 +765,149 @@ impl Workspace {
                         })
                         .child(
                             div()
-                                .text_size(px(11.))
-                                .text_color(color::muted_foreground())
-                                .truncate()
-                                .child(format!("Output: {folder_display}")),
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .child(
+                                    div()
+                                        .text_size(px(11.))
+                                        .text_color(color::muted_foreground())
+                                        .truncate()
+                                        .child(format!("Output: {folder_display}")),
+                                )
+                                .child(
+                                    Button::ghost("pub-toggle-options")
+                                        .sized(ButtonSize::Xs)
+                                        .label(if dlg.show_advanced {
+                                            tr("隐藏选项", "Hide options")
+                                        } else {
+                                            tr("发布选项…", "Options…")
+                                        })
+                                        .on_click(cx.listener(|w, _, _, cx| {
+                                            if let Some(d) = &mut w.publish_dlg {
+                                                d.show_advanced = !d.show_advanced;
+                                            }
+                                            cx.notify();
+                                        })),
+                                ),
                         )
+                        .when(dlg.show_advanced, |d| {
+                            let cur_theme = dlg.default_theme.clone();
+                            let noindex = dlg.noindex;
+                            let auto_rep = dlg.auto_republish;
+                            d.child(
+                                div()
+                                    .p(px(12.))
+                                    .rounded(px(g.field_r))
+                                    .bg(color::muted())
+                                    .border_1()
+                                    .border_color(color::border())
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(10.))
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .gap(px(10.))
+                                            .child(
+                                                div()
+                                                    .flex_1()
+                                                    .min_w_0()
+                                                    .flex()
+                                                    .flex_col()
+                                                    .gap(px(4.))
+                                                    .child(div().text_size(px(11.)).text_color(color::muted_foreground()).child(tr("Worker 名称", "Worker slug")))
+                                                    .child(Field::new("pub-slug-field").sized(FieldSize::Sm).child(div().flex_1().min_w_0().child(dlg.slug_field.clone()))),
+                                            )
+                                            .child(
+                                                div()
+                                                    .flex_1()
+                                                    .min_w_0()
+                                                    .flex()
+                                                    .flex_col()
+                                                    .gap(px(4.))
+                                                    .child(div().text_size(px(11.)).text_color(color::muted_foreground()).child(tr("自定义域名（可选）", "Custom domain (optional)")))
+                                                    .child(Field::new("pub-domain-field").sized(FieldSize::Sm).child(div().flex_1().min_w_0().child(dlg.domain_field.clone()))),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .flex_col()
+                                            .gap(px(4.))
+                                            .child(div().text_size(px(11.)).text_color(color::muted_foreground()).child(tr("访问密码（可选，以 SHA-256 哈希保护）", "Passcode (optional, protected via SHA-256 hash)")))
+                                            .child(Field::new("pub-passcode-field").sized(FieldSize::Sm).child(div().flex_1().min_w_0().child(dlg.passcode_field.clone()))),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .justify_between()
+                                            .gap(px(8.))
+                                            .child(div().text_size(px(11.5)).text_color(color::foreground()).child(tr("默认主题", "Default theme")))
+                                            .child(
+                                                div()
+                                                    .flex()
+                                                    .items_center()
+                                                    .gap(px(4.))
+                                                    .children(["auto", "light", "dark"].into_iter().map(|t| {
+                                                        let selected = cur_theme == t;
+                                                        let label = match t {
+                                                            "light" => tr("浅色", "Light"),
+                                                            "dark" => tr("深色", "Dark"),
+                                                            _ => tr("自动", "Auto"),
+                                                        };
+                                                        let t_owned = t.to_string();
+                                                        let btn = if selected {
+                                                            Button::primary(SharedString::from(format!("pub-theme-{t}")))
+                                                        } else {
+                                                            Button::outline(SharedString::from(format!("pub-theme-{t}")))
+                                                        };
+                                                        btn.sized(ButtonSize::Xs)
+                                                            .label(label)
+                                                            .on_click(cx.listener(move |w, _, _, cx| {
+                                                                if let Some(d) = &mut w.publish_dlg {
+                                                                    d.default_theme = t_owned.clone();
+                                                                }
+                                                                cx.notify();
+                                                            }))
+                                                    })),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .justify_between()
+                                            .child(div().text_size(px(11.5)).text_color(color::foreground()).child(tr("对搜索引擎隐藏 (noindex & robots.txt)", "Hide from search engines (noindex & robots.txt)")))
+                                            .child(
+                                                crate::design::rows::switch("pub-noindex-sw", noindex)
+                                                    .on_click(cx.listener(|w, _, _, cx| {
+                                                        if let Some(d) = &mut w.publish_dlg {
+                                                            d.noindex = !d.noindex;
+                                                        }
+                                                        cx.notify();
+                                                    })),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .justify_between()
+                                            .child(div().text_size(px(11.5)).text_color(color::foreground()).child(tr("保持在线同步（保存时自动重新发布）", "Keep live in sync (auto-republish on save)")))
+                                            .child(
+                                                crate::design::rows::switch("pub-autorep-sw", auto_rep)
+                                                    .on_click(cx.listener(|w, _, _, cx| {
+                                                        if let Some(d) = &mut w.publish_dlg {
+                                                            d.auto_republish = !d.auto_republish;
+                                                        }
+                                                        cx.notify();
+                                                    })),
+                                            ),
+                                    ),
+                            )
+                        })
                         .when(dlg.busy || dlg.stats.is_some() || dlg.status.is_some(), |d| {
                             let qr_url = (!dlg.busy && dlg.stats.is_some()).then(|| live_url.clone()).flatten();
                             d.child(
@@ -861,18 +1167,61 @@ impl Workspace {
         .detach();
     }
 
+    pub(crate) fn verify_cloudflare_token(&self, cx: &mut Context<Self>) {
+        let token = load_saved_token();
+        if token.is_empty() {
+            return;
+        }
+        {
+            let mut st = CF_REMOTE.lock().unwrap();
+            if st.verifying {
+                return;
+            }
+            st.verifying = true;
+            st.verified_token = Some(token.clone());
+        }
+        cx.notify();
+
+        let task = cx.background_executor().spawn(async move {
+            fdl_core::publish::cf_verify_token(&token)
+        });
+        cx.spawn(async move |w, cx| {
+            let status = task.await;
+            let _ = w.update(cx, |_, cx| {
+                let mut st = CF_REMOTE.lock().unwrap();
+                st.verifying = false;
+                st.token_status = Some(status);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     pub(crate) fn published_settings_page(&self, cx: &mut Context<Self>) -> AnyElement {
         let g = geo();
         let saved_token = load_saved_token();
         let has_token = !saved_token.is_empty();
 
-        let (cf_loading, cf_workers, cf_error, busy_worker, needs_fetch) = {
+        let (cf_loading, cf_workers, cf_error, busy_worker, needs_fetch, cf_verifying, token_status, needs_verify) = {
             let st = CF_REMOTE.lock().unwrap();
             let needs = has_token && !st.loading && st.loaded_token.as_deref() != Some(saved_token.as_str());
-            (st.loading, st.workers.clone(), st.error.clone(), st.busy_worker.clone(), needs)
+            let needs_v = has_token && !st.verifying && st.verified_token.as_deref() != Some(saved_token.as_str());
+            (
+                st.loading,
+                st.workers.clone(),
+                st.error.clone(),
+                st.busy_worker.clone(),
+                needs,
+                st.verifying,
+                st.token_status.clone(),
+                needs_v,
+            )
         };
         if needs_fetch {
             self.refresh_cloudflare_sites(cx);
+        }
+        if needs_verify {
+            self.verify_cloudflare_token(cx);
         }
 
         let mut sites = list_published_sites();
@@ -892,21 +1241,69 @@ impl Workspace {
                     pages: 0,
                     assets: 0,
                     updated_at: 0,
+                    total_bytes: 0,
+                    slug: None,
+                    custom_domain: None,
+                    has_passcode: false,
+                    noindex: false,
+                    default_theme: "auto".to_string(),
+                    auto_republish: false,
                 });
             }
         }
+
+        let token_desc = match (&token_status, has_token, cf_verifying) {
+            (_, false, _) => tr(
+                "保存一次即可同时用于 Kiku Publish 和自建 Cloudflare 同步。",
+                "Saved once and shared across Kiku Publish and self-hosted Cloudflare Sync.",
+            )
+            .to_string(),
+            (_, true, true) => tr("正在验证令牌有效性…", "Verifying token health…").to_string(),
+            (Some(st), true, false) => format!(
+                "{} · {}",
+                st.message,
+                tr("与同步共用此令牌", "Shared with Sync")
+            ),
+            (None, true, false) => tr(
+                "与自建 Cloudflare 同步共用，用于一键发布、列出并下线站点。",
+                "Shared with self-hosted Cloudflare Sync. Used to deploy, list, and unpublish sites.",
+            )
+            .to_string(),
+        };
+
+        let token_title = match (&token_status, has_token) {
+            (Some(st), true) if st.valid => tr("Cloudflare 令牌 · 有效", "Cloudflare Token · Active"),
+            (Some(st), true) if st.status == "invalid" => tr("Cloudflare 令牌 · 已失效", "Cloudflare Token · Invalid"),
+            (_, true) => tr("Cloudflare API 令牌已保存", "Cloudflare API Token saved"),
+            (_, false) => tr("未保存 Cloudflare API 令牌", "No Cloudflare API Token saved"),
+        };
 
         let token_card = crate::design::rows::group(
             "pub-token-group",
             Some(tr("Cloudflare 令牌", "Cloudflare Token")),
             vec![
                 crate::design::rows::row(
-                    if has_token { tr("Cloudflare API 令牌已保存", "Cloudflare API Token saved") } else { tr("未保存 Cloudflare API 令牌", "No Cloudflare API Token saved") },
-                    Some(tr("用于一键发布、列出并下线你名下的 Cloudflare Workers 站点。", "Used to deploy, list, and unpublish Cloudflare Workers sites on your account.").into()),
+                    token_title,
+                    Some(token_desc.into()),
                     div()
                         .flex()
                         .items_center()
                         .gap(px(8.))
+                        .when(has_token, |d| {
+                            d.child(
+                                Button::outline("pub-settings-verify")
+                                    .sized(ButtonSize::Sm)
+                                    .disabled(cf_verifying)
+                                    .label(if cf_verifying { tr("检查中…", "Checking…") } else { tr("验证", "Verify") })
+                                    .on_click(cx.listener(|w, _, _, cx| {
+                                        {
+                                            let mut st = CF_REMOTE.lock().unwrap();
+                                            st.verified_token = None;
+                                        }
+                                        w.verify_cloudflare_token(cx);
+                                    })),
+                            )
+                        })
                         .when(has_token, |d| {
                             d.child(
                                 Button::outline("pub-settings-refresh")
@@ -925,7 +1322,7 @@ impl Workspace {
                         .child(
                             Button::outline("pub-settings-get-token")
                                 .sized(ButtonSize::Sm)
-                                .label(tr("获取令牌", "Get Token"))
+                                .label(if has_token { tr("轮换令牌", "Rotate Token") } else { tr("获取令牌", "Get Token") })
                                 .on_click(cx.listener(|_, _, _, cx| {
                                     crate::urls::open(cx, "https://dash.cloudflare.com/profile/api-tokens");
                                 })),
@@ -940,6 +1337,8 @@ impl Workspace {
                                         {
                                             let mut st = CF_REMOTE.lock().unwrap();
                                             st.loaded_token = None;
+                                            st.verified_token = None;
+                                            st.token_status = None;
                                             st.workers.clear();
                                             st.error = None;
                                         }
@@ -982,11 +1381,26 @@ impl Workspace {
                     let live_url = site.url.clone();
                     let worker_name = site.worker_name.clone();
                     let is_busy = busy_worker.as_deref() == Some(worker_name.as_str());
-                    let subtitle = match (&live_url, site.pages > 0) {
-                        (Some(u), true) => format!("{u} · {} pages", site.pages),
-                        (Some(u), false) => u.clone(),
-                        (None, _) => format!("{} · {} pages", site.out_dir, site.pages),
-                    };
+                    let mut meta_parts: Vec<String> = Vec::new();
+                    if let Some(ref d) = site.custom_domain {
+                        meta_parts.push(d.clone());
+                    } else if let Some(ref u) = live_url {
+                        meta_parts.push(u.clone());
+                    } else if !site.out_dir.is_empty() {
+                        meta_parts.push(site.out_dir.clone());
+                    }
+                    if site.pages > 0 {
+                        meta_parts.push(format!("{} pages", site.pages));
+                    }
+                    let sz = format_bytes(site.total_bytes);
+                    if !sz.is_empty() {
+                        meta_parts.push(sz);
+                    }
+                    let ago = format_updated_at(site.updated_at);
+                    if !ago.is_empty() {
+                        meta_parts.push(ago);
+                    }
+                    let subtitle = meta_parts.join(" · ");
                     div()
                         .w_full()
                         .px(px(g.item_px))
@@ -1006,9 +1420,12 @@ impl Workspace {
                                     div()
                                         .flex()
                                         .items_center()
-                                        .gap(px(8.))
+                                        .gap(px(6.))
                                         .child(div().text_size(px(g.text)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).truncate().child(site.title))
-                                        .child(crate::design::Badge::secondary(if live_url.is_some() { tr("在线", "Live") } else { tr("本地", "Local") })),
+                                        .child(crate::design::Badge::secondary(if live_url.is_some() { tr("在线", "Live") } else { tr("本地", "Local") }))
+                                        .when(site.has_passcode, |r| r.child(crate::design::Badge::secondary(tr("密码保护", "Locked"))))
+                                        .when(site.noindex, |r| r.child(crate::design::Badge::secondary(tr("不索引", "Private"))))
+                                        .when(site.auto_republish, |r| r.child(crate::design::Badge::secondary(tr("自动同步", "Live Sync")))),
                                 )
                                 .child(div().text_size(px(g.text_xs)).text_color(color::muted_foreground()).truncate().child(subtitle)),
                         )
