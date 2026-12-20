@@ -936,7 +936,7 @@ impl Workspace {
                         .flex()
                         .items_center()
                         .justify_between()
-                        .child(div().text_size(px(g.text)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).child(tr("推理后端", "Chat Provider")))
+                        .child(div().text_size(px(g.text)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).child(tr("来源", "Sources")))
                         .when(!active_provider.is_empty() && has_saved_key, |d| {
                             d.child(
                                 div()
@@ -1004,7 +1004,7 @@ impl Workspace {
                 );
             }
         }
-        let cloud_card = group("ai-cloud-group", Some(tr("云端 API 服务（可选）", "Cloud API Provider (Optional)")), cloud_rows);
+        let cloud_card = group("ai-cloud-group", Some(tr("API 服务", "API Provider")), cloud_rows);
 
         // Voice-to-Notes (Whisper)
         let whisper_row = row(
@@ -1248,8 +1248,8 @@ impl Workspace {
             .flex_col()
             .gap(px(g.section_gap))
             .child(specs_card)
-            .child(chat_card)
             .child(cloud_card)
+            .when(active_provider.is_empty(), |d| d.child(chat_card))
             .child(voice_card)
             .child(history_card)
             .into_any_element()

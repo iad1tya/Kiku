@@ -1364,10 +1364,10 @@ impl SettingsView {
             .child(group("group-guide", None, vec![row(tr("开始指南", "Getting started"), desc(tr("把这个版本的开始指南放进一个新文件夹，已有的指南和文档不变。", "Puts this version’s guide in a new folder; your existing guides and documents stay as they are.")),
                 button("import-guide", tr("重新导入", "Re-import")).on_click(cx.listener(|_, _, _, cx| cx.emit(SettingsAsk::ImportGuides)))).into_any_element()]))
             .child(group("group-repo", None, vec![
-                row(tr("官网", "Website"), Some(SITE.trim_start_matches("https://").into()),
-                    button("open-site", tr("打开", "Open")).on_click(|_, _, cx| { crate::urls::open(cx, SITE); })).into_any_element(),
                 row(tr("项目主页", "Project page"), Some(REPO.trim_start_matches("https://").into()),
-                    button("open-repo", tr("打开", "Open")).on_click(|_, _, cx| { crate::urls::open(cx, REPO); })).into_any_element()]))
+                    button("open-repo", tr("打开", "Open")).on_click(|_, _, cx| { crate::urls::open(cx, REPO); })).into_any_element(),
+                row(tr("请我喝杯咖啡", "Buy Me a Coffee"), Some("buymeacoffee.com/iad1tya".into()),
+                    button("open-coffee", tr("打开", "Open")).on_click(|_, _, cx| { crate::urls::open(cx, "https://buymeacoffee.com/iad1tya"); })).into_any_element()]))
             .into_any_element()
     }
 }
