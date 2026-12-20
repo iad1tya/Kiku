@@ -45,7 +45,7 @@ pub fn dir() -> std::io::Result<PathBuf> {
         None => std::env::temp_dir().join(format!("kiku-{}", scope())),
     };
     #[cfg(windows)]
-    let d = crate::app_dirs::local_data_dir().join("control");
+    let d = crate::store::local_data_dir().join("control");
     #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
     let d = std::env::temp_dir().join(format!("kiku-{}", scope()));
     std::fs::create_dir_all(&d)?;
