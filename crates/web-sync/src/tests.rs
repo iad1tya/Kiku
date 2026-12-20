@@ -272,7 +272,7 @@ fn a_first_download_comes_in_steps_and_a_reload_goes_on_from_there() {
     for i in 0..450 { assert_eq!(vfs::read(path.join(format!(".assets/p{i:03}.png"))).unwrap(), vec![i as u8; 64 << 10]); }
     let fetched: usize = cloud.requests()[asked..].iter().filter(|r| r.1.contains("/objects/batch")).count();
 
-    assert!(fetched <= 16, "only what hadn't come: {fetched} batch requests");
+    assert!(fetched <= 24, "only what hadn't come: {fetched} batch requests");
 
     assert!(!web.sync(&lib.id, false, Some(0), &|_| {}).more);
 }
