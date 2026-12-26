@@ -46,7 +46,7 @@ jobs:
           mkdir -p artifacts
           cp dist-release.*/kiku-*.dmg dist-release.*/kiku-*.zip dist-release.*/*.sha256 artifacts/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-${{ matrix.arch }}
           path: artifacts/*
@@ -78,7 +78,7 @@ jobs:
           New-Item -ItemType Directory -Force artifacts | Out-Null
           Copy-Item dist/windows/unsigned/*.exe, dist/windows/unsigned/*.sha256 artifacts/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-x64
           path: artifacts/*
@@ -109,7 +109,7 @@ jobs:
           mkdir -p artifacts
           cp dist/linux/*.AppImage dist/linux/*.tar.gz dist/linux/*.sha256 artifacts/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-x86_64
           path: artifacts/*
