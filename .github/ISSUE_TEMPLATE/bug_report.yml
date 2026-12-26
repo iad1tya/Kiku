@@ -1,0 +1,123 @@
+name: Bug Report
+description: Report a reproducible bug in Kiku. Incomplete reports are closed.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Before you submit
+
+        - Search existing issues first — duplicates are closed.
+        - Update to the **latest Kiku release** and confirm the bug still happens.
+        - Questions and setup help belong in [Discussions](https://github.com/iad1tya/Kiku/discussions), not here.
+        - Never paste sync tokens, API keys, or private notes into a report.
+
+        **Every field below is required, including a screenshot or screen recording.
+        Reports that do not follow this template are closed automatically.**
+        Edit the report to add the missing details and it will be reopened.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What is the bug? Be specific — which screen, which action, what goes wrong.
+      placeholder: e.g. Opening a note with a large table freezes the editor for several seconds.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Exact steps, starting from opening the app. Someone else must be able to reproduce it from these steps alone.
+      placeholder: |
+        1. Open Kiku
+        2. Open a folder with a Markdown note
+        3. Type [[ and pick a note
+        4. The editor freezes
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What should have happened?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What actually happened? Include any error message exactly as shown.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or screen recording
+      description: Required. Drag and drop a screenshot or screen recording showing the bug.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kiku version
+      description: Settings > About shows the version. Reports on old versions are closed.
+      placeholder: e.g. v1.0.7
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: OS version
+      placeholder: e.g. macOS 15.2 / Windows 11 24H2 / Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install Kiku?
+      options:
+        - Homebrew
+        - GitHub release download
+        - Built from source
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Once
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Crash logs
+      description: Required for crashes. Paste the log or stack trace here, or write "Not a crash" if the app does not crash. Remove personal information, tokens, and note contents first.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched existing issues and this is not a duplicate
+          required: true
+        - label: I am on the latest Kiku release and the bug still happens
+          required: true
+        - label: I attached a screenshot or screen recording above
+          required: true

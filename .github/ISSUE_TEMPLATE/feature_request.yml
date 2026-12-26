@@ -1,0 +1,70 @@
+name: Feature Request
+description: Suggest a new feature or improvement for Kiku. Incomplete requests are closed.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Before you submit
+
+        - Search existing issues and discussions first — duplicates are closed.
+        - Check the latest release — the feature may already exist.
+        - Open-ended ideas are welcome in [Discussions > Ideas](https://github.com/iad1tya/Kiku/discussions/categories/ideas).
+
+        **Every field below is required. Requests that do not follow this
+        template are closed automatically.** Edit the request to add the
+        missing details and it will be reopened.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem does this solve? Who does it help, and in what situation?
+      placeholder: e.g. When researching, I keep switching between Kiku and a spreadsheet to track sources.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: What exactly should Kiku do? Describe the behaviour, where it appears in the UI, and any settings it needs.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you use today, or how other apps handle this. Write "None" only if there really are none.
+    validations:
+      required: true
+  - type: textarea
+    id: mockups
+    attributes:
+      label: Mockups or reference screenshots
+      description: Attach a mockup, sketch, or screenshot from another app showing what you mean. If you have none, write "No mockup" and describe the UI in words above.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Editor / Markdown
+        - Whiteboards
+        - Databases
+        - Sync
+        - Publish
+        - AI / Agent / CLI
+        - Knowledge graph
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched existing issues and this is not a duplicate
+          required: true
+        - label: I checked the latest release and this feature does not already exist
+          required: true
