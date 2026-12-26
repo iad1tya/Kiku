@@ -55,7 +55,7 @@ hkdf = "0.12"
 hmac = "0.12"
 sha2 = "0.10"
 sha3 = "0.10"
-x25519-dalek = { version = "2", features = ["static_secrets", "zeroize"] }
+x25519-dalek = { version = "3", features = ["static_secrets", "zeroize"] }
 ed25519-dalek = { version = "2", features = ["zeroize"] }
 ml-kem = { version = "0.2", features = ["deterministic", "zeroize"] }
 bip39 = { version = "2", default-features = false, features = ["std", "chinese-simplified"] }
