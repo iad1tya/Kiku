@@ -1,0 +1,13 @@
+{
+  "instructions": "Kiku: fast, local-first notes/Markdown/whiteboard/SQLite desktop app, Rust + GPUI, MIT. Data safety and local-first privacy are priority #1: notes are plain files, sync is bring-your-own Cloudflare, no telemetry, no lock-in. Brand identity is untouchable. Sync/publish, database, file-format and architecture changes require maintainer decision. Verify feature existence in code, not README.",
+  "rules": [
+    {"id": "brand-identity", "rule": "Flag any change to app name, logo/icon, colours, visual language, tone or README presentation without maintainer approval.", "severity": "high"},
+    {"id": "secrets", "rule": "Flag committed API keys, tokens, cookies, credentials, Cloudflare tokens or signing keys.", "severity": "high"},
+    {"id": "data-safety", "rule": "Flag any change that could lose, corrupt or silently migrate user notes, whiteboards or SQLite databases, or that writes outside the user's chosen folders.", "severity": "high"},
+    {"id": "privacy-local-first", "rule": "Flag telemetry, analytics, tracking, or network calls to anything other than the user's own Cloudflare account/endpoints they configured.", "severity": "high"},
+    {"id": "high-risk-areas", "rule": "Changes to sync/publish, database schema, file formats, CLI/MCP agent access, or architecture require maintainer decision; flag clearly, never treat as low-risk.", "severity": "high"},
+    {"id": "tests", "rule": "New logic and bug fixes should include tests where the repo has tests for that area; CI (Core & CLI Tests) must be green.", "severity": "medium"},
+    {"id": "rust-quality", "rule": "Flag unsafe code without justification, unwrap/expect on user-data paths, blocking IO on the UI thread, and Clippy warnings.", "severity": "medium"},
+    {"id": "strict-templates", "rule": "PRs must follow the strict PR template: summary, related issue, before/after screenshots for UI changes, testing notes and full checklist.", "severity": "medium"}
+  ]
+}

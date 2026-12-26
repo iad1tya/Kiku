@@ -1,0 +1,17 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Show what you built or how you use Kiku — a published site, a workflow, a whiteboard setup, or an agent setup. Screenshots welcome.
+  - type: textarea
+    id: showcase
+    attributes:
+      label: What did you make?
+      description: Describe it, and link it if it is public.
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots (optional)
+      description: Drag and drop screenshots showing it in Kiku.

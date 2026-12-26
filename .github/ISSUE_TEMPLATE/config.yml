@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & ideas
+    url: https://github.com/iad1tya/Kiku/discussions
+    about: Ask a question, suggest an idea, or show what you built with Kiku.
+  - name: Security vulnerability
+    url: https://github.com/iad1tya/Kiku/security/advisories/new
+    about: Report a vulnerability privately. Please do not open a public issue.
+  - name: Kiku on X
+    url: https://x.com/useKikuApp
+    about: Release announcements and updates.
