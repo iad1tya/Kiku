@@ -57,7 +57,7 @@ rustc-hash = "2.1"
 web-time = { version = "1", features = ["serde"] }
 regex = "1"
 html5ever = "0.27"
-markup5ever_rcdom = "0.3"
+markup5ever_rcdom = "0.40"
 base64 = "0.22"
 # the board's 复制为 PNG rasterizes its SVG (the same resvg GPUI draws SVGs with)
 resvg = { version = "0.49", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
